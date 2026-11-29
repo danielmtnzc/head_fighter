@@ -121,6 +121,19 @@ export function targetPose(f) {
         40,
       ];
     }
+    case 'pale': {
+      // blancazo: encogido, piernas flojas y balanceándose sin fuerzas
+      const sw = Math.sin(t * 2.6);
+      const k = Math.abs(Math.sin(t * 1.3));
+      return [
+        P({
+          rot: sw * 0.07, lean: 0.32 + k * 0.08, headTilt: 0.28 - sw * 0.12, headY: 3,
+          af: [0.08 + sw * 0.1, 0.25], ab: [-0.12 + sw * 0.1, 0.25],
+          lf: [0.55, -0.95 - k * 0.25], lb: [-0.15, -0.85 - k * 0.25], sx: 1.03, sy: 0.93,
+        }),
+        6,
+      ];
+    }
     case 'win': {
       const b = Math.abs(Math.sin(t * 6.5));
       const w = Math.sin(t * 13) * 0.2;

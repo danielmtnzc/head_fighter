@@ -41,4 +41,4 @@ Los amigos se hacen como caricatura dibujada a partir de su foto (`type: 'drawn'
 | escu | gordo, resistente, a cualquier distancia | Ronda de pollos (`skyDrop`) | lps |
 | loison | alto, delgado, a distancia; marea al rival | Cartones Mágicos (`cards`) | lps |
 | huesito | alto, medio-fuerte, a cualquier distancia | ¡Perro Sanxe! (`pileOn`) | quinta |
-| zelaking | medio, medio-relleno, corta-media distancia; marea al rival | La Calada del Rey (`smoke`) | quinta |
+| zelaking | medio, medio-relleno, corta-media distancia; deja al rival con un blancazo | La Calada del Rey (`smoke`) | quinta |

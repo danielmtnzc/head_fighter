@@ -2,7 +2,7 @@
 
 ## Pantallas (DOM en `index.html`, estilos en `css/style.css`)
 
-- `#screen-title`: logotipo y JUGAR, con un combate de demostración IA contra IA de fondo.
+- `#screen-title`: logotipo y, uno al lado del otro (`.title-actions`), JUGAR (amarillo) y ONLINE (cian, con globo), con un combate de demostración IA contra IA de fondo.
 - `#screen-select`: dificultad de la CPU y luchador de cada lado. Ocupa toda la pantalla (tarjetas a todo el ancho, botones de 4,4–5 rem para el dedo). El selector de modo (`.modes`, 2 jugadores) está oculto con `hidden` hasta que haya juego online; su código sigue ahí. La construye `src/ui/select.js` a partir de `ROSTER`. En cada lado, las pestañas de grupo (LPS / La Quinta del Buitre) filtran los luchadores visibles sin cambiar el elegido; las insignias muestran los grupos del personaje (también en VS).
 - `#screen-vs`: presentación de los dos personajes (2,1 s) antes de la cuenta atrás.
 - `#screen-result`: ganador, revancha, cambiar luchadores, menú.
@@ -31,7 +31,7 @@ Zoom en iOS (`src/input/noZoom.js`): Safari ignora `user-scalable=no`, así que 
 
 ## Online
 
-- Botón «Jugar online» en el título → `screen-online`: crear sala (muestra el código y «Compartir enlace») o escribirlo; `?sala=ABCD` lo rellena.
+- Botón «Online» en el título → `screen-online`: crear sala (muestra el código y «Compartir enlace») o escribirlo; `?sala=ABCD` lo rellena.
 - **Selección**: la misma pantalla que en local (`SelectScreen.setOnline`). Cada uno elige solo su lado (anfitrión izquierda, invitado derecha), ve en directo lo que marca el otro y pulsa «¡Listo!» (se puede cancelar). Al terminar se restaura la elección local.
 - **Combate**: el HUD marca «TÚ». No hay pausa: el botón ✕ (o Escape) pregunta si se quiere salir, con el combate en marcha; salir es perder. Si el combate se para (el rival ha salido de la app, o la conexión falla más de 1 s) `#wait` lo dice en grande y en el centro, con la cuenta de 30 s; `#net` queda para avisos menores y los datos de depuración.
 - **Resultado**: «Revancha» (hacen falta los dos; mismos luchadores), «Cambiar luchadores» (arrastra a los dos a la selección) y «Menú». Si el rival se ha ido solo queda «Menú».

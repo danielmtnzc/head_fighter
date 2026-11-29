@@ -494,6 +494,29 @@ export function drawFighter(ctx, f) {
   else drawBody(ctx, f);
   ctx.restore();
 
+  // blancazo: espiral verdosa que gira despacio sobre la cabeza
+  if (f.paleT > 0 && f.state !== 'ko') {
+    const b = f.cfg.body;
+    const top = (88 + 40 * (f.cfg.head.size || 1) + ((b.legs || 1) - 1) * 21) * (b.scale || 1);
+    ctx.save();
+    ctx.translate(f.x, f.y - top - 18);
+    ctx.rotate(-f.animT * 3);
+    ctx.globalAlpha = Math.min(1, f.paleT * 3);
+    ctx.lineCap = 'round';
+    for (const [w, c] of [[6, OUTLINE], [3, '#d9f5c4']]) {
+      ctx.lineWidth = w;
+      ctx.strokeStyle = c;
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const a = (i / 40) * Math.PI * 4;
+        const rr = 2 + i * 0.4;
+        ctx.lineTo(Math.cos(a) * rr * 1.5, Math.sin(a) * rr * 0.6);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // estrellitas de K.O. (tumbado) o de mareo (girando sobre la cabeza)
   const ko = f.state === 'ko' && f.onGround;
   const dizzy = f.dizzyT > 0 && f.state !== 'ko';

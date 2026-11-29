@@ -22,9 +22,11 @@ Al activarse, `Match.onSpecialStart` hace la pausa dramática: congela, oscurece
 
 - **`cards`** — lanza en ráfaga cartones cuadrados de colores que giran en línea recta (se pueden saltar). Solo impacta uno por ráfaga y marea al rival; los demás le atraviesan. `params`: `startup`, `recovery`, `count`, `interval`, `speed`, `size`, `spawnX`, `spawnY`, `spread`, `dizzy` (segundos de mareo), `colors`.
 
-- **`smoke`** — saca un cigarro y le da una calada (pose `smokeDrag`: la mano en la boca, la brasa se aviva y sale un hilillo gris); luego sopla una nube (pose `smokeBlow`, partículas `puff` de `effects.js` en `fx.color`/`fx.color2`) que avanza y golpea una vez. Se esquiva con distancia. `params`: `startup` (dura la calada), `duration` (soplido), `recovery`, `reach`, `mouthX`, `mouthY`, `cloudH` (alto de la nube), `dizzy` (segundos de mareo, opcional).
+- **`smoke`** — saca un cigarro y le da una calada (pose `smokeDrag`: la mano en la boca, la brasa se aviva y sale un hilillo gris); luego sopla una nube (pose `smokeBlow`, partículas `puff` de `effects.js` en `fx.color`/`fx.color2`) que avanza y golpea una vez. Se esquiva con distancia. `params`: `startup` (dura la calada), `duration` (soplido), `recovery`, `reach`, `mouthX`, `mouthY`, `cloudH` (alto de la nube), `dizzy` (segundos de mareo) y `pale` (segundos de blancazo), opcionales.
 
 **Mareo**: cualquier golpe con `dizzy: segundos` en su `spec` deja al rival mareado (`Fighter.dizzyT`): dirección invertida, anda al 70 %, cara de dolor y estrellitas girando sobre la cabeza. Se puede usar en otros especiales con `params.hit.dizzy`.
+
+**Blancazo**: un golpe con `pale: segundos` deja al rival sin responder a ningún mando (`Fighter.paleT`, cuenta desde el impacto e incluye el hitstun). Se dibuja pálido (`Fighter.look` devuelve una copia con la piel blanco verdosa), con la expresión `pale` (ojos en blanco medio cerrados, cejas de agobio, boca ondulada, ojeras y sudor frío), la pose `pale` (encogido y balanceándose) y una espiral verdosa sobre la cabeza. `paleT` entra en el hash de sincronía (`net/checksum.js`). Más fuerte que el mareo: Zelaking lo usa con 1,5 s.
 
 El bocadillo de diálogo (`SpeechBubble`) está en `specials/bubble.js`.
 

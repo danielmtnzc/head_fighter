@@ -707,6 +707,27 @@ function drawFace(ctx, r, art, expr, t, lw, hairC) {
       ctx.beginPath();
       ctx.arc(e.x, ey + r * 0.08, e.w, Math.PI * 1.12, Math.PI * 1.88);
       ctx.stroke();
+    } else if (expr === 'pale') {
+      // blancazo: ojos en blanco, vueltos hacia arriba y medio cerrados
+      ctx.beginPath();
+      ctx.ellipse(e.x, ey, e.w, eh, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.lineWidth = lw * 0.6;
+      ctx.stroke();
+      ctx.save();
+      ctx.clip();
+      ctx.beginPath();
+      ctx.arc(e.x + e.w * 0.15, ey - eh * 0.75, r * 0.08, 0, Math.PI * 2);
+      ctx.fillStyle = art.eye || '#3a2a1a';
+      ctx.fill();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.ellipse(e.x, ey, e.w, eh, 0, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.lineTo(e.x - e.w, ey - eh * 0.05);
+      ctx.closePath();
+      fillStroke(ctx, art.skin);
+      ctx.lineWidth = lw * 0.9;
     } else if (blink) {
       ctx.beginPath();
       ctx.moveTo(e.x - e.w, ey);
@@ -766,6 +787,7 @@ function drawFace(ctx, r, art, expr, t, lw, hairC) {
     if (expr === 'attack') [yIn, yOut] = [-0.24, -0.46];
     else if (expr === 'hurt' || expr === 'ko') [yIn, yOut] = [-0.46, -0.3];
     else if (expr === 'win') [yIn, yOut] = [-0.46, -0.44];
+    else if (expr === 'pale') [yIn, yOut] = [-0.5, -0.34];
     else if (expr === 'idle' && art.brow === 'soft') [yIn, yOut] = [-0.33, -0.31];
     else if (expr === 'idle') [yIn, yOut] = [-0.3, -0.4];
     ctx.beginPath();
@@ -819,6 +841,13 @@ function drawFace(ctx, r, art, expr, t, lw, hairC) {
     ctx.beginPath();
     ctx.ellipse(mx + r * 0.1, my + r * 0.11, r * 0.09, r * 0.13, 0, 0, Math.PI * 2);
     fillStroke(ctx, '#ff7a90');
+  } else if (expr === 'pale') {
+    // boca de mareo: ondulada y torcida
+    ctx.beginPath();
+    ctx.moveTo(mx - r * 0.26, my + r * 0.02);
+    ctx.quadraticCurveTo(mx - r * 0.13, my - r * 0.09, mx, my + r * 0.02);
+    ctx.quadraticCurveTo(mx + r * 0.13, my + r * 0.12, mx + r * 0.26, my - r * 0.02);
+    ctx.stroke();
   } else if (expr === 'win') {
     ctx.beginPath();
     ctx.moveTo(mx - r * 0.3, my - r * 0.1);
@@ -903,6 +932,28 @@ function drawFace(ctx, r, art, expr, t, lw, hairC) {
       ctx.beginPath();
       ctx.ellipse(mx + s * r * 0.2, my - r * 0.17 + (s > 0 ? -r * 0.02 : 0), r * 0.25, r * 0.1, s * 0.35, 0, Math.PI * 2);
       fillStroke(ctx, art.mustacheColor || hairC);
+    }
+  }
+  if (expr === 'pale') {
+    // ojeras verdosas y sudor frío que cae por la frente y la sien
+    ctx.fillStyle = 'rgba(110,150,70,0.28)';
+    for (const e of eyes) {
+      ctx.beginPath();
+      ctx.ellipse(e.x, ey + eh * 1.15, e.w * 1.05, eh * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.lineWidth = lw * 0.6;
+    for (const [x, y0, ph] of [[0.78, -0.52, 0], [-0.62, -0.42, 0.45], [0.3, -0.62, 0.8]]) {
+      const k = (t * 0.9 + ph) % 1;
+      const y = (y0 + k * 0.45) * r;
+      const d = r * 0.075;
+      ctx.globalAlpha = Math.min(1, (1 - k) * 3);
+      ctx.beginPath();
+      ctx.moveTo(x * r, y - d * 1.8);
+      ctx.quadraticCurveTo(x * r + d, y - d * 0.2, x * r, y + d);
+      ctx.quadraticCurveTo(x * r - d, y - d * 0.2, x * r, y - d * 1.8);
+      fillStroke(ctx, '#bfe9ff');
+      ctx.globalAlpha = 1;
     }
   }
   if (art.extra?.includes('glasses')) {

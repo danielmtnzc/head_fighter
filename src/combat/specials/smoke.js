@@ -1,7 +1,8 @@
 // ESPECIAL: CALADA. Saca un cigarro, le da una calada larga (la brasa se aviva)
 // y suelta por la boca una nube de humo que avanza y golpea una vez.
 // params: startup (dura la calada), duration (soplido), recovery, reach,
-//         mouthX?, mouthY?, cloudH? (alto de la nube), dizzy? (segundos de mareo)
+//         mouthX?, mouthY?, cloudH? (alto de la nube), dizzy? (segundos de mareo),
+//         pale? (segundos de blancazo: el rival se queda pálido y sin poder moverse)
 import { OUTLINE, rand } from '../../config.js';
 import { specialHit } from './common.js';
 import { sfx } from '../../engine/audio.js';
@@ -63,6 +64,7 @@ export default {
       const box = { x: x0, y: my - h / 2, w: x1 - x0, h };
       const over = { dir: f.facing, knockback: { x: 520, y: -300 } };
       if (p.dizzy) over.dizzy = p.dizzy;
+      if (p.pale) over.pale = p.pale;
       const o = world.opponentOf(f);
       if (world.tryHit(f, o, box, specialHit(sp, over))) {
         s.hit = true;

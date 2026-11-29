@@ -23,13 +23,13 @@ export default {
   stats: { health: 160, speed: 1, jump: 0.98, power: 1.05, weight: 1.06 },
   special: {
     name: 'La Calada del Rey',
-    description: 'Le da una calada larga al cigarro y echa una nube de humo verde que marea.',
+    description: 'Le da una calada larga al cigarro y echa una nube de humo verde que da un blancazo.',
     type: 'smoke',
-    damage: 22,
+    damage: 20,
     cooldown: 7.5,
     params: {
       say: 'Espera, una caladita...',
-      startup: 0.7, duration: 0.55, recovery: 0.35, reach: 320, mouthX: 30, mouthY: -60, cloudH: 70, dizzy: 1,
+      startup: 0.7, duration: 0.55, recovery: 0.35, reach: 320, mouthX: 30, mouthY: -60, cloudH: 70, pale: 1.5,
     },
     fx: { color: '#6fd65a', color2: '#c4f59a', text: '¡HUMAZO!' },
     ai: { min: 60, max: 310 },

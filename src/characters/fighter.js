@@ -11,6 +11,21 @@ const NEUTRAL = { x: 0, jump: false, punch: false, kick: false, special: false }
 const BUFFER = 0.14; // segundos que se recuerda una pulsación
 const DIZZY_SPEED = 0.7; // velocidad al andar mareado
 
+const PALE_SKIN = '#e6ecd6'; // blanco verdoso del blancazo
+const paleCache = new WeakMap();
+/** Copia del aspecto con la piel pálida (solo visual; se guarda para no crearla cada vez). */
+function paleLook(cfg) {
+  let look = paleCache.get(cfg);
+  if (!look) {
+    const b = cfg.body;
+    const head = cfg.head.art ? { ...cfg.head, art: { ...cfg.head.art, skin: PALE_SKIN } } : cfg.head;
+    const body = { ...b, skin: PALE_SKIN, gloves: b.gloves === b.skin ? PALE_SKIN : b.gloves, shirt: b.shirt === b.skin ? PALE_SKIN : b.shirt };
+    look = { ...cfg, head, body };
+    paleCache.set(cfg, look);
+  }
+  return look;
+}
+
 export class Fighter {
   constructor(cfg, side = 0) {
     this.cfg = cfg;
@@ -35,6 +50,7 @@ export class Fighter {
     this.hurtT = 0;
     this.invulnT = 0;
     this.dizzyT = 0; // mareado: controles invertidos y más lento
+    this.paleT = 0; // blancazo: pálido, sin fuerzas y sin poder moverse
     this.flashT = 0;
     this.animT = this.side * 1.5; // desfasa la animación de los dos
     this.walkPhase = 0;
@@ -48,7 +64,8 @@ export class Fighter {
 
   /** Aspecto actual: el suyo o el de una transformación en curso (a.s.form). */
   get look() {
-    return this.action?.s?.form || this.cfg;
+    const base = this.action?.s?.form || this.cfg;
+    return this.paleT > 0 && this.state !== 'ko' ? paleLook(base) : base;
   }
 
   get canAct() {
@@ -61,10 +78,12 @@ export class Fighter {
     this.invulnT = Math.max(0, this.invulnT - dt);
     this.flashT = Math.max(0, this.flashT - dt);
     this.dizzyT = Math.max(0, this.dizzyT - dt);
+    this.paleT = Math.max(0, this.paleT - dt);
 
     const live = world.phase === 'fight';
     let inp = live && this.state !== 'ko' ? input : NEUTRAL;
     if (this.dizzyT > 0) inp = { ...inp, x: -inp.x * DIZZY_SPEED };
+    if (this.paleT > 0) inp = NEUTRAL; // con el blancazo no responde a nada
     for (const k in this.buf) this.buf[k] = inp[k] ? BUFFER : Math.max(0, this.buf[k] - dt);
     if (live) this.energy = Math.min(100, this.energy + (100 / this.cfg.special.cooldown) * dt);
 
@@ -152,8 +171,10 @@ export class Fighter {
     }
     this.flashT = 0.1;
     if (spec.dizzy) this.dizzyT = Math.max(this.dizzyT, spec.dizzy);
+    if (spec.pale) this.paleT = Math.max(this.paleT, spec.pale);
     if (this.hp <= 0) {
       this.dizzyT = 0;
+      this.paleT = 0;
       this.state = 'ko';
       this.vx = dir * 520;
       this.vy = -760;
@@ -179,6 +200,7 @@ export class Fighter {
   expression() {
     if (this.state === 'ko') return 'ko';
     if (this.state === 'hurt' || this.state === 'lose') return 'hurt';
+    if (this.paleT > 0 && !this.action) return 'pale';
     if (this.dizzyT > 0 && !this.action) return 'hurt';
     if (this.state === 'win') return 'win';
     if (this.action) return 'attack';
@@ -200,6 +222,7 @@ export class Fighter {
       return 'recover';
     }
     if (!this.onGround) return this.vy < 0 ? 'jumpUp' : 'jumpDown';
+    if (this.paleT > 0) return 'pale';
     if (Math.abs(this.vx) > 30) return 'walk';
     return this.intro ? 'intro' : 'idle';
   }
