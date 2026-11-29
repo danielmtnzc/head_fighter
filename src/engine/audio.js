@@ -127,6 +127,16 @@ export const sfx = {
   select() {
     tone({ type: 'square', f: 660, f2: 880, dur: 0.07, vol: 0.1 });
   },
+  coin() {
+    tone({ type: 'square', f: 1320, dur: 0.06, vol: 0.08 });
+    tone({ type: 'square', f: 1980, dur: 0.16, vol: 0.08, delay: 0.06 });
+  },
+  snore() {
+    noise({ dur: 0.6, vol: 0.12, freq: 300, q: 4 });
+  },
+  bell() {
+    [0, 0.22, 0.44].forEach((d) => tone({ type: 'triangle', f: 1250, f2: 1180, dur: 0.5, vol: 0.18, delay: d }));
+  },
   win() {
     [523, 659, 784, 1046].forEach((f, i) => tone({ type: 'square', f, dur: 0.16, vol: 0.13, delay: i * 0.12 }));
   },

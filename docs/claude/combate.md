@@ -32,26 +32,28 @@ Antes de activarlos online: la ventana y la escena tienen que ser deterministas 
 
 ### Escenas
 
-Cada personaje tiene la suya (un archivo por escena, registrada en `index.js`). Todas heredan de `Scene` (`scene.js`, con el guion común y las utilidades de dibujo en su cabecera): 0-0,8 s se colocan, 0,85-2,2 viñeta con la cara (`static shout`), actuación propia (`act(t)`) hasta `hitAt`, y en `winAt` pose de victoria y rótulo (`static title`); acaban 1,5 s después (unos 9 s en total). El rival se maneja con `mode` (pose) y `fate` (desplazado, girado, aplastado, teñido u oculto); el ganador, con `hold(pose, { prop, form })`; los acompañantes, con `extra()` (`behind` = detrás de los luchadores). Si cae fuera de las bandas de cine, bajar el zoom en `camera(t)`: encima del suelo caben unas 370 / zoom unidades.
+Un archivo por escena, registrada en `index.js`. Regla del usuario: cada remate tiene que ser totalmente distinto (escenario, presentación, mecánica, desenlace, pose final, cartel y, si encaja, estilo gráfico); antes de crear o retocar uno, comprobar que no repite lo de otro de la tabla.
 
-| id | Escena (`type`) | Remate |
+`Scene` (`scene.js`) es solo infraestructura: reloj, colocación, cámara (`camera(t)`), `hold` para el ganador, `mode`/`fate` para el rival, `extra()` para acompañantes y capas que cada escena sustituye (contrato completo en su cabecera). Duran unos 9-10 s. El cartel (`drawTitle`) debe haber desaparecido al acabar, porque la pantalla de resultado ocupa su sitio. Sin `shadowBlur` ni gradientes nuevos en cada fotograma (`cached()`), por el móvil. Si algo cae fuera de las bandas de cine, bajar el zoom: encima del suelo caben unas 370 / zoom unidades.
+
+| id | Escena (`type`) | Ambiente y desenlace |
 |---|---|---|
-| rayo | `blackout` | El apagón |
-| brasas | `barbecue` | La barbacoa |
-| tanque | `meteor` | El meteorito |
-| chispa | `thousandSlaps` | Las cien tortas |
-| nani | `shootingGallery` | La caseta de feria |
-| kalong | `openBar` | Barra libre |
-| jd | `giantKnight` | Mini Peka gigante |
-| pipo | `xray` | La radiografía |
-| minimocho | `greenTsunami` | El tsunami verde |
-| mogailes | `familyBrawl` | Los primos al completo |
-| escu | `lastRound` | La última ronda |
-| loison | `magicTrick` | El truco final |
-| huesito | `humanTower` | La familia entera |
-| zelaking | `kingCloud` | El rey de la nube |
-| lisa | `bootCamp` | Cien burpees |
-| chemi | `searchIt` | Lo he buscado |
+| rayo | `blackout` | Apagón a oscuras; el rival cae frito y tieso |
+| brasas | `barbecue` | Programa de cocina; servido en plato con manzana |
+| tanque | `meteor` | Radar y salto desde el espacio; enterrado hasta el cuello |
+| chispa | `thousandSlaps` | Recreativa de los 90; CONTINUE? y GAME OVER |
+| nani | `shootingGallery` | Feria de noche; a las estrellas y peluche de premio |
+| kalong | `openBar` | Discoteca; se duerme roncando |
+| jd | `giantKnight` | Película de serie B; estampado contra el objetivo |
+| pipo | `xray` | Hospital y radiografía; escayolado y con muletas |
+| minimocho | `greenTsunami` | Telediario del tiempo; vuelve flotando con un pez |
+| mogailes | `familyBrawl` | Tebeo en viñetas; manteo y foto polaroid |
+| escu | `lastRound` | Bar El Carmen a tiza; sacudido boca abajo hasta pagar |
+| loison | `magicTrick` | Teatro de magia; serrado y convertido en conejo |
+| huesito | `humanTower` | Lucha libre; cuenta de tres y cinturón |
+| zelaking | `kingCloud` | Salón de los 70; se hincha, revienta y cae como una hoja |
+| lisa | `bootCamp` | Cinta de aeróbic de los 80; rebobinado y panza arriba |
+| chemi | `searchIt` | Pantalla de móvil; atrapado en un vídeo viral |
 
 ## IA (`src/ai/ai.js`)
 
