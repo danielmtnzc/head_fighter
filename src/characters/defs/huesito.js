@@ -14,14 +14,15 @@ export default {
     art: {
       skin: '#dba67f', hair: 'curly', hairColor: '#1f1714', hairColor2: 'rgba(255,255,255,0.18)', brows: '#1a1210', eye: '#3b2418',
       face: 'long', smile: 'flat', eyeSize: 0.85, brow: 'soft',
-      extra: ['thickBrows', 'stubble', 'goatee', 'thinMustache', 'hoop'], goateeColor: 'rgba(35,22,18,0.3)',
+      extra: ['thickBrows', 'stubble', 'goatee', 'thinMustache', 'hoop'], goateeColor: 'rgba(30,19,16,0.62)',
+      stubbleColor: 'rgba(30,19,16,0.3)', mustacheColor: '#1a1210',
     },
   },
   body: {
     shirt: '#dba67f', shorts: '#23252d', skin: '#dba67f', gloves: '#dba67f', shoes: '#f1f3f6',
-    detail: 'tattoos', tattoos: '#2a3140', scale: 1.04, build: 'medioFuerte', legs: 1.45,
+    detail: 'tattoos', tattoos: '#2a3140', scale: 1.04, build: 'fuerte', legs: 1.45,
   },
-  stats: { health: 168, speed: 1.03, jump: 1, power: 1.15, weight: 1.05 },
+  stats: { health: 168, speed: 1.03, jump: 1, power: 1.15, weight: 1 },
   special: {
     name: '¡Perro Sanxe!',
     description: 'Grita «¡Perro Sanxe!» y sus colegas marroquíes caen en plancha sobre el rival.',

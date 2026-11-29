@@ -15,14 +15,14 @@ export default {
   },
   body: {
     shirt: '#1d2740', shorts: '#2a2f3a', skin: '#f2c3a2', gloves: '#f2c3a2', shoes: '#e9edf2',
-    detail: 'straps', detailColor: '#0f1218', scale: 0.97, build: 'normal', legs: 0.95,
+    detail: 'straps', detailColor: '#0f1218', scale: 1, build: 'medioDelgado', legs: 1,
   },
-  stats: { health: 150, speed: 1.03, jump: 1.02, power: 1, weight: 0.98 },
+  stats: { health: 165, speed: 1.03, jump: 1.02, power: 1.12, weight: 1 },
   special: {
     name: 'Paliza de las 600',
     description: 'Silba y sus primos llegan corriendo a repartir en tromba.',
     type: 'gang',
-    damage: 22,
+    damage: 26,
     cooldown: 8.5,
     params: { say: '¡Primos, venid!',
       startup: 0.5, recovery: 0.4, speed: 760, gap: 26, behind: 170, finisher: 0.35,

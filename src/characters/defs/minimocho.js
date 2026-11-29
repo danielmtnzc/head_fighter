@@ -9,15 +9,15 @@ export default {
     type: 'drawn',
     size: 1.02,
     art: {
-      skin: '#efc3a0', hair: 'buzz', hairColor: '#2b211d', brows: '#231a16', eye: '#4a3220',
+      skin: '#efc3a0', hair: 'buzz', hairColor: '#2b211d', brows: '#231a16', eye: '#7ec8ee',
       face: 'long', nose: 'long', eyeSize: 0.82, brow: 'soft', extra: ['thickBrows', 'lids'],
     },
   },
   body: {
-    shirt: '#f4f6f8', shorts: '#3a4250', skin: '#efc3a0', gloves: '#efc3a0', shoes: '#9bc53d',
-    detail: null, scale: 1, build: 'normal', legs: 1,
+    shirt: '#23232b', shorts: '#14141a', skin: '#efc3a0', gloves: '#efc3a0', shoes: '#f4f6f8',
+    detail: 'trap', detailColor: '#ffd23f', scale: 1, build: 'medioDelgado', legs: 1,
   },
-  stats: { health: 150, speed: 1.06, jump: 1.03, power: 1, weight: 0.96 },
+  stats: { health: 150, speed: 1.06, jump: 1.03, power: 1, weight: 1 },
   special: {
     name: 'Pota de ucraniana',
     description: 'Se pone verde, se le revuelve la tripa y suelta un chorro de pota.',

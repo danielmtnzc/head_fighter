@@ -257,12 +257,12 @@ function drawDrawnHead(ctx, r, art, expr, t) {
   }
   if (art.extra?.includes('stubble')) {
     // sombra de barba de pocos días
-    ctx.fillStyle = 'rgba(50,30,25,0.12)';
+    ctx.fillStyle = art.stubbleColor || 'rgba(50,30,25,0.12)';
     ctx.beginPath();
     ctx.ellipse(r * 0.26, r * 0.8, r * 0.95, r * 0.58, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  if (art.hair === 'quiff' || art.hair === 'crop' || art.hair === 'fringe' || art.hair === 'bangs' || art.hair === 'buzz' || art.hair === 'pomp' || art.hair === 'shaved' || art.hair === 'curly') {
+  if (art.hair === 'quiff' || art.hair === 'crop' || art.hair === 'fringe' || art.hair === 'bangs' || art.hair === 'buzz' || art.hair === 'pomp' || art.hair === 'curly' || art.hair === 'military') {
     // degradado rapado de las sienes
     const g = ctx.createLinearGradient(0, -r * 0.65, 0, r * 0.12);
     g.addColorStop(0, hairC);
@@ -459,22 +459,74 @@ function drawDrawnHead(ctx, r, art, expr, t) {
       ctx.ellipse(r * 0.1, -r * 0.84, r * 0.42, r * 0.09, 0.03, 0, Math.PI * 2);
       ctx.fill();
       break;
+    case 'military': {
+      // corte militar: rapado, plano por arriba, línea recta en la frente y sienes al cero
+      ctx.beginPath();
+      poly(ctx, r, [[-0.74, -0.62]]);
+      ctx.quadraticCurveTo(-r * 0.76, -r * 1.04, -r * 0.4, -r * 1.1);
+      ctx.quadraticCurveTo(r * 0.1, -r * 1.15, r * 0.58, -r * 1.07);
+      ctx.quadraticCurveTo(r * 0.86, -r * 0.94, r * 0.86, -r * 0.56);
+      poly(ctx, r, [[0.7, -0.7], [-0.4, -0.68], [-0.54, -0.5]]);
+      ctx.closePath();
+      fillStroke(ctx, hairC);
+      // puntitos de pelo recién rapado
+      ctx.fillStyle = art.hairColor2 || 'rgba(255,255,255,0.25)';
+      for (const [x, y] of [
+        [-0.52, -0.84], [-0.34, -0.96], [-0.22, -0.8], [-0.04, -0.94], [0.1, -0.8], [0.26, -0.96],
+        [0.4, -0.82], [0.56, -0.92], [0.68, -0.8],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(x * r, y * r, r * 0.028, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
     case 'shaved': {
-      // rapado al cero, con entradas marcadas: la línea del pelo hace una «M» sobre la frente
+      // casi calvo: se ve el cuero cabelludo, con una sombra de pelo y entradas muy marcadas
       ctx.beginPath();
       poly(ctx, r, [[-0.86, -0.32]]);
       ctx.bezierCurveTo(-r * 0.96, -r * 1.2, r * 0.98, -r * 1.24, r * 0.9, -r * 0.56);
-      poly(ctx, r, [[0.74, -0.66], [0.5, -0.8], [0.34, -0.7], [0.12, -0.78], [-0.14, -0.66], [-0.42, -0.58], [-0.54, -0.3]]);
+      poly(ctx, r, [[0.74, -0.66], [-0.54, -0.3]]);
       ctx.quadraticCurveTo(-r * 0.7, -r * 0.3, -r * 0.86, -r * 0.32);
       ctx.closePath();
-      fillStroke(ctx, hairC);
-      // puntitos del pelo recién rapado
-      ctx.fillStyle = 'rgba(255,255,255,0.14)';
-      for (const [x, y] of [[-0.5, -0.9], [-0.2, -1.0], [0.12, -1.02], [0.44, -0.96], [-0.34, -0.72], [0.26, -0.88], [-0.66, -0.6]]) {
+      ctx.fillStyle = art.skin;
+      ctx.fill();
+      // la misma sombra lateral de la cara, para que no se note el parche
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(0,0,0,0.10)';
+      ctx.beginPath();
+      ctx.ellipse(-rx * 0.75, r * 0.35, rx * 0.7, ry * 1.1, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // contorno solo por arriba, para que la frente quede despejada
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.86, -r * 0.32);
+      ctx.bezierCurveTo(-r * 0.96, -r * 1.2, r * 0.98, -r * 1.24, r * 0.9, -r * 0.56);
+      ctx.stroke();
+      ctx.save();
+      ctx.fillStyle = hairC;
+      // sombra del pelo: una «M» alta, con las entradas subiendo hasta casi la coronilla
+      ctx.globalAlpha = 0.3;
+      ctx.beginPath();
+      poly(ctx, r, [[-0.82, -0.42]]);
+      ctx.bezierCurveTo(-r * 0.88, -r * 1.13, r * 0.9, -r * 1.16, r * 0.84, -r * 0.62);
+      poly(ctx, r, [[0.66, -0.74], [0.46, -0.98], [0.24, -0.84], [0.1, -0.76], [-0.08, -0.84], [-0.3, -0.96], [-0.52, -0.62], [-0.6, -0.36]]);
+      ctx.closePath();
+      ctx.fill();
+      // puntitos del pelo que asoma
+      ctx.globalAlpha = 0.55;
+      for (const [x, y] of [[-0.62, -0.66], [-0.46, -0.9], [-0.18, -0.98], [0.04, -0.9], [0.16, -1.02], [0.36, -1.01], [0.62, -0.88], [0.72, -0.76]]) {
         ctx.beginPath();
-        ctx.arc(x * r, y * r, r * 0.035, 0, Math.PI * 2);
+        ctx.arc(x * r, y * r, r * 0.022, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.restore();
+      // brillo de la calva
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(r * 0.52, -r * 0.82, r * 0.12, r * 0.05, 0.5, 0, Math.PI * 2);
+      ctx.fill();
       break;
     }
     case 'crop': {
@@ -626,6 +678,19 @@ function drawDrawnHead(ctx, r, art, expr, t) {
     fillStroke(ctx, art.bandColor || '#1e1f24');
     ctx.save();
     ctx.clip();
+    if (art.bandColors) {
+      // franjas a lo largo de la cinta, de arriba abajo
+      const h = 0.33 / art.bandColors.length;
+      ctx.lineWidth = r * (h + 0.015);
+      art.bandColors.forEach((c, i) => {
+        const dy = (i - (art.bandColors.length - 1) / 2) * h;
+        ctx.strokeStyle = c;
+        ctx.beginPath();
+        ctx.moveTo(-r * 1.1, r * (-0.55 + dy));
+        ctx.quadraticCurveTo(0, r * (-0.86 + dy), r * 1.1, r * (-0.65 + dy));
+        ctx.stroke();
+      });
+    }
     ctx.strokeStyle = 'rgba(255,255,255,0.1)';
     ctx.lineWidth = lw * 0.6;
     for (let x = -0.9; x <= 0.95; x += 0.15) {
@@ -637,6 +702,16 @@ function drawDrawnHead(ctx, r, art, expr, t) {
     ctx.restore();
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = lw;
+    if (art.bandColors) {
+      // repasa el contorno que han tapado las franjas
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.0, -r * 0.74);
+      ctx.quadraticCurveTo(r * 0.0, -r * 1.02, r * 1.0, -r * 0.84);
+      ctx.lineTo(r * 0.98, -r * 0.5);
+      ctx.quadraticCurveTo(r * 0.0, -r * 0.7, -r * 0.98, -r * 0.4);
+      ctx.closePath();
+      ctx.stroke();
+    }
     // mechones gruesos que caen sobre la cinta
     const locks = [[0.02, -0.96, 0.34, -0.9, 0.3, -0.58], [0.44, -0.94, 0.78, -0.86, 0.68, -0.54]];
     for (const [w, c] of [[lw * 4.6, OUTLINE], [lw * 2.8, hairC]]) {

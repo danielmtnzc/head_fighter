@@ -9,8 +9,8 @@ export default {
     type: 'drawn',
     size: 1,
     art: {
-      skin: '#f3c6a2', hair: 'quiff', hairColor: '#7b4425', hairColor2: '#b06a3a', brows: '#57301b', eye: '#6b3f1f',
-      face: 'long', nose: 'long', smile: 'teeth', eyeSize: 0.86, brow: 'soft', extra: ['thickBrows', 'earring', 'dimples'],
+      skin: '#f3c6a2', hair: 'quiff', hairColor: '#503526', hairColor2: '#7d5a41', brows: '#3b2619', eye: '#6b3f1f',
+      face: 'long', nose: 'long', smile: 'teeth', eyeSize: 0.86, brow: 'soft', extra: ['thickBrows', 'hoop', 'dimples'],
     },
   },
   body: {

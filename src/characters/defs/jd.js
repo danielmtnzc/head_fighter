@@ -10,14 +10,15 @@ export default {
     size: 1.04,
     art: {
       skin: '#f3c9a8', hair: 'fringe', hairColor: '#33231c', hairColor2: '#5b4133', brows: '#2a1b15', eye: '#4d3a24',
-      face: 'long', nose: 'long', eyeSize: 0.84, brow: 'soft', extra: ['thickBrows', 'lids', 'goatee', 'mole'],
+      face: 'long', nose: 'long', eyeSize: 0.84, brow: 'soft', extra: ['thickBrows', 'lids', 'goatee', 'thinMustache', 'mole'],
+      goateeColor: 'rgba(55,35,26,0.36)', mustacheColor: 'rgba(55,35,26,0.55)',
     },
   },
   body: {
-    shirt: '#1f2f52', shorts: '#1f2f52', skin: '#f3c9a8', gloves: '#f3c9a8', shoes: '#2d2320',
-    detail: 'cross', detailColor: '#dfe6ee', scale: 0.9, build: 'medioFuerte', legs: 0.8,
+    shirt: '#b5352f', shorts: '#3f6499', skin: '#f3c9a8', gloves: '#f3c9a8', shoes: '#6b4a2b',
+    detail: 'overalls', detailColor: '#3f6499', scale: 0.9, build: 'medioFuerte', legs: 0.8,
   },
-  stats: { health: 150, speed: 1.1, jump: 1.06, power: 1, weight: 0.94 },
+  stats: { health: 150, speed: 1.1, jump: 1.06, power: 1, weight: 1 },
   special: {
     name: 'Cabezazo de Mini Peka',
     description: 'Se transforma en un mini caballero de hierro, sale corriendo y arrea un cabezazo.',

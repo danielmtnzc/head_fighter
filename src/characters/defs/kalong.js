@@ -9,13 +9,13 @@ export default {
     type: 'drawn',
     size: 1,
     art: {
-      skin: '#f0c19b', hair: 'crop', hairColor: '#2a1c18', hairColor2: '#4d362c', brows: '#1f1411', eye: '#4a2c18',
+      skin: '#f0c19b', hair: 'military', hairColor: '#2a1c18', hairColor2: '#4d362c', brows: '#1f1411', eye: '#4a2c18',
       wide: 0.93, nose: 'long', smile: 'teeth', eyeSize: 0.84, brow: 'soft', extra: ['thickBrows', 'stubble', 'dimples'],
     },
   },
   body: {
-    shirt: '#26365c', shorts: '#26365c', skin: '#f0c19b', gloves: '#f0c19b', shoes: '#33211a',
-    detail: 'beca', detailColor: '#1a2644', tieColor: '#2f4f93', scale: 1, build: 'medioRelleno',
+    shirt: '#1f9d55', shorts: '#14703c', skin: '#f0c19b', gloves: '#f0c19b', shoes: '#f1f3f6',
+    detail: 'basket', detailColor: '#ffffff', number: 7, scale: 1, build: 'medioRelleno',
   },
   stats: { health: 150, speed: 1, jump: 1, power: 1, weight: 1 },
   special: {

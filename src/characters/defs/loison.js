@@ -18,7 +18,7 @@ export default {
     shirt: '#7b3fb0', shorts: '#4a2470', skin: '#f3cdb0', gloves: '#f3cdb0', shoes: '#1c1416',
     detail: 'beca', detailColor: '#1a1420', tieColor: '#151018', scale: 1.04, build: 'delgado', legs: 1.45,
   },
-  stats: { health: 145, speed: 1.05, jump: 1.02, power: 0.97, weight: 0.95 },
+  stats: { health: 145, speed: 1.05, jump: 1.02, power: 0.97, weight: 1 },
   special: {
     name: 'Cartones Mágicos',
     description: 'Grita «¡Cartones Mágicos!» y lanza una ráfaga de cartones de colores que marean al rival.',

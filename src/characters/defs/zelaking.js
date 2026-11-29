@@ -1,4 +1,4 @@
-// ZELAKING — altura media, medio-relleno. Caricatura dibujada: melena ondulada con cinta negra,
+// ZELAKING — altura media, un poco gordo. Caricatura dibujada: melena ondulada con cinta de Jamaica,
 // bigote y perilla, sudadera roja con capucha. Especial: le da una calada al cigarro y echa humo verde.
 export default {
   id: 'zelaking',
@@ -13,14 +13,14 @@ export default {
       skin: '#e6b994', hair: 'wavy', hairColor: '#2e211a', hairColor2: 'rgba(255,255,255,0.18)', brows: '#17110e', eye: '#3a2618',
       face: 'long', nose: 'long', smile: 'flat', eyeSize: 0.85, brow: 'soft',
       extra: ['sweatband', 'thickBrows', 'lids', 'stubble', 'goatee', 'mustache'],
-      bandColor: '#121215', mustacheColor: '#1c1512', goateeColor: 'rgba(28,20,16,0.5)',
+      bandColor: '#121215', bandColors: ['#009b3a', '#fed100', '#121215'], mustacheColor: '#1c1512', goateeColor: 'rgba(28,20,16,0.5)',
     },
   },
   body: {
     shirt: '#d8262f', shorts: '#2a2d36', skin: '#e6b994', gloves: '#e6b994', shoes: '#f1f3f6',
-    detail: 'hoodie', detailColor: '#c6f432', scale: 1, build: 'medioRelleno', legs: 1,
+    detail: 'hoodie', detailColor: '#c6f432', scale: 1, build: 'pocoGordo', legs: 1,
   },
-  stats: { health: 160, speed: 1, jump: 0.98, power: 1.05, weight: 1.06 },
+  stats: { health: 160, speed: 1, jump: 0.98, power: 1.05, weight: 1.1 },
   special: {
     name: 'La Calada del Rey',
     description: 'Le da una calada larga al cigarro y echa una nube de humo verde que da un blancazo.',

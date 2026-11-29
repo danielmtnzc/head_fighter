@@ -4,6 +4,8 @@ Juego web 2D de peleas uno contra uno: estética de cabezones (cabeza enorme, cu
 
 Idioma del proyecto: español (textos, comentarios y documentación).
 
+Si el usuario pide «crear nuevo personaje», seguir docs/claude/monigotes.md: primero se le pregunta. Las fotos originales y la ficha de cada personaje van en `fotos/<id>/`, solo en local.
+
 ## Secciones
 
 - docs/claude/comandos.md — cómo arrancar el juego, probarlo en el móvil y depurarlo.

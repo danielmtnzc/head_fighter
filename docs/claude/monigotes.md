@@ -6,21 +6,79 @@ Proceso para convertir la foto de un amigo en personaje. Los campos técnicos es
 
 ## 1. Datos que hacen falta
 
+Cuando el usuario diga «crear nuevo personaje» (o algo parecido), lo primero es preguntarle en un solo mensaje, antes de tocar código, lo que no haya dicho ya:
+
+1. Nombre o apodo y foto.
+2. Equipo: LPS, La Quinta del Buitre o ambos.
+3. Altura (p. ej. 1,80).
+4. Peso (p. ej. 80 kg).
+5. Complexión (p. ej. «medio»).
+6. Ulti: nombre, qué saca o en qué se convierte y cómo golpea. **Si no sabe cuál poner, que responda `PENSAR`** (decírselo en la pregunta; ver «Superataque»).
+
+Altura, peso y complexión pueden llegar juntos y en corto («1,80, 80kg y medio»): se traducen con las tablas de «Alturas», «Peso» y «Complexiones», y se le confirma el resultado («estatura media, peso medio, complexión normal»).
+
 | Dato | Si falta |
 |---|---|
-| Foto de la cara | Pedirla: sin ella no se empieza |
+| Foto de la cara | Mirar en `fotos/<id>/`; si no hay, pedirla: sin ella no se empieza |
 | Nombre o apodo | Preguntar |
-| Grupo: LPS, La Quinta del Buitre o ambos | Preguntar |
-| Superataque: nombre, qué saca o en qué se convierte, cómo golpea | Preguntar |
-| Altura: pequeño, medio, alto o súper alto | Preguntar (ver «Alturas») |
-| Complexión: delgado, normal, fuerte, un poco gordo o muy gordo (o intermedios) | Preguntar (ver «Complexiones») |
+| Equipo | Preguntar |
+| Ulti | Preguntar; con `PENSAR`, pensarla juntos |
+| Altura | Preguntar |
+| Peso | Preguntar |
+| Complexión: delgado, normal, fuerte, un poco gordo o muy gordo (o intermedios) | Preguntar |
 | Frase corta | Inventarla según el superataque y avisar |
 | Frase del bocadillo al lanzar el superataque (`params.say`) | Inventarla según el superataque y avisar |
 | Texto al impactar | Inventarlo (¡PREMIO!, ¡CHUPITO!, ¡CABEZAZO!) y avisar |
 | Ropa | La de la foto |
 | Color | Elegir uno distinto de los ya usados |
 
-Preguntar todo lo que falte en un solo mensaje. No deducir altura, complexión ni carácter de la foto. Si solo faltan nombre o grupo, se puede avanzar con valores provisionales y preguntar al final.
+Preguntar todo lo que falte en un solo mensaje. No deducir altura, peso, complexión ni carácter de la foto. Si solo faltan nombre o equipo, se puede avanzar con valores provisionales y preguntar al final.
+
+## Fotos originales
+
+- Guardarlas en `fotos/<id>/` (`cara.jpg`, `cara-2.jpg`…), sin recortar ni reducir. Si llegan después más fotos, se añaden: no sobrescribir ni borrar las que haya.
+- Si la foto llega adjunta con una ruta de archivo, copiarla. Si solo se ve en el chat y no hay archivo que copiar, decírselo al usuario y pedirle que la guarde en esa carpeta; comprobar que está antes de dar el personaje por terminado.
+- Se quedan solo en local: `.gitignore` ignora `fotos/` y `server.js` no la sirve. Nunca `git add -f` sobre ellas.
+- Para mejorar una caricatura, mirar primero sus fotos en `fotos/<id>/`; si no hay (personajes anteriores a esta carpeta), pedírselas de nuevo.
+
+## Ficha del personaje
+
+Cada personaje tiene en `fotos/<id>/` sus fotos y su `ficha.md`, ambas solo en local. La ficha recoge lo que dijo el usuario y todos los parámetros del personaje; el juego sigue usando `src/characters/defs/<id>.js`.
+
+- Crearla al crear el personaje, y actualizarla cada vez que se cambie o retoque (si cambian los dos, que coincidan).
+- Antes de mejorar una caricatura, leer la ficha y mirar las fotos.
+- Dato que no se sepa: `sin dato` (no inventarlo).
+
+Plantilla:
+
+```markdown
+# <NOMBRE> (`<id>`)
+
+## Datos
+- Equipo:
+- Altura: <real> → <tipo>
+- Peso: <real> → <tipo>
+- Complexión: <lo que dijo> → `<build>`
+
+## Aspecto
+- Rasgos de la foto:
+- Cabeza (`head`):
+- Cuerpo y ropa (`body`):
+- Color:
+
+## Juego
+- Frase:
+- Estadísticas (`stats`):
+
+## Ulti
+- Nombre y qué hace:
+- Tipo, daño y recarga:
+- Bocadillo (`say`) y texto al impactar:
+
+## Notas
+- Inventado por Claude (pendiente de confirmar):
+- Retoques pedidos:
+```
 
 ## 2. Leer la foto
 
@@ -36,9 +94,9 @@ Si la foto es pequeña o no se distingue un rasgo, no inventarlo; pedir otra si 
 
 ## 3. Dibujar
 
-- Siempre caricatura (`type: 'drawn'`), nunca la foto recortada. La foto original no se guarda en el proyecto ni se sube al repositorio (`.gitignore` las bloquea en `assets/heads/`); cuando el personaje esté terminado, borrar las copias locales, confirmando antes con el usuario cuáles.
+- Siempre caricatura (`type: 'drawn'`), nunca la foto recortada. El juego no usa la foto original (ver «Fotos originales»).
 - Reutilizar primero lo que hay en `art`. Si un rasgo no existe, añadirlo a `src/characters/heads.js` como opción reutilizable, sin cambiar a los demás.
-- El pelo es lo que más distingue: evitar que dos amigos compartan peinado idéntico. Usados: `quiff` (Ñañi), `crop` (KalonG), `fringe` (JD), `curtain` (Pipo), `buzz` (MiniMocho), `bangs` (Mogailes), `pomp` (Escu), `shaved` (Loison), `curly` (Huesito), `wavy` con `sweatband` (Zelaking).
+- El pelo es lo que más distingue: evitar que dos amigos compartan peinado idéntico. Usados: `quiff` (Ñañi), `military` (KalonG), `fringe` (JD), `curtain` (Pipo), `buzz` (MiniMocho), `bangs` (Mogailes), `pomp` (Escu), `shaved` (Loison), `curly` (Huesito), `wavy` con `sweatband` (Zelaking).
 - Coordenadas en radios de cabeza, mirando a la derecha en tres cuartos: una sola oreja, la de la izquierda.
 - Altura: `body.legs` alarga o acorta piernas y `body.scale` agranda todo; valores en «Alturas».
 - `head.size` cerca de 1; si el pelo sube mucho, comprobar que no se corta en los retratos.
@@ -54,16 +112,29 @@ Fallos ya vistos:
 
 ## Alturas
 
-Todo personaje es de uno de estos cuatro tipos. La altura en unidades es `(88 + 40 × head.size + (legs − 1) × 21) × scale`, sin contar el pelo.
+Todo personaje es de uno de estos cuatro tipos. Según la altura real: **pequeño** menos de 1,70 m; **medio** 1,70–1,82; **alto** 1,83–1,92; **súper alto** 1,93 o más. La altura en unidades es `(88 + 40 × head.size + (legs − 1) × 21) × scale`, sin contar el pelo.
 
 | Tipo | Altura | Valores de partida (`body`) | Personajes |
 |---|---|---|---|
 | Pequeño | menos de 122 | `scale 0.92, legs 0.85` | JD (113), Chispa (120) |
-| Medio | 122–136 | `scale 1, legs 1` | Mogailes (123, medio-bajo), Rayo (128), KalonG (128), Escu (128), Zelaking (128), MiniMocho (129), Brasas (131) |
+| Medio | 122–136 | `scale 1, legs 1` | Mogailes (128), Rayo (128), KalonG (128), Escu (128), Zelaking (128), MiniMocho (129), Brasas (131) |
 | Alto | 137–148 | `scale 1.04, legs 1.45` | Ñañi (143), Pipo (143), Tanque (143), Loison (143), Huesito (143) |
 | Súper alto | más de 148 | `scale 1.08, legs 1.9` (159; sin probar: revisar retratos y selección) | ninguno todavía |
 
 JD debe seguir siendo el más bajo. La caja de colisión es igual para todos: la altura es solo visual. Al crear un personaje o cambiarle la altura, actualizar esta tabla.
+
+## Peso
+
+El peso real fija `stats.weight` (cuánto retroceso aguanta). No cambia el dibujo: eso lo decide la complexión.
+
+| Tipo | Peso real | `stats.weight` |
+|---|---|---|
+| Ligero | menos de 70 kg | 0.95 |
+| Medio | 70–85 kg | 1 |
+| Pesado | 86–100 kg | 1.1 |
+| Muy pesado | más de 100 kg | 1.2 |
+
+Todos los amigos siguen esta tabla (29-11-2026); solo apartarse de ella si el usuario lo pide.
 
 ## Complexiones
 
@@ -72,17 +143,24 @@ Se elige con `body.build`; los valores de cada tipo están en `src/characters/bu
 | Tipo | `build` | Personajes |
 |---|---|---|
 | Delgado | `delgado` | Rayo, Chispa, Loison |
-| Normal | `normal` | Mogailes, MiniMocho |
-| Medio-fuerte | `medioFuerte` | JD, Huesito |
-| Fuerte | `fuerte` | Ñañi, Brasas |
-| Medio-relleno | `medioRelleno` | KalonG, Pipo, Zelaking |
-| Un poco gordo | `pocoGordo` | ninguno todavía |
-| Gordo | `gordo` | Escu |
+| Medio-delgado | `medioDelgado` | MiniMocho, Mogailes |
+| Normal | `normal` | ninguno todavía |
+| Medio-fuerte | `medioFuerte` | JD |
+| Fuerte | `fuerte` | Ñañi, Brasas, Huesito |
+| Medio-relleno | `medioRelleno` | KalonG, Pipo |
+| Un poco gordo (gordito) | `pocoGordo` | Escu, Zelaking |
+| Gordo | `gordo` | ninguno todavía |
 | Muy gordo | `muyGordo` | Tanque |
 
 La cabeza tapa buena parte del torso, así que las diferencias deben exagerarse para que se noten. Una transformación (`form.body`) hereda la complexión si no indica otra. Al crear un personaje o cambiarle la complexión, actualizar esta tabla.
 
 ## 4. Superataque
+
+**Con el código `PENSAR`** (el usuario no sabe qué ulti poner), se piensa entre los dos:
+
+1. Preguntarle por la persona: aficiones, anécdotas, frases que repite, trabajo, motes.
+2. Proponer 3 ideas distintas, cada una con nombre, qué se ve, cómo golpea, cómo se esquiva y si reutiliza un tipo existente o necesita uno nuevo.
+3. Ajustar con lo que diga y no programar hasta que elija una.
 
 - Buscar primero un tipo existente y parametrizarlo: `projectile` con `item` para lanzar objetos (dibujarlos en `specials/items.js`), `dash` con `form` para transformarse, `shotgun` para disparar, `skyDrop` para que caiga algo del cielo (con `say` para un bocadillo), `cards` para lanzar una ráfaga de cartones que marean, `gang` (llegan corriendo) o `pileOn` (caen saltando) para que vengan amigos a ayudar, `smoke` para dar una calada y echar humo.
 - El objeto o la transformación tiene que verse antes del golpe (unos 0,5 s) y no tapar la cara.
@@ -101,7 +179,7 @@ Al terminar, decir al usuario qué se ha inventado (frase, textos, color) para q
 ## Preferencias del usuario
 
 - Caricatura adaptada al juego, no recortar la cara.
-- Las fotos originales nunca se suben y se borran una vez creado el personaje.
+- Las fotos originales se conservan en `fotos/<id>/`, solo en local: nunca se suben.
 - Frase de presentación relacionada con el superataque.
 - Si dice qué texto «pondrá» el superataque, va tal cual al impactar (p. ej. ¡RODILLA DE ACERO!).
 - Cada personaje puede estar en LPS, en La Quinta del Buitre o en ambos.

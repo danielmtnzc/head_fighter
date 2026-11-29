@@ -16,9 +16,9 @@ export default {
   },
   body: {
     shirt: '#5f646e', shorts: '#3a3e47', skin: '#f0c4a0', gloves: '#f0c4a0', shoes: '#2a1d18',
-    detail: 'blazer', detailColor: '#4b5059', scale: 1, build: 'gordo', legs: 1,
+    detail: 'blazer', detailColor: '#4b5059', scale: 1, build: 'pocoGordo', legs: 1,
   },
-  stats: { health: 160, speed: 0.94, jump: 0.95, power: 1.04, weight: 1.12 },
+  stats: { health: 160, speed: 0.94, jump: 0.95, power: 1.04, weight: 1.1 },
   special: {
     name: 'Ronda de pollos',
     description: 'Grita «¡Cerveza en El Carmen!» y del cielo cae el bar encima del rival.',

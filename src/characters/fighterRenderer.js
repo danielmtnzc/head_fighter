@@ -87,7 +87,9 @@ function inkLimb(ctx, o, pts, w, ink, skipUpper = false) {
 function drawArm(ctx, o, a, st, body) {
   const pts = limb(o, a[0], a[1], SK.upper, SK.fore, st);
   const { arm } = buildOf(body);
-  strokeLimb(ctx, o, pts, 9 * arm, body.shirt, body.skin);
+  // la camiseta de baloncesto no tiene mangas
+  const sleeve = body.detail === 'basket' ? body.skin : body.shirt;
+  strokeLimb(ctx, o, pts, 9 * arm, sleeve, body.skin);
   if (body.tattoos) inkLimb(ctx, o, pts, 9 * arm, body.tattoos);
   const r = 9.5 * (1 + (arm - 1) * 0.35) * (1 + (st - 1) * 0.3);
   ctx.beginPath();
@@ -183,7 +185,7 @@ function shirtPath(ctx, hw, ww, belly) {
   ctx.closePath();
 }
 
-function drawTorso(ctx, body) {
+function drawTorso(ctx, body, facing = 1) {
   const b = buildOf(body);
   const w = 18 * (body.width || 1);
   const hw = w * b.chest; // pecho
@@ -386,6 +388,126 @@ function drawTorso(ctx, body) {
       ctx.fill();
       break;
     }
+    case 'basket': {
+      // camiseta de tirantes: sisas y cuello en pico ribeteados, franja abajo y dorsal
+      const trim = body.detailColor || '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = trim;
+      ctx.fillStyle = body.skin;
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(s * (hw + 3), -52, 8, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(-6, -59);
+      ctx.lineTo(4, -45);
+      ctx.lineTo(14, -59);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = trim;
+      ctx.fillRect(-full, -31, full * 2, 2);
+      if (body.number != null) {
+        // el dorsal no se voltea al mirar a la izquierda
+        ctx.save();
+        ctx.translate(4, -37);
+        ctx.scale(facing, 1);
+        ctx.font = '900 13px Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = OUTLINE;
+        ctx.strokeText(body.number, 0, 0);
+        ctx.fillText(body.number, 0, 0);
+        ctx.restore();
+      }
+      break;
+    }
+    case 'overalls': {
+      // ropa de campo: camisa de cuadros y peto vaquero con tirantes
+      ctx.lineWidth = 2;
+      for (const [off, c] of [[0, 'rgba(0,0,0,0.3)'], [4, 'rgba(255,255,255,0.35)']]) {
+        ctx.strokeStyle = c;
+        ctx.beginPath();
+        for (let x = -full - 2 + off; x < full; x += 8) {
+          ctx.moveTo(x, -60);
+          ctx.lineTo(x, -24);
+        }
+        for (let y = -56 + off; y < -26; y += 8) {
+          ctx.moveTo(-full, y);
+          ctx.lineTo(full, y);
+        }
+        ctx.stroke();
+      }
+      const denim = body.detailColor;
+      ctx.fillStyle = denim;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.5;
+      // tirantes, pechera y cintura
+      for (const x of [-hw + 3, hw - 8]) {
+        ctx.fillRect(x, -60, 5, 22);
+        ctx.strokeRect(x, -60, 5, 22);
+      }
+      roundRect(ctx, -hw + 3, -43, hw * 2 - 6, 16, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillRect(-full, -33, full * 2, 12);
+      // bolsillo y botones
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-3, -39, 12, 7);
+      ctx.fillStyle = '#ffd23f';
+      for (const x of [-hw + 5.5, hw - 5.5]) {
+        ctx.beginPath();
+        ctx.arc(x, -40, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'trap': {
+      // cantante de trap: chaqueta acolchada abierta, camiseta debajo y cadenón con medallón
+      const gold = body.detailColor || '#ffd23f';
+      ctx.fillStyle = body.innerColor || '#f4f6f8';
+      ctx.beginPath();
+      ctx.moveTo(-7, -60);
+      ctx.lineTo(15, -60);
+      ctx.lineTo(9, -24);
+      ctx.lineTo(-1, -24);
+      ctx.fill();
+      // costuras del acolchado
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1.5;
+      for (const y of [-47, -40, -33]) {
+        ctx.beginPath();
+        ctx.moveTo(-full, y);
+        ctx.lineTo(-4, y + 1);
+        ctx.moveTo(12, y + 1);
+        ctx.lineTo(full, y);
+        ctx.stroke();
+      }
+      for (const [w, c] of [[5, OUTLINE], [3, gold]]) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(-9, -57);
+        ctx.quadraticCurveTo(-3, -34, 4, -35);
+        ctx.quadraticCurveTo(11, -34, 17, -57);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(4, -34, 5, 0, Math.PI * 2);
+      ctx.fillStyle = gold;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = OUTLINE;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(4, -34, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff6c2';
+      ctx.fill();
+      break;
+    }
     case 'heart':
       ctx.beginPath();
       ctx.moveTo(3, -36);
@@ -443,7 +565,7 @@ function drawBody(ctx, f) {
 
   ctx.save();
   torso();
-  drawTorso(ctx, body);
+  drawTorso(ctx, body, f.facing);
   ctx.save();
   ctx.translate(SK.head[0] + p.headX, SK.head[1] + p.headY);
   ctx.rotate(p.headTilt);

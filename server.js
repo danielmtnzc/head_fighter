@@ -24,7 +24,9 @@ http
     let rel = decodeURIComponent(req.url.split('?')[0]);
     if (rel === '/') rel = '/index.html';
     const file = path.normalize(path.join(ROOT, rel));
-    if (!file.startsWith(ROOT)) {
+    // fotos/ son las fotos originales: no se sirven ni en la red local
+    const privado = path.relative(ROOT, file).split(path.sep)[0].toLowerCase() === 'fotos';
+    if (!file.startsWith(ROOT) || privado) {
       res.writeHead(403);
       return res.end();
     }
