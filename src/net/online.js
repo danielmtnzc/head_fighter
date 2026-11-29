@@ -23,7 +23,7 @@ import { mix, HASH_START } from './checksum.js';
 import { Match } from '../engine/match.js';
 import { ROSTER } from '../characters/roster.js';
 
-const SLOW_S = 0.5; // espera a partir de la cual se avisa
+const SLOW_S = 1; // espera a partir de la cual se avisa
 const SILENT_MS = 3000; // sin recibir nada: la conexión no responde
 const RETRY_MS = 5000; // cada cuánto se rehace la conexión mientras no responda
 const SIGO_MS = 1000;
@@ -489,6 +489,11 @@ export class OnlineGame {
     return this.phase === 'result' && this.them?.revancha === this.matchId;
   }
 
+  /** true si el combate lleva un rato sin poder avanzar o se está esperando al rival. */
+  get stalled() {
+    return this.active && !this.match.result && (this.awayAt !== null || this.session?.waiting > SLOW_S);
+  }
+
   /** Aviso para la pantalla actual, o ''. */
   get notice() {
     if (this.closed) return this.rivalGone ? ERRORS[this.goneReason] || '' : '';
@@ -496,11 +501,13 @@ export class OnlineGame {
     if (this.active && !this.match.result) {
       if (this.awayAt !== null) {
         const left = Math.max(0, Math.ceil((LOST_MS - (Date.now() - this.awayAt)) / 1000));
-        const who = this.silentAt !== null && !this.signaling.online ? 'Sin conexión' : 'Esperando a tu rival';
-        return `${who}… ${left}`;
+        let why = 'Reconectando con tu rival…';
+        if (this.silentAt !== null && !this.signaling.online) why = 'Sin conexión. Reconectando…';
+        else if (this.them?.ausente) why = 'Tu rival ha salido del juego.\nEsperando a que vuelva…';
+        return `${why}\n${left}`;
       }
       if (this.desynced) return 'Los dos combates no coinciden';
-      return this.session?.waiting > SLOW_S ? 'Conexión lenta…' : '';
+      return this.session?.waiting > SLOW_S ? 'Reconectando con tu rival…' : '';
     }
     if (this.silentAt !== null) return 'Reconectando…';
     return this.them?.ausente ? 'Tu rival está fuera de la app' : '';

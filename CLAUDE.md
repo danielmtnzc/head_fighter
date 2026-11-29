@@ -1,6 +1,6 @@
 # Head Fighter
 
-Juego web 2D de peleas uno contra uno: estética de cabezones (cabeza enorme, cuerpo pequeño) y mecánicas de lucha arcade. Los personajes serán los amigos del autor, con su foto como cabeza y un golpe especial propio. HTML5 Canvas + JavaScript en módulos ES, sin dependencias, sin build y sin backend.
+Juego web 2D de peleas uno contra uno: estética de cabezones (cabeza enorme, cuerpo pequeño) y mecánicas de lucha arcade. Los personajes serán los amigos del autor, con su foto como cabeza y un golpe especial propio. HTML5 Canvas + JavaScript en módulos ES, sin dependencias ni build. El único backend es el servidor de salas del modo online (`worker/`, Cloudflare).
 
 Idioma del proyecto: español (textos, comentarios y documentación).
 
@@ -13,6 +13,6 @@ Idioma del proyecto: español (textos, comentarios y documentación).
 - docs/claude/especiales.md — tipos de ataque especial, sus parámetros y cómo crear un tipo nuevo.
 - docs/claude/combate.md — ataques básicos, impactos, invulnerabilidad, energía, IA y valores de equilibrio.
 - docs/claude/interfaz.md — pantallas, HUD, controles táctiles y de teclado, escenario.
+- docs/claude/online.md — modo online: piezas, protocolo, reglas al cambiar el juego, desconexiones, servidor publicado y pendientes.
 - docs/claude/soluciones.md — registro de bugs difíciles ya resueltos.
-- docs/online.md — investigación (sin implementar) para partidas online: WebRTC P2P, lockstep, Cloudflare Worker, costes.
-- docs/online-plan.md — plan por fases del modo online (aprobado, en curso); manda sobre online.md.
+- docs/online.md y docs/online-plan.md — investigación y plan previos del modo online (históricos; manda docs/claude/online.md).

@@ -33,7 +33,7 @@ Zoom en iOS (`src/input/noZoom.js`): Safari ignora `user-scalable=no`, así que 
 
 - Botón «Jugar online» en el título → `screen-online`: crear sala (muestra el código y «Compartir enlace») o escribirlo; `?sala=ABCD` lo rellena.
 - **Selección**: la misma pantalla que en local (`SelectScreen.setOnline`). Cada uno elige solo su lado (anfitrión izquierda, invitado derecha), ve en directo lo que marca el otro y pulsa «¡Listo!» (se puede cancelar). Al terminar se restaura la elección local.
-- **Combate**: el HUD marca «TÚ». No hay pausa: el botón ✕ (o Escape) pregunta si se quiere salir, con el combate en marcha; salir es perder. `#net` muestra los avisos de conexión y la cuenta de 30 s.
+- **Combate**: el HUD marca «TÚ». No hay pausa: el botón ✕ (o Escape) pregunta si se quiere salir, con el combate en marcha; salir es perder. Si el combate se para (el rival ha salido de la app, o la conexión falla más de 1 s) `#wait` lo dice en grande y en el centro, con la cuenta de 30 s; `#net` queda para avisos menores y los datos de depuración.
 - **Resultado**: «Revancha» (hacen falta los dos; mismos luchadores), «Cambiar luchadores» (arrastra a los dos a la selección) y «Menú». Si el rival se ha ido solo queda «Menú».
 - Salir de la app o perder la conexión más de 30 s es derrota por abandono. Si los dos llegan a las salas pero no entre sí, no gana nadie.
 - Con `?debug=1` se muestran ida y vuelta, retraso, esperas y sincronía.

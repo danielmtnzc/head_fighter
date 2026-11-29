@@ -250,8 +250,12 @@ const setText = (el, text) => {
 /** Avisos online, que cambian con el tiempo. */
 function onlineTexts() {
   const notice = online?.notice ?? '';
-  const net = online && state === 'fight' ? [notice, debug ? online.debug : ''].filter(Boolean).join('\n') : '';
-  setText($('net'), net);
+  const fighting = online && state === 'fight';
+  const stalled = fighting && online.stalled;
+  // si el combate está parado, el aviso va grande en el centro; si no, discreto arriba
+  const wait = stalled ? notice : '';
+  if ($('wait').dataset.text !== wait) $('wait').dataset.text = wait;
+  setText($('net'), fighting ? [stalled ? '' : notice, debug ? online.debug : ''].filter(Boolean).join('\n') : '');
   if (online && state === 'select') setText(selStatus, notice || (online.isReady ? 'Esperando a tu rival…' : 'Elige tu luchador'));
   setText(resStatus, online && state === 'result' ? notice || (online.rivalWantsRematch ? '¡Tu rival quiere la revancha!' : '') : '');
 }

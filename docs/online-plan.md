@@ -1,6 +1,6 @@
 # Plan del modo online
 
-Estado: **aprobado**; F0, F1 (probada en PC y móvil), F2, F3 (salas) y F4 (primera partida, probada con dos jugadores en el PC y entre PC y móvil) hechas en la rama `online`; F5 (interfaz completa y desconexiones) hecha y probada con dos jugadores en el PC, y entre dos móviles por wifi. F6 en curso: Worker publicado (solo STUN) en `head-fighter-salas.headfighter.workers.dev`; falta probar en `/ramas/online/` con datos móviles. La investigación previa está en `online.md`; donde difieran, manda este plan.
+Estado: **aprobado**; F0, F1 (probada en PC y móvil), F2, F3 (salas) y F4 (primera partida, probada con dos jugadores en el PC y entre PC y móvil) hechas en la rama `online`; F5 (interfaz completa y desconexiones) hecha y probada con dos jugadores en el PC, y entre dos móviles por wifi. F6 (despliegue) y F7 (documentación, en `docs/claude/online.md`) hechas: Worker publicado (solo STUN) en `head-fighter-salas.headfighter.workers.dev`; probado en `/ramas/online/` con wifi y datos en las cuatro combinaciones: todas conectan sin TURN (ida y vuelta 9-115 ms, retraso 3-5, 150-340 esperas por combate). La investigación previa está en `online.md`; donde difieran, manda este plan.
 
 ## Decisiones confirmadas
 

@@ -1,0 +1,53 @@
+# Modo online
+
+Partidas 1 contra 1 con código o enlace (`?sala=ABCD`), selección de luchador y revancha. Sin cuentas ni ranking. Pantallas y comportamiento visible: `interfaz.md`; cómo probarlo y publicarlo: `comandos.md`.
+
+## Piezas
+
+| Archivo | Qué hace |
+|---|---|
+| `worker/src/index.js` | Worker + un Durable Object `Room` por código: sienta a dos, reenvía su señalización y entrega STUN/TURN. No sabe nada del juego |
+| `src/net/config.js` | `PROTO` y `WORKER_URL` (en localhost o red local, `ws://<host>:8787`; si no, el Worker publicado) |
+| `src/net/signaling.js` | Cliente de la sala: código, token de asiento, pings y reconexión |
+| `src/net/peer.js` | WebRTC: oferta/respuesta (la hace el anfitrión), canales `ctl` (fiable) e `inp` (sin orden ni reenvíos), ping, `restart()` |
+| `src/net/lockstep.js` | Sesión sincronizada de un combate sobre cualquier transporte `{ send, onMessage }` |
+| `src/net/inputCodec.js`, `rng.js`, `checksum.js` | Mandos en 2 bytes, azar con semilla, hash del estado |
+| `src/net/online.js` | `OnlineGame`: fases `room → select → vs → fight → result`, mensajes y desconexiones. No toca el DOM |
+| `src/ui/lobby.js` | Crear o unirse a una sala y compartir el enlace |
+
+Los protocolos de mensajes están descritos en la cabecera de cada archivo (sala: `worker/src/index.js`; partida: `online.js`; señales WebRTC: `peer.js`; paquete de mandos: `lockstep.js`).
+
+## Cómo funciona
+
+1. El anfitrión genera un código de 4 letras (sin I ni O) y crea la sala; el invitado se une.
+2. La sala manda `emparejados{ice, ronda}`; los dos negocian WebRTC a través de ella y desde ahí hablan directamente.
+3. Se intercambian `hola` (versión y hash de `ROSTER`: distintos → «recargad la página») y el estado de selección.
+4. El anfitrión (lado 0, izquierda) decide semilla, retraso y personajes. El invitado es el lado 1.
+5. Lockstep: solo viajan los mandos. El leído en el fotograma F se aplica en F + `delay` (`delayFor(rtt)`, de 3 a 7); sin los dos mandos no se avanza. Cada paquete repite los no confirmados y lleva un hash cada 30 fotogramas.
+
+## Reglas al cambiar el juego
+
+- Todo lo que afecte a la partida tiene que ser determinista (`arquitectura.md`). Tras tocar la simulación: `node tools/sim.mjs` y `node tools/red-sim.mjs`.
+- Si cambia un protocolo de forma incompatible, subir `PROTO` en `src/net/config.js` **y** en `worker/src/index.js`, y volver a publicar el Worker. El hash de `ROSTER` no detecta cambios de reglas o de código de especiales: ahí hay que subir `PROTO`.
+- Lo que llega del otro dispositivo se valida antes de usarlo (`online.js`).
+- El juego se publica con `git push`; el Worker, con `npm run deploy`. Son independientes.
+
+## Desconexiones
+
+- Sin recibir nada en 3 s se rehace la conexión cada 5 s (sin cortar un intento en marcha) y se manda `sigo` por la sala.
+- 30 s fuera de la app o sin conexión: derrota por abandono. Quien no llega a la sala cierra con «Se ha perdido la conexión»; si llegan los dos pero no entre sí, no gana nadie.
+- Salir a propósito (`adios`) es perder; cerrar por un fallo (`corte`) no. Un combate ya decidido no se pierde por un corte. Si los resultados difieren, manda el anfitrión.
+- Hasta que los dos coinciden por primera vez, la sala guarda el asiento 5 min (el creador sale de la app para mandar el código); después, 60 s.
+
+## Servidor publicado
+
+- `https://head-fighter-salas.headfighter.workers.dev` (responde «Head Fighter: salas»). Cuenta de Cloudflare del autor, plan gratuito.
+- Solo acepta navegadores de las webs de `ALLOWED_ORIGINS` (`worker/wrangler.toml`), localhost y red local. Límites por IP y por conexión contra abusos; un ataque puede agotar el cupo diario, sin coste.
+- Estado en el panel de Cloudflare (Workers & Pages → `head-fighter-salas`) o en directo con `npx wrangler tail`.
+- **TURN sin activar** (solo STUN). El código ya pide credenciales si existen los secretos `TURN_KEY_ID` y `TURN_API_TOKEN` (`npx wrangler secret put …`; nunca en el repositorio). No se ha probado con TURN real.
+
+## Probado y pendiente
+
+- Probado con dos móviles desde la web publicada, en wifi y datos (las cuatro combinaciones): todas conectan, ida y vuelta 9-115 ms, retraso 3-5, 150-340 esperas por combate, tirones casi imperceptibles. Si molestasen con datos, la mejora anotada es un fotograma más de retraso en conexiones lentas.
+- `?debug=1` muestra ida y vuelta, retraso, fotograma, esperas y sincronía.
+- Sin probar: cortar la red del móvil a mitad de combate en la web publicada, publicar el Worker durante una partida, y en iPhone que `pagehide` no salte al cambiar de app.

@@ -319,6 +319,15 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
   white-space: pre-line;
 }
 
+/* El combate online está parado: tiene que verse bien por qué */
+#wait { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; pointer-events: none; background: #0008; }
+#wait::before {
+  content: attr(data-text); max-width: 80%; padding: 1.2rem 2.4rem; border: .2rem solid var(--yellow); border-radius: 1rem;
+  background: #160a35ee; color: #fff; font-family: system-ui, sans-serif; font-weight: 800; font-size: 2.2rem; line-height: 1.4;
+  text-align: center; white-space: pre-line;
+}
+#wait:not([data-text]), #wait[data-text=""] { display: none; }
+
 /* Aviso de orientación (solo móviles en vertical) */
 #rotate {
   display: none; position: fixed; inset: 0; z-index: 99; background: #160a35; flex-direction: column;
