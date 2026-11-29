@@ -8,6 +8,20 @@ import { sfx } from '../engine/audio.js';
 
 const STATS = [['VIDA', 'health', 180], ['VELOCIDAD', 'speed', 1.35], ['FUERZA', 'power', 1.3], ['SALTO', 'jump', 1.2]];
 
+/** Interrogación flotante en la vista previa del rival aleatorio. */
+function drawMystery(c, t) {
+  c.font = '200px Bangers, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.lineJoin = 'round';
+  c.lineWidth = 18;
+  c.strokeStyle = '#1a1026';
+  c.fillStyle = '#fff';
+  const y = 150 + Math.sin(t * 3) * 8;
+  c.strokeText('?', 126, y);
+  c.fillText('?', 126, y);
+}
+
 export class SelectScreen {
   constructor(roster) {
     this.roster = roster;
@@ -15,6 +29,7 @@ export class SelectScreen {
     this.mode = 'cpu';
     this.level = 1;
     this.picks = [0, Math.min(1, roster.length - 1)];
+    this.randomRival = false; // solo en local: el rival se sortea al empezar
     this.online = null; // { side, onPick, locked } mientras se elige para una partida online
     this.sides = [...this.root.querySelectorAll('.sel-side')].map((el, side) => this.buildSide(el, side));
 
@@ -61,6 +76,7 @@ export class SelectScreen {
         const o = this.online;
         if (o && (side !== o.side || o.locked)) return; // el rival elige en su móvil
         this.picks[side] = i;
+        if (side === 1) this.randomRival = false;
         sfx.select();
         this.refresh(side);
         o?.onPick(i);
@@ -68,6 +84,21 @@ export class SelectScreen {
       picks.appendChild(b);
       return b;
     });
+    // «?» al principio de la fila del rival: sale en todos los grupos
+    let random = null;
+    if (side === 1) {
+      random = document.createElement('button');
+      random.className = 'pick random';
+      random.textContent = '?';
+      random.setAttribute('aria-label', 'Rival aleatorio');
+      random.addEventListener('click', () => {
+        if (this.online) return;
+        this.randomRival = true;
+        sfx.select();
+        this.refresh(side);
+      });
+      picks.prepend(random);
+    }
     // avisa de que hay más retratos a los lados
     const hints = () => {
       const max = picks.scrollWidth - picks.clientWidth;
@@ -94,7 +125,7 @@ export class SelectScreen {
       el.querySelector('.groups').appendChild(b);
       return b;
     });
-    return { el, buttons, tabs, picks, hints, ctx: el.querySelector('.preview').getContext('2d'), fighter: null };
+    return { el, buttons, random, tabs, picks, hints, ctx: el.querySelector('.preview').getContext('2d'), fighter: null };
   }
 
   showGroup(side, id) {
@@ -105,23 +136,33 @@ export class SelectScreen {
     s.hints();
   }
 
+  /** true si ese lado está en «aleatorio»; online no existe. */
+  isRandom(side) {
+    return side === 1 && this.randomRival && !this.online;
+  }
+
   refresh(side) {
     const s = this.sides[side];
-    const cfg = this.roster[this.picks[side]];
+    const random = this.isRandom(side);
+    const cfg = random
+      ? { name: 'ALEATORIO', tagline: 'Se sortea al empezar el combate', color: 'var(--cyan)', special: { name: '???' } }
+      : this.roster[this.picks[side]];
     s.el.style.setProperty('--c', cfg.color);
+    s.el.classList.toggle('mystery', random);
     const mine = side === (this.online?.side ?? 0);
     s.el.querySelector('h3').textContent = mine ? 'TÚ' : this.online || this.mode === 'cpu' ? 'RIVAL' : 'JUGADOR 2';
     s.el.querySelector('.nm').textContent = cfg.name;
-    s.el.querySelector('.badges').innerHTML = groupBadges(cfg);
+    s.el.querySelector('.badges').innerHTML = random ? '' : groupBadges(cfg);
     s.el.querySelector('.tag').textContent = cfg.tagline || '';
     s.el.querySelectorAll('.stat b').forEach((b, i) => {
       const [, key, max] = STATS[i];
-      b.style.width = `${Math.min(100, (cfg.stats[key] / max) * 100)}%`;
+      b.style.width = random ? '0' : `${Math.min(100, (cfg.stats[key] / max) * 100)}%`;
     });
     s.el.querySelector('.sp').textContent = `★ ${cfg.special.name}`;
     s.el.querySelector('.spd').textContent = cfg.special.description || '';
-    s.buttons.forEach((b, i) => b.classList.toggle('on', i === this.picks[side]));
-    s.fighter = new Fighter(cfg, side);
+    s.buttons.forEach((b, i) => b.classList.toggle('on', !random && i === this.picks[side]));
+    s.random?.classList.toggle('on', random);
+    s.fighter = random ? null : new Fighter(cfg, side);
   }
 
   /** Entra en la selección online manejando el lado `side`; con null vuelve a la local. */
@@ -142,6 +183,7 @@ export class SelectScreen {
     this.sides.forEach((s, i) => {
       s.el.classList.toggle('rival', on && i !== side);
       s.el.classList.remove('ready');
+      s.random?.classList.toggle('hidden', on);
       this.refresh(i);
       this.showPick(i);
     });
@@ -168,26 +210,36 @@ export class SelectScreen {
     this.showGroup(side, groupsOf(this.roster[this.picks[side]])[0]?.id ?? GROUPS[0].id);
   }
 
+  /** Lo elegido para un combate local. Cada lectura vuelve a sortear el rival aleatorio. */
   get choice() {
-    return { mode: this.mode, level: this.level, cfgs: this.picks.map((i) => this.roster[i]) };
+    const cfgs = this.picks.map((i) => this.roster[i]);
+    if (this.isRandom(1)) {
+      // cualquiera menos el del jugador 1
+      const others = this.roster.filter((c) => c !== cfgs[0]);
+      cfgs[1] = others[Math.floor(Math.random() * others.length)] ?? cfgs[0];
+    }
+    return { mode: this.mode, level: this.level, cfgs };
   }
 
   /** Anima las vistas previas. */
   tick(dt) {
-    this.sides.forEach((s) => {
+    this.t = (this.t ?? 0) + dt;
+    this.sides.forEach((s, side) => {
       const f = s.fighter;
-      f.animT += dt;
-      f.animate(dt);
       const c = s.ctx;
       c.setTransform(2, 0, 0, 2, 0, 0); // el lienzo tiene el doble de resolución
       c.clearRect(0, 0, 252, 288);
-      drawFighterPreview(c, f, 126, 270, 1.6);
+      if (f) {
+        f.animT += dt;
+        f.animate(dt);
+        drawFighterPreview(c, f, 126, 270, 1.6);
+      } else drawMystery(c, this.t);
       s.buttons.forEach((b, i) => {
         const pc = b.firstChild.getContext('2d');
         pc.setTransform(2, 0, 0, 2, 0, 0);
         pc.clearRect(0, 0, 96, 96);
         pc.translate(46, 54);
-        drawHead(pc, this.roster[i], 30, i === this.picks[this.sides.indexOf(s)] ? 'win' : 'idle', f.animT, 1);
+        drawHead(pc, this.roster[i], 30, !this.isRandom(side) && i === this.picks[side] ? 'win' : 'idle', this.t, 1);
       });
     });
   }
