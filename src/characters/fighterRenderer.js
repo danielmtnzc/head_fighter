@@ -87,8 +87,8 @@ function inkLimb(ctx, o, pts, w, ink, skipUpper = false) {
 function drawArm(ctx, o, a, st, body) {
   const pts = limb(o, a[0], a[1], SK.upper, SK.fore, st);
   const { arm } = buildOf(body);
-  // la camiseta de baloncesto no tiene mangas
-  const sleeve = body.detail === 'basket' ? body.skin : body.shirt;
+  // sin mangas: la camiseta de baloncesto o body.sleeveless
+  const sleeve = body.detail === 'basket' || body.sleeveless ? body.skin : body.shirt;
   strokeLimb(ctx, o, pts, 9 * arm, sleeve, body.skin);
   if (body.tattoos) inkLimb(ctx, o, pts, 9 * arm, body.tattoos);
   const r = 9.5 * (1 + (arm - 1) * 0.35) * (1 + (st - 1) * 0.3);
@@ -505,6 +505,26 @@ function drawTorso(ctx, body, facing = 1) {
       ctx.beginPath();
       ctx.arc(4, -34, 1.8, 0, Math.PI * 2);
       ctx.fillStyle = '#fff6c2';
+      ctx.fill();
+      break;
+    }
+    case 'necklace': {
+      // dos cadenas finas, la larga con una estrella
+      ctx.strokeStyle = body.detailColor;
+      ctx.lineWidth = 1.5;
+      for (const [w, d] of [[9, -46], [12, -37]]) {
+        ctx.beginPath();
+        ctx.moveTo(4 - w, -58);
+        ctx.quadraticCurveTo(4, d * 2 + 58, 4 + w, -58);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 1.7 : 4.2;
+        const an = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        ctx.lineTo(4 + Math.cos(an) * r, -35 + Math.sin(an) * r);
+      }
+      ctx.closePath();
       ctx.fill();
       break;
     }

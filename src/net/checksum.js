@@ -22,7 +22,7 @@ export function mix(h, ...values) {
 
 export const HASH_START = 2166136261;
 
-const FIGHTER = ['x', 'y', 'vx', 'vy', 'hp', 'energy', 'state', 'facing', 'onGround', 'noGravity', 'invulnT', 'hurtT', 'dizzyT', 'paleT'];
+const FIGHTER = ['x', 'y', 'vx', 'vy', 'hp', 'energy', 'state', 'facing', 'onGround', 'noGravity', 'invulnT', 'hurtT', 'dizzyT', 'paleT', 'burpeeT'];
 // campos de las entidades de los especiales (los que no existan cuentan como "undefined")
 const ENTITY = ['x', 'y', 'y0', 'vx', 'vy', 't', 'dead', 'dangerous', 'hit', 'left', 'tail', 'landT', 'delay', 'tx', 'punchT'];
 

@@ -166,6 +166,18 @@ function drawDrawnHead(ctx, r, art, expr, t) {
   ctx.lineWidth = lw;
 
   // --- pelo por detrás
+  if (art.hair === 'long') {
+    // melena lisa que cae por detrás hasta los hombros
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.2, -r * 1.14);
+    ctx.bezierCurveTo(-r * 1.25, -r * 1.1, -r * 1.2, -r * 0.1, -r * 1.22, r * 0.5);
+    ctx.quadraticCurveTo(-r * 1.28, r * 1.05, -r * 1.1, r * 1.32);
+    ctx.quadraticCurveTo(-r * 0.7, r * 1.46, -r * 0.36, r * 1.22);
+    ctx.lineTo(r * 0.5, r * 0.5);
+    ctx.bezierCurveTo(r * 1.3, r * 0.2, r * 1.2, -r * 1.1, -r * 0.2, -r * 1.14);
+    ctx.closePath();
+    fillStroke(ctx, hairC);
+  }
   if (art.hair === 'pigtails') {
     for (const [x, y, rot] of [[-1.0, -0.6, -0.6], [0.58, -1.08, 0.5]]) {
       ctx.beginPath();
@@ -212,6 +224,15 @@ function drawDrawnHead(ctx, r, art, expr, t) {
     ctx.lineWidth = lw * 0.6;
     ctx.stroke();
     ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = lw;
+  }
+  if (art.extra?.includes('studs')) {
+    // pendiente dorado triangular
+    ctx.beginPath();
+    poly(ctx, r, [[-0.9, 0.22], [-0.79, 0.42], [-1.01, 0.42]]);
+    ctx.closePath();
+    ctx.lineWidth = lw * 0.6;
+    fillStroke(ctx, '#ffd23f');
     ctx.lineWidth = lw;
   }
   if (art.extra?.includes('earbud')) {
@@ -481,6 +502,33 @@ function drawDrawnHead(ctx, r, art, expr, t) {
       }
       break;
     }
+    case 'long': {
+      // raya en medio, dos mitades lisas que enmarcan la cara
+      ctx.beginPath();
+      ctx.moveTo(r * 0.14, -r * 1.12);
+      ctx.bezierCurveTo(-r * 0.7, -r * 1.2, -r * 1.14, -r * 0.7, -r * 1.04, r * 0.1);
+      ctx.quadraticCurveTo(-r * 1.04, r * 0.7, -r * 0.82, r * 1.0);
+      ctx.quadraticCurveTo(-r * 0.62, r * 0.2, -r * 0.66, -r * 0.2);
+      ctx.quadraticCurveTo(-r * 0.2, -r * 0.5, r * 0.14, -r * 0.86);
+      ctx.quadraticCurveTo(r * 0.4, -r * 0.54, r * 0.86, -r * 0.34);
+      ctx.quadraticCurveTo(r * 0.96, -r * 0.06, r * 0.94, r * 0.16);
+      ctx.bezierCurveTo(r * 1.18, -r * 0.5, r * 0.9, -r * 1.14, r * 0.14, -r * 1.12);
+      ctx.closePath();
+      fillStroke(ctx, hairC);
+      ctx.strokeStyle = art.hairColor2 || 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = lw * 0.9;
+      for (const [x0, y0, cx, cy, x1, y1] of [
+        [-0.04, -1.0, -0.8, -0.86, -0.88, -0.1], [0.0, -0.88, -0.5, -0.66, -0.76, -0.28], [0.34, -0.98, 0.84, -0.84, 0.94, -0.36],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(x0 * r, y0 * r);
+        ctx.quadraticCurveTo(cx * r, cy * r, x1 * r, y1 * r);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = lw;
+      break;
+    }
     case 'shaved': {
       // casi calvo: se ve el cuero cabelludo, con una sombra de pelo y entradas muy marcadas
       ctx.beginPath();
@@ -729,6 +777,30 @@ function drawDrawnHead(ctx, r, art, expr, t) {
   }
 
   drawFace(ctx, r, art, expr, t, lw, hairC);
+
+  if (art.extra?.includes('drillCap')) {
+    // gorra de sargento con visera y estrella
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = OUTLINE;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.98, -r * 0.56);
+    ctx.bezierCurveTo(-r * 1.0, -r * 1.5, r * 0.8, -r * 1.6, r * 0.9, -r * 0.66);
+    ctx.closePath();
+    fillStroke(ctx, '#5c6b34');
+    ctx.beginPath();
+    poly(ctx, r, [[-0.1, -0.66], [0.9, -0.74], [1.34, -0.52], [0.5, -0.46]]);
+    ctx.closePath();
+    fillStroke(ctx, '#3f4a22');
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rr = r * (i % 2 ? 0.07 : 0.17);
+      const an = (i / 10) * Math.PI * 2 - Math.PI / 2;
+      ctx.lineTo(r * 0.16 + Math.cos(an) * rr, -r * 0.92 + Math.sin(an) * rr);
+    }
+    ctx.closePath();
+    ctx.lineWidth = lw * 0.6;
+    fillStroke(ctx, '#ffd23f');
+  }
   ctx.restore();
 }
 
@@ -961,6 +1033,20 @@ function drawFace(ctx, r, art, expr, t, lw, hairC) {
     ctx.beginPath();
     ctx.moveTo(mx - r * 0.22, my);
     ctx.quadraticCurveTo(mx, my + r * 0.03, mx + r * 0.22, my - r * 0.03);
+    ctx.stroke();
+  } else if (art.lipColor) {
+    // labios pintados con media sonrisa
+    ctx.beginPath();
+    ctx.moveTo(mx - r * 0.22, my - r * 0.03);
+    ctx.quadraticCurveTo(mx - r * 0.08, my - r * 0.12, mx, my - r * 0.05);
+    ctx.quadraticCurveTo(mx + r * 0.08, my - r * 0.13, mx + r * 0.22, my - r * 0.07);
+    ctx.quadraticCurveTo(mx + r * 0.02, my + r * 0.18, mx - r * 0.22, my - r * 0.03);
+    ctx.closePath();
+    ctx.lineWidth = lw * 0.55;
+    fillStroke(ctx, art.lipColor);
+    ctx.beginPath();
+    ctx.moveTo(mx - r * 0.2, my - r * 0.03);
+    ctx.quadraticCurveTo(mx, my + r * 0.02, mx + r * 0.2, my - r * 0.07);
     ctx.stroke();
   } else {
     ctx.beginPath();

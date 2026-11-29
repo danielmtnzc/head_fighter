@@ -96,7 +96,7 @@ Si la foto es pequeña o no se distingue un rasgo, no inventarlo; pedir otra si 
 
 - Siempre caricatura (`type: 'drawn'`), nunca la foto recortada. El juego no usa la foto original (ver «Fotos originales»).
 - Reutilizar primero lo que hay en `art`. Si un rasgo no existe, añadirlo a `src/characters/heads.js` como opción reutilizable, sin cambiar a los demás.
-- El pelo es lo que más distingue: evitar que dos amigos compartan peinado idéntico. Usados: `quiff` (Ñañi), `military` (KalonG), `fringe` (JD), `curtain` (Pipo), `buzz` (MiniMocho), `bangs` (Mogailes), `pomp` (Escu), `shaved` (Loison), `curly` (Huesito), `wavy` con `sweatband` (Zelaking).
+- El pelo es lo que más distingue: evitar que dos amigos compartan peinado idéntico. Usados: `quiff` (Ñañi), `military` (KalonG), `fringe` (JD), `curtain` (Pipo), `buzz` (MiniMocho), `bangs` (Mogailes), `pomp` (Escu), `shaved` (Loison), `curly` (Huesito), `wavy` con `sweatband` (Zelaking), `long` (Lisa).
 - Coordenadas en radios de cabeza, mirando a la derecha en tres cuartos: una sola oreja, la de la izquierda.
 - Altura: `body.legs` alarga o acorta piernas y `body.scale` agranda todo; valores en «Alturas».
 - `head.size` cerca de 1; si el pelo sube mucho, comprobar que no se corta en los retratos.
@@ -116,7 +116,7 @@ Todo personaje es de uno de estos cuatro tipos. Según la altura real: **pequeñ
 
 | Tipo | Altura | Valores de partida (`body`) | Personajes |
 |---|---|---|---|
-| Pequeño | menos de 122 | `scale 0.92, legs 0.85` | JD (113), Chispa (120) |
+| Pequeño | menos de 122 | `scale 0.92, legs 0.85` | JD (113), Chispa (120), Lisa (118) |
 | Medio | 122–136 | `scale 1, legs 1` | Mogailes (128), Rayo (128), KalonG (128), Escu (128), Zelaking (128), MiniMocho (129), Brasas (131) |
 | Alto | 137–148 | `scale 1.04, legs 1.45` | Ñañi (143), Pipo (143), Tanque (143), Loison (143), Huesito (143) |
 | Súper alto | más de 148 | `scale 1.08, legs 1.9` (159; sin probar: revisar retratos y selección) | ninguno todavía |
@@ -146,7 +146,7 @@ Se elige con `body.build`; los valores de cada tipo están en `src/characters/bu
 | Medio-delgado | `medioDelgado` | MiniMocho, Mogailes |
 | Normal | `normal` | ninguno todavía |
 | Medio-fuerte | `medioFuerte` | JD |
-| Fuerte | `fuerte` | Ñañi, Brasas, Huesito |
+| Fuerte | `fuerte` | Ñañi, Brasas, Huesito, Lisa |
 | Medio-relleno | `medioRelleno` | KalonG, Pipo |
 | Un poco gordo (gordito) | `pocoGordo` | Escu, Zelaking |
 | Gordo | `gordo` | ninguno todavía |
@@ -162,7 +162,7 @@ La cabeza tapa buena parte del torso, así que las diferencias deben exagerarse 
 2. Proponer 3 ideas distintas, cada una con nombre, qué se ve, cómo golpea, cómo se esquiva y si reutiliza un tipo existente o necesita uno nuevo.
 3. Ajustar con lo que diga y no programar hasta que elija una.
 
-- Buscar primero un tipo existente y parametrizarlo: `projectile` con `item` para lanzar objetos (dibujarlos en `specials/items.js`), `dash` con `form` para transformarse, `shotgun` para disparar, `skyDrop` para que caiga algo del cielo (con `say` para un bocadillo), `cards` para lanzar una ráfaga de cartones que marean, `gang` (llegan corriendo) o `pileOn` (caen saltando) para que vengan amigos a ayudar, `smoke` para dar una calada y echar humo.
+- Buscar primero un tipo existente y parametrizarlo: `projectile` con `item` para lanzar objetos (dibujarlos en `specials/items.js`), `dash` con `form` para transformarse, `shotgun` para disparar, `skyDrop` para que caiga algo del cielo (con `say` para un bocadillo), `cards` para lanzar una ráfaga de cartones que marean, `gang` (llegan corriendo) o `pileOn` (caen saltando) para que vengan amigos a ayudar, `smoke` para dar una calada y echar humo, `burpees` para un grito que castiga al rival a hacer ejercicio.
 - El objeto o la transformación tiene que verse antes del golpe (unos 0,5 s) y no tapar la cara.
 - Personajes o marcas de terceros: diseño propio que haga el guiño, sin copiar su aspecto ni logotipos.
 - Daño de 19 a 22 y recarga de 8 s como punto de partida; debe poder esquivarse.

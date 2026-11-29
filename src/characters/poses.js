@@ -134,6 +134,13 @@ export function targetPose(f) {
         6,
       ];
     }
+    case 'burpee': {
+      // un burpee cada 0,75 s: cuclillas, plancha, cuclillas y salto
+      const squat = P({ dy: 12, lean: 0.55, headTilt: -0.2, af: [0.7, 0.1], ab: [0.5, 0.1], lf: [1.4, -2.3], lb: [0.7, -1.9], sy: 0.9, sx: 1.08 });
+      const plank = P({ rot: 1.35, dy: -2, lean: 0, headTilt: -0.9, af: [1.45, 0], ab: [1.3, 0], lf: [0.05, 0], lb: [-0.15, 0] });
+      const hop = P({ dy: -20, lean: 0, af: [2.8, 0.1], ab: [-2.8, -0.1], lf: [0.25, -0.2], lb: [-0.25, -0.2], sy: 1.08, sx: 0.95 });
+      return [[squat, plank, squat, hop][Math.floor((t % 0.75) / 0.1875)], 28];
+    }
     case 'win': {
       const b = Math.abs(Math.sin(t * 6.5));
       const w = Math.sin(t * 13) * 0.2;
