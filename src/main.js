@@ -327,6 +327,7 @@ const click = (id, fn) =>
   });
 
 click('btn-play', () => {
+  select.resetRandom();
   setState('select');
   show('select');
 });

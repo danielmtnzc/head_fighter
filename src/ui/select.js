@@ -8,7 +8,7 @@ import { sfx } from '../engine/audio.js';
 
 const STATS = [['VIDA', 'health', 180], ['VELOCIDAD', 'speed', 1.35], ['FUERZA', 'power', 1.3], ['SALTO', 'jump', 1.2]];
 
-/** Interrogación flotante en la vista previa del rival aleatorio. */
+/** Interrogación flotante en la vista previa de un lado aleatorio. */
 function drawMystery(c, t) {
   c.font = '200px Bangers, sans-serif';
   c.textAlign = 'center';
@@ -29,7 +29,7 @@ export class SelectScreen {
     this.mode = 'cpu';
     this.level = 1;
     this.picks = [0, Math.min(1, roster.length - 1)];
-    this.randomRival = false; // solo en local: el rival se sortea al empezar
+    this.random = [true, true]; // solo en local: ese lado se sortea al empezar
     this.online = null; // { side, onPick, locked } mientras se elige para una partida online
     this.sides = [...this.root.querySelectorAll('.sel-side')].map((el, side) => this.buildSide(el, side));
 
@@ -76,7 +76,7 @@ export class SelectScreen {
         const o = this.online;
         if (o && (side !== o.side || o.locked)) return; // el rival elige en su móvil
         this.picks[side] = i;
-        if (side === 1) this.randomRival = false;
+        if (!o) this.random[side] = false;
         sfx.select();
         this.refresh(side);
         o?.onPick(i);
@@ -84,21 +84,18 @@ export class SelectScreen {
       picks.appendChild(b);
       return b;
     });
-    // «?» al principio de la fila del rival: sale en todos los grupos
-    let random = null;
-    if (side === 1) {
-      random = document.createElement('button');
-      random.className = 'pick random';
-      random.textContent = '?';
-      random.setAttribute('aria-label', 'Rival aleatorio');
-      random.addEventListener('click', () => {
-        if (this.online) return;
-        this.randomRival = true;
-        sfx.select();
-        this.refresh(side);
-      });
-      picks.prepend(random);
-    }
+    // «?» al principio de la fila: sale en todos los grupos
+    const random = document.createElement('button');
+    random.className = 'pick random';
+    random.textContent = '?';
+    random.setAttribute('aria-label', 'Luchador aleatorio');
+    random.addEventListener('click', () => {
+      if (this.online) return;
+      this.random[side] = true;
+      sfx.select();
+      this.refresh(side);
+    });
+    picks.prepend(random);
     // avisa de que hay más retratos a los lados
     const hints = () => {
       const max = picks.scrollWidth - picks.clientWidth;
@@ -138,7 +135,16 @@ export class SelectScreen {
 
   /** true si ese lado está en «aleatorio»; online no existe. */
   isRandom(side) {
-    return side === 1 && this.randomRival && !this.online;
+    return this.random[side] && !this.online;
+  }
+
+  /** Marca el aleatorio en los dos lados: así se empieza al entrar en el modo local. */
+  resetRandom() {
+    this.random = [true, true];
+    this.sides.forEach((s, side) => {
+      this.refresh(side);
+      s.picks.scrollLeft = 0;
+    });
   }
 
   refresh(side) {
@@ -161,7 +167,7 @@ export class SelectScreen {
     s.el.querySelector('.sp').textContent = `★ ${cfg.special.name}`;
     s.el.querySelector('.spd').textContent = cfg.special.description || '';
     s.buttons.forEach((b, i) => b.classList.toggle('on', !random && i === this.picks[side]));
-    s.random?.classList.toggle('on', random);
+    s.random.classList.toggle('on', random);
     s.fighter = random ? null : new Fighter(cfg, side);
   }
 
@@ -183,7 +189,7 @@ export class SelectScreen {
     this.sides.forEach((s, i) => {
       s.el.classList.toggle('rival', on && i !== side);
       s.el.classList.remove('ready');
-      s.random?.classList.toggle('hidden', on);
+      s.random.classList.toggle('hidden', on);
       this.refresh(i);
       this.showPick(i);
     });
@@ -210,14 +216,16 @@ export class SelectScreen {
     this.showGroup(side, groupsOf(this.roster[this.picks[side]])[0]?.id ?? GROUPS[0].id);
   }
 
-  /** Lo elegido para un combate local. Cada lectura vuelve a sortear el rival aleatorio. */
+  /** Lo elegido para un combate local. Cada lectura vuelve a sortear los lados aleatorios. */
   get choice() {
     const cfgs = this.picks.map((i) => this.roster[i]);
-    if (this.isRandom(1)) {
-      // cualquiera menos el del jugador 1
-      const others = this.roster.filter((c) => c !== cfgs[0]);
-      cfgs[1] = others[Math.floor(Math.random() * others.length)] ?? cfgs[0];
-    }
+    [0, 1].forEach((side) => {
+      if (!this.isRandom(side)) return;
+      // cualquiera menos el del otro lado (si ese también se sortea, aún no cuenta el primero)
+      const taken = side === 0 && this.isRandom(1) ? null : cfgs[1 - side];
+      const others = this.roster.filter((c) => c !== taken);
+      cfgs[side] = others[Math.floor(Math.random() * others.length)] ?? cfgs[side];
+    });
     return { mode: this.mode, level: this.level, cfgs };
   }
 
