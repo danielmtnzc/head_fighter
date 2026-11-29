@@ -4,7 +4,7 @@ export default {
   name: 'JD',
   tagline: 'Pequeño pero de hierro',
   color: '#8b5cf6',
-  groups: ['lps', 'quinta'],
+  groups: ['quinta'],
   head: {
     type: 'drawn',
     size: 1.04,

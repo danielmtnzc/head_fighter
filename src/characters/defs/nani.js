@@ -4,7 +4,7 @@ export default {
   name: 'ÑAÑI',
   tagline: 'Puntería de escopeta de feria',
   color: '#e8702a',
-  groups: ['lps', 'quinta'],
+  groups: ['quinta'],
   head: {
     type: 'drawn',
     size: 1,

@@ -32,9 +32,9 @@ Los amigos se hacen como caricatura dibujada a partir de su foto (`type: 'drawn'
 | brasas | pegador a distancia | Bola de Brasa (`projectile`) | lps |
 | tanque | lento, pesado, resistente | Terremoto (`explosion`) | quinta |
 | chispa | veloz, salta mucho | Metralleta de Tortas (`multihit`) | quinta |
-| nani | alto, equilibrado, a distancia | Disparo de escopeta de feria (`shotgun`) | lps y quinta |
+| nani | alto, equilibrado, a distancia | Disparo de escopeta de feria (`shotgun`) | quinta |
 | kalong | pegador, media distancia | Chupito de Jager (`projectile` con `item`) | lps |
-| jd | bajito, rápido y ligero | Cabezazo de Mini Peka (`dash` con `run` y `form`) | lps y quinta |
+| jd | bajito, rápido y ligero | Cabezazo de Mini Peka (`dash` con `run` y `form`) | quinta |
 | pipo | alto, equilibrado, cuerpo a cuerpo | Rodilla de acero (`dash` con `poses` y `form.body.steelKnee`) | lps |
 | minimocho | ligero, media distancia | Pota de ucraniana (`spray`) | lps |
 | mogailes | equilibrado, a distancia | Paliza de las 600 (`gang`) | lps |
