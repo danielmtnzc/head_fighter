@@ -18,6 +18,7 @@ export default {
     detail: 'basket', detailColor: '#ffffff', number: 7, scale: 1, build: 'medioRelleno',
   },
   stats: { health: 150, speed: 1, jump: 1, power: 1, weight: 1 },
+  finisher: { type: 'openBar', name: 'Barra libre' },
   special: {
     name: 'Chupito de Jager',
     description: 'Saca la botella de Jager y la lanza: estalla al impactar.',

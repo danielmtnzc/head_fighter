@@ -1,6 +1,6 @@
 # Cómo crear los monigotes (guía viva)
 
-Proceso para convertir la foto de un amigo en personaje. Los campos técnicos están en docs/claude/personajes.md y los superataques en docs/claude/especiales.md.
+Proceso para convertir la foto de un amigo en personaje. Los campos técnicos están en docs/claude/personajes.md, los superataques en docs/claude/especiales.md y los remates finales (cada personaje tiene su propia escena) en docs/claude/combate.md.
 
 **Esta guía se perfecciona**: cuando el usuario pida un retoque que valga para más personajes, apuntarlo en «Preferencias del usuario». Los retoques de un solo personaje van solo en su ficha.
 

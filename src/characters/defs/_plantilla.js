@@ -36,6 +36,10 @@ export default {
   // 1 = valor normal. health es la vida en puntos (150 = normal).
   stats: { health: 150, speed: 1, jump: 1, power: 1, weight: 1 },
 
+  // Remate final: type = escena de src/combat/finishers/ (ver docs/claude/combate.md); name se
+  // muestra en la viñeta. Sin este campo el personaje no tiene remate.
+  finisher: { type: 'shootingGallery', name: 'Nombre del remate' },
+
   special: {
     name: 'Nombre del golpe',
     description: 'Qué hace.',

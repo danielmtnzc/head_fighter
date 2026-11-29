@@ -511,12 +511,13 @@ show('title');
 setState('title');
 startAttract();
 requestAnimationFrame(frame);
-// ?remate: directo a un combate con Ñañi y el rival a un golpe, para probar su remate
+// ?remate=<id>: directo a un combate con ese personaje (Ñañi si no se dice) y el rival a un
+// golpe, para probar su remate
 if (params.has('remate')) {
-  const nani = ROSTER.find((c) => c.id === 'nani');
-  const rivals = ROSTER.filter((c) => c !== nani);
+  const me = ROSTER.find((c) => c.id === params.get('remate')) || ROSTER.find((c) => c.id === 'nani');
+  const rivals = ROSTER.filter((c) => c !== me);
   flowToken++;
-  choice = { mode: 'cpu', level: 0, cfgs: [nani, rivals[Math.floor(Math.random() * rivals.length)]] };
+  choice = { mode: 'cpu', level: 0, cfgs: [me, rivals[Math.floor(Math.random() * rivals.length)]] };
   startMatch();
 }
 // enlace a una sala: …/?sala=ABCD

@@ -2,12 +2,44 @@
 // ganador tiene unos segundos para meter la combinación (¡REMÁTALO!). Si acierta,
 // se reproduce la escena del personaje (cfg.finisher.type).
 //
-// Prototipo: solo se activa en combates locales (Match con `finishers: true`).
-// Una escena es { update(dt) -> true cuando termina, draw(ctx, view) }.
+// Solo se activa en combates locales (Match con `finishers: true`).
+// Una escena es { update(dt) -> true cuando termina, draw(ctx, view) }; la base está en scene.js.
 import { FONT, OUTLINE } from '../../config.js';
+import blackout from './blackout.js';
+import barbecue from './barbecue.js';
+import meteor from './meteor.js';
+import thousandSlaps from './thousandSlaps.js';
 import shootingGallery from './shootingGallery.js';
+import openBar from './openBar.js';
+import giantKnight from './giantKnight.js';
+import xray from './xray.js';
+import greenTsunami from './greenTsunami.js';
+import familyBrawl from './familyBrawl.js';
+import lastRound from './lastRound.js';
+import magicTrick from './magicTrick.js';
+import humanTower from './humanTower.js';
+import kingCloud from './kingCloud.js';
+import bootCamp from './bootCamp.js';
+import searchIt from './searchIt.js';
 
-export const FINISHERS = { shootingGallery };
+export const FINISHERS = {
+  blackout,
+  barbecue,
+  meteor,
+  thousandSlaps,
+  shootingGallery,
+  openBar,
+  giantKnight,
+  xray,
+  greenTsunami,
+  familyBrawl,
+  lastRound,
+  magicTrick,
+  humanTower,
+  kingCloud,
+  bootCamp,
+  searchIt,
+};
 
 export const FINISH_WINDOW = {
   time: 5, // segundos para meter la combinación

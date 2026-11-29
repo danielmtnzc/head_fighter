@@ -19,6 +19,7 @@ export default {
     detail: 'necklace', detailColor: '#e3e9f0', sleeveless: true, scale: 0.92, build: 'fuerte', legs: 0.85,
   },
   stats: { health: 150, speed: 1.08, jump: 1.05, power: 1.05, weight: 0.95 },
+  finisher: { type: 'bootCamp', name: 'Cien burpees' },
   special: {
     name: '¡Veinte burpees!',
     description: 'Grita como un sargento y pone al rival a hacer burpees.',

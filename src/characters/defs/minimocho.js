@@ -18,6 +18,7 @@ export default {
     detail: 'trap', detailColor: '#ffd23f', scale: 1, build: 'medioDelgado', legs: 1,
   },
   stats: { health: 150, speed: 1.06, jump: 1.03, power: 1, weight: 1 },
+  finisher: { type: 'greenTsunami', name: 'El tsunami verde' },
   special: {
     name: 'Pota de ucraniana',
     description: 'Se pone verde, se le revuelve la tripa y suelta un chorro de pota.',

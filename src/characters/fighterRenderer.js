@@ -626,7 +626,7 @@ let off = null;
 let octx = null;
 const OFF = { size: 380, ox: 190, oy: 300, res: 2 };
 
-function drawFlashed(ctx, f) {
+function drawFlashed(ctx, f, color = 'rgba(255,255,255,0.9)') {
   if (!off) {
     off = document.createElement('canvas');
     off.width = off.height = OFF.size * OFF.res;
@@ -639,9 +639,17 @@ function drawFlashed(ctx, f) {
   drawBody(octx, f);
   octx.setTransform(1, 0, 0, 1, 0, 0);
   octx.globalCompositeOperation = 'source-atop';
-  octx.fillStyle = 'rgba(255,255,255,0.9)';
+  octx.fillStyle = color;
   octx.fillRect(0, 0, off.width, off.height);
   ctx.drawImage(off, -OFF.ox, -OFF.oy, OFF.size, OFF.size);
+}
+
+/** El luchador cubierto de un color (chamuscado, verde de pringue, silueta...). */
+export function drawFighterTinted(ctx, f, color) {
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  drawFlashed(ctx, f, f.flashT > 0 ? undefined : color);
+  ctx.restore();
 }
 
 export function drawFighter(ctx, f) {

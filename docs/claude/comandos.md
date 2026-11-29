@@ -19,7 +19,7 @@
 
 ## Depuración
 
-`?remate` en la URL salta el menú y empieza un combate con Ñañi contra un rival fácil que cae de un golpe, para probar su remate (la revancha lo repite).
+`?remate=<id>` en la URL (sin id, Ñañi) salta el menú y empieza un combate de ese personaje contra un rival fácil que cae de un golpe, para probar su remate (la revancha lo repite).
 
 En la consola del navegador, `HF.match` es el combate en curso y `HF.ROSTER` la plantilla. Ejemplos: `HF.match.fighters[0].energy = 100`, `HF.match.fighters[1].hp = 5`.
 

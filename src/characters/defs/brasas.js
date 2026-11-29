@@ -12,6 +12,7 @@ export default {
   },
   body: { shirt: '#e63946', shorts: '#1d1d2c', skin: '#c98a5e', gloves: '#ff9f1c', shoes: '#ffd23f', detail: 'flame', detailColor: '#ffd23f', scale: 1.02, build: 'fuerte' },
   stats: { health: 150, speed: 1.0, jump: 1.0, power: 1.05, weight: 1.0 },
+  finisher: { type: 'barbecue', name: 'La barbacoa' },
   special: {
     name: 'Bola de Brasa',
     description: 'Lanza una bola de fuego que recorre toda la arena.',

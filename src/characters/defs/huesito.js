@@ -23,6 +23,7 @@ export default {
     detail: 'tattoos', tattoos: '#2a3140', scale: 1.04, build: 'fuerte', legs: 1.45,
   },
   stats: { health: 168, speed: 1.03, jump: 1, power: 1.15, weight: 1 },
+  finisher: { type: 'humanTower', name: 'La familia entera' },
   special: {
     name: '¡Perro Sanxe!',
     description: 'Grita «¡Perro Sanxe!» y sus colegas marroquíes caen en plancha sobre el rival.',

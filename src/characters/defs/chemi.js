@@ -20,6 +20,7 @@ export default {
     detail: 'crew', detailColor: '#bdb29c', scale: 1.04, build: 'fuerte', legs: 1.45,
   },
   stats: { health: 160, speed: 1.02, jump: 1, power: 1.1, weight: 1.1 },
+  finisher: { type: 'searchIt', name: 'Lo he buscado' },
   special: {
     name: '¡Búscalo!',
     description: 'Dice «Búscalo y verás» y le cae al rival un móvil gigante que le da la razón.',
