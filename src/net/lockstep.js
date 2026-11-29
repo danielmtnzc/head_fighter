@@ -74,6 +74,14 @@ export class LockstepSession {
     return this.match.phase === 'over' && this.peerAck >= this.match.frame;
   }
 
+  /**
+   * Deja de simular pero sigue mandando los mandos sin confirmar: para cuando este lado ya no
+   * espera más al rival, que los necesita para llegar al mismo final.
+   */
+  hold() {
+    this.held = true;
+  }
+
   close() {
     this.closed = true;
     if (this.transport.onMessage === this.listener) this.transport.onMessage = null;
@@ -84,6 +92,14 @@ export class LockstepSession {
   update(realDt) {
     if (this.closed) return;
     const dt = Math.min(realDt, 0.1);
+    if (this.held) {
+      this.sendT += dt;
+      if (this.sendT >= STEP) {
+        this.sendT = 0;
+        this.send();
+      }
+      return;
+    }
     this.sinceRecv += realDt;
     this.acc = Math.min(this.acc + dt, MAX_TICKS * STEP);
     let ran = false;

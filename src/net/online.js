@@ -17,7 +17,7 @@
 //   corte{fin}                                      cierra por un fallo, no abandona
 // Señales por la sala: sigo{fin} («sigo aquí» mientras la conexión directa no responde) y
 // corte{fin}.
-import { PROTO } from './config.js';
+import { PROTO, RULES } from './config.js';
 import { Signaling } from './signaling.js';
 import { Peer } from './peer.js';
 import { LockstepSession, delayFor } from './lockstep.js';
@@ -36,10 +36,11 @@ const GRACE_MS = 3000; // margen para que el ausente declare antes su derrota
 const MEET_MS = 10_000; // rival de la cola: plazo para conectar o volver a responder
 const DESYNC_S = 5;
 const UNACKED_S = 5; // combate terminado sin que el rival confirme los últimos fotogramas
+const DECIDED_S = 8; // combate decidido pero parado esperando al rival
 const REASONS = ['ko', 'time', 'abandono'];
 
-// si los dos no tienen los mismos personajes (otra versión de la web), el combate divergiría
-export const rosterHash = () => mix(HASH_START, JSON.stringify(ROSTER));
+// si los dos no tienen los mismos personajes y reglas (otra versión de la web), el combate divergiría
+export const rosterHash = () => mix(HASH_START, RULES, JSON.stringify(ROSTER));
 
 export const ERRORS = {
   'no-existe': 'No hay ninguna sala con ese código',
@@ -404,11 +405,17 @@ export class OnlineGame {
 
   finish(verdict) {
     if (this.closed || this.verdict) return;
-    this.verdict = { winner: verdict.winner, reason: verdict.reason };
-    // si el combate no ha terminado por sí solo, ya no hay que seguir sincronizando
+    // el remate lo sabe el combate propio: el rival solo puede mandar ganador y motivo
+    const finisher = !!this.match.result?.finisher && this.match.result.winner === verdict.winner;
+    this.verdict = { winner: verdict.winner, reason: verdict.reason, ...(finisher && { finisher }) };
+    // si el combate no ha terminado por sí solo, ya no hay que seguir simulándolo a la par. Si
+    // el ganador salió del combate, el rival puede ir por detrás y necesitar aún nuestros mandos
     if (this.match.phase !== 'over') {
-      this.session?.close();
-      this.session = null;
+      if (this.match.result && !this.desynced) this.session?.hold();
+      else {
+        this.session?.close();
+        this.session = null;
+      }
     }
     this.phase = 'result';
     this.prepared = false;
@@ -428,6 +435,10 @@ export class OnlineGame {
   // ------------------------------------------------------------ paso del tiempo
   /** Llamar en cada fotograma de pantalla. dt en segundos. */
   update(dt) {
+    // con el resultado dado antes de acabar (abandono o corte en pleno remate), el combate
+    // termina aquí solo, para no quedarse congelado detrás de la pantalla de resultado
+    const alone = !this.session || this.session.held;
+    if (this.phase === 'result' && alone && this.match.phase !== 'over') this.match.advance(Math.min(dt, 0.25));
     if (this.closed) return;
     const s = this.session;
     // se recorta para que volver de otra app no dé un salto
@@ -450,6 +461,9 @@ export class OnlineGame {
       this.doneT += dt;
       // se espera a que el rival tenga todo, pero no para siempre
       if (this.doneT >= (s.finished ? 1 : UNACKED_S)) this.finish(this.match.result);
+    } else if (this.match.result && s.waiting > DECIDED_S) {
+      // ya hay ganador y el rival se ha quedado atrás en el remate o el K.O.: no se le espera más
+      this.finish(this.match.result);
     }
   }
 
@@ -523,16 +537,22 @@ export class OnlineGame {
     return this.phase === 'result' && this.them?.revancha === this.matchId;
   }
 
+  /** Combate sin decidir, o decidido pero con la ventana o la escena del remate en marcha. */
+  get playing() {
+    const m = this.match;
+    return this.active && (!m.result || m.phase === 'finishHim' || m.phase === 'finisher');
+  }
+
   /** true si el combate lleva un rato sin poder avanzar o se está esperando al rival. */
   get stalled() {
-    return this.active && !this.match.result && (this.awayAt !== null || this.session?.waiting > SLOW_S);
+    return this.playing && (this.awayAt !== null || this.session?.waiting > SLOW_S);
   }
 
   /** Aviso para la pantalla actual, o ''. */
   get notice() {
     if (this.closed) return this.rivalGone ? ERRORS[this.goneReason] || '' : '';
     if (this.rivalUid === null) return '';
-    if (this.active && !this.match.result) {
+    if (this.playing) {
       if (this.awayAt !== null) {
         const left = Math.max(0, Math.ceil((LOST_MS - (Date.now() - this.awayAt)) / 1000));
         let why = 'Reconectando con tu rival…';

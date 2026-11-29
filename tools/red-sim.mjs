@@ -129,6 +129,114 @@ check(rematch, play(rematch, 2, { matchId: 2, stale: old }));
   if (!session.receive(huge) || session.remote.size !== 3) fail('guarda mandos de fotogramas imposibles');
 }
 
+// remates: los dos aciertan la combinación a la vez y la escena dura lo mismo en ambos, aunque
+// cada dispositivo tenga su azar de dibujo (aquí Math.random es compartido, así que difiere)
+{
+  const broken = [];
+  for (const [index, me] of ROSTER.entries()) {
+    for (const hits of [true, false]) {
+      const cfgs = index % 2 ? [ROSTER[(index + 1) % ROSTER.length], me] : [me, ROSTER[(index + 1) % ROSTER.length]];
+      const winner = index % 2;
+      const net = createRng(900 + index);
+      const link = createFakeLink({ ...CASES[2], random: () => net.next() });
+      const peers = [0, 1].map((side) => {
+        const match = new Match({ cfgs, stage: {}, silent: true, seed: index + 1, finishers: true });
+        match.fighters[1 - winner].hp = 1;
+        match.startCountdown();
+        const peer = { match, hashes: [], desync: false };
+        peer.session = new LockstepSession({
+          match,
+          localSide: side,
+          delay: 6,
+          transport: side ? link.b : link.a,
+          // el ganador se acerca pegando; en la ventana mete la combinación (o no)
+          poll: (f, m) => {
+            const out = { x: 0, jump: false, punch: false, kick: false, special: false };
+            if (side !== winner) return out;
+            if (m.phase === 'fight') {
+              out.x = Math.sign(m.opponentOf(f).x - f.x);
+              out.punch = m.frame % 12 === 0;
+            } else if (m.phase === 'finishHim' && hits && m.frame % 20 === 0) out[m.combo.keys[m.combo.done]] = true;
+            return out;
+          },
+          onTick: (m) => (peer.hashes[m.frame] = hashState(m)),
+          onDesync: () => (peer.desync = true),
+        });
+        return peer;
+      });
+      for (let ms = 0; ms < 90000 && peers.some((p) => !p.session.finished); ms++) {
+        link.advance(1);
+        if (ms % 17 === 0) for (const p of peers) p.session.update(0.017);
+      }
+      const [a, b] = peers;
+      const same = a.match.frame === b.match.frame && a.hashes.every((h, f) => h === b.hashes[f]);
+      const ended = peers.every((p) => p.match.phase === 'over' && !!p.match.result.finisher === hits);
+      if (!same || !ended || a.desync || b.desync) broken.push(`${me.id} (${hits ? 'remate' : 'sin remate'})`);
+    }
+  }
+  if (broken.length) fail(`remates distintos en cada lado: ${broken.join(', ')}`);
+  else console.log(`remates: ${ROSTER.length} escenas y sus K.O. sin remate, iguales en los dos lados`);
+}
+
+// lo que manda el ganador se pierde justo antes del K.O. y deja de esperar al rival (hold):
+// al volver la red, el rezagado tiene que llegar al mismo ganador con lo que le sigue mandando
+// (desde ahí, si le faltan mandos, termina él solo, como hace OnlineGame)
+{
+  // devuelve el fotograma del K.O. del ganador y cómo acaba el rezagado
+  const run = (cutAt) => {
+    const link = createFakeLink({ latency: 40, jitter: 0, loss: 0, random: () => 0.5 });
+    let cut = false;
+    let back = Infinity;
+    let ko = 0;
+    const peers = [0, 1].map((side) => {
+      const match = new Match({ cfgs: [ROSTER[4], ROSTER[5]], stage: {}, silent: true, seed: 7, finishers: true });
+      match.fighters[1].hp = 1;
+      match.startCountdown();
+      const end = side ? link.b : link.a;
+      const send = end.send;
+      const session = new LockstepSession({
+        match,
+        localSide: side,
+        delay: 4,
+        transport: side ? end : { send: (d) => !cut && send(d), set onMessage(fn) { end.onMessage = fn; }, get onMessage() { return end.onMessage; } },
+        poll: (f, m) => {
+          const out = { x: 0, jump: false, punch: false, kick: false, special: false };
+          if (side) return out;
+          if (m.phase === 'fight') {
+            out.x = Math.sign(m.opponentOf(f).x - f.x);
+            out.punch = m.frame % 12 === 0;
+          } else if (m.phase === 'finishHim' && m.frame % 20 === 0) out[m.combo.keys[m.combo.done]] = true;
+          return out;
+        },
+      });
+      return { match, session };
+    });
+    const [a, b] = peers;
+    for (let ms = 0; ms < 40000 && !b.match.result; ms++) {
+      link.advance(1);
+      if (ms % 17) continue;
+      if (ms >= back) cut = false;
+      else if (a.match.frame >= cutAt) cut = true;
+      a.session.update(0.017);
+      if (!ko && a.match.result) {
+        ko = a.match.frame;
+        back = ms + 9000;
+        a.session.hold();
+      }
+      b.session.update(0.017);
+    }
+    return { ko, b: b.match };
+  };
+  const { ko } = run(Infinity);
+  const bad = [];
+  for (const before of [1, 3, 5]) {
+    const { b } = run(ko - before);
+    if (b.result?.winner !== 0) bad.push(`corte ${before} antes: ${b.phase}, fotograma ${b.frame} de ${ko}`);
+  }
+  if (bad.length) fail(`el rezagado no llega a saber quién gana: ${bad.join('; ')}`);
+  else console.log('rezagado justo antes del K.O.: llega al mismo ganador');
+}
+
 // la suma de comprobación tiene que avisar si algo se tuerce
 const broken = play(CASES[1], 1, { corruptAt: 200 }).peers;
 if (broken.every((p) => p.desync === null)) fail('no se detecta una desincronización provocada');

@@ -27,8 +27,12 @@ const FIGHTER = ['x', 'y', 'vx', 'vy', 'hp', 'energy', 'state', 'facing', 'onGro
 const ENTITY = ['x', 'y', 'y0', 'vx', 'vy', 't', 'dead', 'dangerous', 'hit', 'left', 'tail', 'landT', 'delay', 'tx', 'punchT'];
 
 export function hashState(m) {
+  // En la escena de un remate el combate ya está decidido y los luchadores son marionetas (se
+  // mueven con trigonometría y azar de dibujo): solo tienen que coincidir el resultado y el ritmo.
+  if (m.scene) return mix(HASH_START, m.frame, m.phase, m.result?.winner, m.result?.reason);
   let h = mix(HASH_START, m.frame, m.phase, m.phaseT, m.time, m.hitstop, m.timeScale, m.slow, m.rng.state, m.count);
   h = mix(h, m.result?.winner, m.result?.reason);
+  if (m.combo) h = mix(h, m.combo.done); // combinación del remate
   m.fighters.forEach((f, i) => {
     for (const k of FIGHTER) h = mix(h, f[k]);
     const l = m.latch[i];

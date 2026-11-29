@@ -2,7 +2,9 @@
 // ganador tiene unos segundos para meter la combinación (¡REMÁTALO!). Si acierta,
 // se reproduce la escena del personaje (cfg.finisher.type).
 //
-// Solo se activa en combates locales (Match con `finishers: true`).
+// Se activa con Match({ finishers: true }): local, online y bot. Online la ventana es parte de
+// la simulación y la duración de cada escena debe ser igual en los dos dispositivos: su `update`
+// no puede depender del azar, de la pantalla ni de lo que haga `draw`.
 // Una escena es { update(dt) -> true cuando termina, draw(ctx, view) }; la base está en scene.js.
 import { FONT, OUTLINE } from '../../config.js';
 import blackout from './blackout.js';

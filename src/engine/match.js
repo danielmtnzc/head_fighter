@@ -22,7 +22,7 @@ export class Match {
    * @param controllers [controlP1, controlP2] (objetos con poll(fighter, world))
    * @param stage       escenario
    * @param hooks       { onBanner(text, kind), onDamage(side), onCinematic(), onEnd(result) }
-   * @param finishers   permite los remates (por ahora solo en combates locales)
+   * @param finishers   permite los remates (partidas de verdad; la demostración de los menús, no)
    * @param silent      modo demostración (sin sonido ni rótulos)
    * @param seed        semilla del azar de la partida (la misma en los dos lados al jugar online)
    */

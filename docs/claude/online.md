@@ -23,7 +23,7 @@ Los protocolos de mensajes están descritos en la cabecera de cada archivo (sala
 
 1. El anfitrión genera un código de 4 letras (sin I ni O) y crea la sala; el invitado se une.
 2. La sala manda `emparejados{ice, ronda}`; los dos negocian WebRTC a través de ella y desde ahí hablan directamente.
-3. Se intercambian `hola` (versión y hash de `ROSTER`: distintos → «recargad la página») y el estado de selección.
+3. Se intercambian `hola` (versión y hash de `RULES` + `ROSTER`: distintos → «recargad la página») y el estado de selección.
 4. El anfitrión (lado 0, izquierda) decide semilla, retraso y personajes. El invitado es el lado 1.
 5. Lockstep: solo viajan los mandos. El leído en el fotograma F se aplica en F + `delay` (`delayFor(rtt)`, de 3 a 7); sin los dos mandos no se avanza. Cada paquete repite los no confirmados y lleva un hash cada 30 fotogramas.
 
@@ -39,7 +39,7 @@ Entre desconocidos, sin TURN cada uno puede ver la IP pública del otro, y el an
 ## Reglas al cambiar el juego
 
 - Todo lo que afecte a la partida tiene que ser determinista (`arquitectura.md`). Tras tocar la simulación: `node tools/sim.mjs` y `node tools/red-sim.mjs`.
-- Si cambia un protocolo de forma incompatible, subir `PROTO` en `src/net/config.js` **y** en `worker/src/comun.js`, y volver a publicar el Worker. El hash de `ROSTER` no detecta cambios de reglas o de código de especiales: ahí hay que subir `PROTO`.
+- Si cambia un protocolo de forma incompatible, subir `PROTO` en `src/net/config.js` **y** en `worker/src/comun.js`, y volver a publicar el Worker. El hash de `ROSTER` no detecta cambios de reglas o de código de especiales y remates: ahí hay que subir `RULES` (`src/net/config.js`), que va dentro de ese hash y no obliga a publicar el Worker (compartido con la web de `main`; `PROTO` queda para cambios de protocolo).
 - Lo que llega del otro dispositivo se valida antes de usarlo (`online.js`).
 - El juego se publica con `git push`; el Worker, con `npm run deploy`. Son independientes.
 
@@ -49,6 +49,8 @@ Entre desconocidos, sin TURN cada uno puede ver la IP pública del otro, y el an
 - 30 s fuera de la app o sin conexión: derrota por abandono. Quien no llega a la sala cierra con «Se ha perdido la conexión»; si llegan los dos pero no entre sí, no gana nadie.
 - Salir a propósito (`adios`) es perder; cerrar por un fallo (`corte`) no. Un combate ya decidido no se pierde por un corte. Si los resultados difieren, manda el anfitrión.
 - Hasta que los dos coinciden por primera vez, la sala guarda el asiento 5 min (el creador sale de la app para mandar el código); después, 60 s.
+
+Con el ganador ya decidido (ventana de remate, escena o K.O.), si el rival lleva 8 s sin mandar nada se da el resultado y el combate termina solo; la sesión queda en `hold()`: no simula, pero sigue mandando los mandos que al rezagado le faltan.
 
 ## Servidor publicado
 

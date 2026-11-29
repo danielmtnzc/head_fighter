@@ -26,9 +26,9 @@ K.O. cuando la vida llega a 0: cámara lenta, enfoque al perdedor, rebote, y pos
 
 ## Remates (`src/combat/finishers/`)
 
-Si el ganador por K.O. tiene `finisher` en su configuración (`{ type, name, combo? }`; lo tienen todos) y el combate es local (`Match` con `finishers: true`; online, bot y demostración no), el rival no cae: fase `finishHim`, 5 s (`FINISH_WINDOW`) mareado (`state: 'dazed'`) para meter la combinación con los botones (por defecto puño, patada, especial; no hay «abajo» en los mandos). Un botón equivocado la reinicia y los primeros 0,45 s se ignoran. Al acertar, fase `finisher`: la escena (`FINISHERS[type](match, lado)`, con `update(dt)` → true al acabar y `draw(ctx, view)`) sustituye al paso y dibujo normales, el hook `onCinematic` oculta marcadores y controles, y al terminar `over` con `result.finisher`. Si se acaba el tiempo, K.O. normal. La IA remata con probabilidad 30/60/85 % según nivel.
+Si el ganador por K.O. tiene `finisher` en su configuración (`{ type, name, combo? }`; lo tienen todos) y el combate lo admite (`Match` con `finishers: true`: local, online y bot; la demostración de los menús no), el rival no cae: fase `finishHim`, 5 s (`FINISH_WINDOW`) mareado (`state: 'dazed'`) para meter la combinación con los botones (por defecto puño, patada, especial; no hay «abajo» en los mandos). Un botón equivocado la reinicia y los primeros 0,45 s se ignoran. Al acertar, fase `finisher`: la escena (`FINISHERS[type](match, lado)`, con `update(dt)` → true al acabar y `draw(ctx, view)`) sustituye al paso y dibujo normales, el hook `onCinematic` oculta marcadores y controles, y al terminar `over` con `result.finisher`. Si se acaba el tiempo, K.O. normal. La IA remata con probabilidad 30/60/85 % según nivel.
 
-Antes de activarlos online: la ventana y la escena tienen que ser deterministas y estar en el hash, y hay que subir `PROTO`.
+Online: la ventana es parte de la simulación (`combo.done` entra en el hash). Durante la escena el hash solo mira fotograma, fase y resultado, así que su `update` no puede depender del azar, de la pantalla ni de `draw` en nada que cambie su duración (`t`, `freeze`, `slowmo`); al cambiar una duración, subir `RULES` (`net/config.js`).
 
 ### Escenas
 

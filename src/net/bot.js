@@ -165,7 +165,8 @@ export class BotGame {
 
   finish(verdict) {
     if (this.closed || this.verdict) return;
-    this.verdict = { winner: verdict.winner, reason: verdict.reason };
+    const { winner, reason, finisher } = verdict;
+    this.verdict = { winner, reason, ...(finisher && { finisher }) };
     this.phase = 'result';
     this.timers = [];
     this.decision = this.after(rand(1.5, 4), () => this.decide());

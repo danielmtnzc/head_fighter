@@ -222,7 +222,7 @@ function gameSetup() {
   return {
     controller: new MergedController(new KeyboardController(SCHEMES.p1), touch),
     // el resultado lo avisa la partida, cuando el rival ya tiene todo lo necesario
-    matchOpts: () => ({ stage: azotea, hooks: matchHooks() }),
+    matchOpts: () => ({ stage: azotea, finishers: true, hooks: matchHooks() }),
     pickFor: (side) => select.picks[side],
   };
 }
