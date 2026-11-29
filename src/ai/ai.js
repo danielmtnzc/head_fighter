@@ -23,6 +23,8 @@ export class AIController {
     const dir = dx >= 0 ? 1 : -1;
     this.timer -= STEP;
 
+    if (world.phase === 'finishHim') return this.finishRival(out, world);
+
     // esquivar proyectiles y ondas que vienen hacia mí
     for (const e of world.entities) {
       if (e.owner === self || !e.dangerous || this.seen.has(e)) continue;
@@ -45,6 +47,20 @@ export class AIController {
       this.queue = null;
     }
     out.x = this.moveX;
+    return out;
+  }
+
+  /** Remate: a veces mete la combinación (más cuanto mayor el nivel), tecla a tecla. */
+  finishRival(out, world) {
+    if (this.combo !== world.combo) {
+      this.combo = world.combo;
+      this.willFinish = Math.random() < [0.3, 0.6, 0.85][this.level];
+      this.nextAt = 1.3;
+    }
+    if (this.willFinish && world.phaseT >= this.nextAt) {
+      out[this.combo.keys[this.combo.done]] = true;
+      this.nextAt = world.phaseT + 0.45;
+    }
     return out;
   }
 

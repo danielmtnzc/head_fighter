@@ -37,6 +37,11 @@ export class Camera {
     this.y += (ty - this.y) * Math.min(1, dt * 5);
     this.zoom += (tz - this.zoom) * Math.min(1, dt * 4);
 
+    this.shakeStep(dt);
+  }
+
+  /** Solo la sacudida (las escenas de remate colocan ellas la cámara). */
+  shakeStep(dt) {
     this.shakeMag *= Math.exp(-dt * 9);
     if (this.shakeMag < 0.2) this.shakeMag = 0;
     this.sx = rand(-1, 1) * this.shakeMag;

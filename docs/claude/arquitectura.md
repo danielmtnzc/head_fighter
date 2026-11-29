@@ -16,6 +16,7 @@ src/physics/physics.js        gravedad, suelo, paredes, separación entre luchad
 src/combat/moves.js           datos de puñetazo y patada
 src/combat/combat.js          cajas de colisión y resolución de impactos (tryHit)
 src/combat/specials/          un archivo por tipo de especial + index.js (registro)
+src/combat/finishers/         remates finales: ventana y combinación (index.js) y una escena por remate (ver combate.md)
 src/characters/defs/          una configuración por personaje (+ _plantilla.js)
 src/characters/roster.js      lista de personajes disponibles
 src/characters/groups.js      grupos de personajes (LPS, La Quinta del Buitre, Minaya)
@@ -42,7 +43,7 @@ tools/                        pruebas: determinismo (harness.js, sim.mjs, determ
 - **Paso fijo**: `Match.advance(dt)` acumula tiempo real y ejecuta un `tick()` por cada 1/60 s. Cada tick lee los mandos y da los pasos `step(1/60)` que toquen según `timeScale` (cámara lenta del K.O.); `hitstop` congela la simulación unos fotogramas en cada impacto.
 - **Determinismo**: con la misma semilla (`seed`) y los mismos mandos por tick, dos combates son idénticos. Todo azar que afecte a la partida sale de `world.rng`; `rand()` y `Math.random` solo para efectos, cámara e IA. Nada de trigonometría en posiciones ni cajas de golpe. La simulación no lee efectos, cámara, poses ni tamaño de pantalla. El orden de los luchadores se alterna cada tick.
 - **Mandos**: `tick(inputs)` recibe los de los dos y los retiene en `latch` hasta que el luchador los lee; sin argumento consulta los controladores (no durante el hitstop).
-- **Fases de `Match`**: `intro` → `countdown` (3, 2, 1, ¡PELEA!) → `fight` → `ko` → `over`. Los luchadores solo leen su controlador en `fight`.
+- **Fases de `Match`**: `intro` → `countdown` (3, 2, 1, ¡PELEA!) → `fight` → `ko` → `over` (con remates, `finishHim` → `finisher` antes de `over`). Los luchadores solo leen su controlador en `fight` (y el ganador en `finishHim`).
 - **Controladores**: cualquier objeto con `poll(fighter, world)` que devuelva `{x, jump, punch, kick, special}` (x de -1 a 1; el resto, pulsaciones de un solo paso). Teclado, táctil e IA usan la misma interfaz; `MergedController` combina varios.
 - **Mundo**: `Match` es el `world` que reciben luchadores, especiales y entidades. Ofrece `opponentOf(f)`, `spawn(entidad)`, `tryHit(att, def, box, spec)`, `fx`, `camera`, `entities`, `phase`. Una entidad es `{update(dt, world), draw(ctx), dead, owner, dangerous, x, vx}`.
 - **Hooks de `Match`** hacia la interfaz: `onBanner(texto, tipo)`, `onDamage(lado)`, `onEnd(resultado)`. Con `silent: true` no suena (combate de demostración de fondo en los menús).

@@ -113,6 +113,13 @@ function matchHooks({ onGo, onEnd } = {}) {
       if (kind === 'go') onGo?.();
     },
     onDamage: (side) => hud.damage(side),
+    // durante la escena de un remate no hay marcadores ni controles
+    onCinematic: () => {
+      hud.show(false);
+      hud.clearBanner();
+      $('touch').classList.add('hidden');
+      $('hint').classList.add('hidden');
+    },
     onEnd,
   };
 }
@@ -155,6 +162,7 @@ function startMatch() {
     cfgs,
     controllers: [p1, p2],
     stage: azotea,
+    finishers: true,
     hooks: matchHooks({
       onGo: () => {
         clearPressed();
@@ -163,6 +171,7 @@ function startMatch() {
       onEnd: (result) => token === flowToken && showResult(result),
     }),
   });
+  if (params.has('remate')) match.fighters[1].hp = 1; // para probar remates
   hud.bind(match);
   hud.clearBanner();
   showVs(cfgs, () => {
@@ -343,7 +352,7 @@ function showResult(result) {
     const cpuWon = !online && choice.mode === 'cpu' && result.winner === 1;
     title.textContent = `¡${cfg.name} GANA!`;
     title.style.color = cfg.color;
-    const how = { ko: 'por K.O.', time: 'por tiempo', abandono: 'por abandono' }[result.reason];
+    const how = result.finisher ? 'con remate' : { ko: 'por K.O.', time: 'por tiempo', abandono: 'por abandono' }[result.reason];
     if (online) sub.textContent = result.winner === online.side ? `¡Victoria ${how}!` : `Derrota ${how}`;
     else sub.textContent = choice.mode === 'cpu' ? (cpuWon ? `Derrota ${how}… ¡pide la revancha!` : `¡Victoria ${how}!`) : `Jugador ${result.winner + 1} vence ${how}`;
   }
@@ -502,6 +511,14 @@ show('title');
 setState('title');
 startAttract();
 requestAnimationFrame(frame);
+// ?remate: directo a un combate con Ñañi y el rival a un golpe, para probar su remate
+if (params.has('remate')) {
+  const nani = ROSTER.find((c) => c.id === 'nani');
+  const rivals = ROSTER.filter((c) => c !== nani);
+  flowToken++;
+  choice = { mode: 'cpu', level: 0, cfgs: [nani, rivals[Math.floor(Math.random() * rivals.length)]] };
+  startMatch();
+}
 // enlace a una sala: …/?sala=ABCD
 const invited = parseCode(params.get('sala') || '');
 if (invited) {

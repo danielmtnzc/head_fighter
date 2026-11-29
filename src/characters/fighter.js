@@ -45,7 +45,7 @@ export class Fighter {
     this.noGravity = false;
     this.hp = this.maxHp;
     this.energy = 40;
-    this.state = 'idle'; // idle | hurt | ko | win | lose
+    this.state = 'idle'; // idle | hurt | ko | win | lose | dazed (esperando el remate)
     this.action = null; // ataque en curso
     this.hurtT = 0;
     this.invulnT = 0;
@@ -203,7 +203,7 @@ export class Fighter {
 
   expression() {
     if (this.state === 'ko') return 'ko';
-    if (this.state === 'hurt' || this.state === 'lose') return 'hurt';
+    if (this.state === 'hurt' || this.state === 'lose' || this.state === 'dazed') return 'hurt';
     if (this.paleT > 0 && !this.action) return 'pale';
     if ((this.dizzyT > 0 || this.burpeeT > 0) && !this.action) return 'hurt';
     if (this.state === 'win') return 'win';
@@ -216,6 +216,7 @@ export class Fighter {
     if (this.state === 'ko') return this.onGround ? 'koDown' : 'koAir';
     if (this.state === 'win') return 'win';
     if (this.state === 'lose') return 'lose';
+    if (this.state === 'dazed') return 'pale';
     if (this.state === 'hurt') return this.onGround ? 'hurt' : 'hurtAir';
     const a = this.action;
     if (a) {

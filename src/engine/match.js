@@ -1,5 +1,6 @@
 // Un combate: es el "mundo" que comparten luchadores, proyectiles, efectos y cámara.
 // Fases: intro → countdown → fight → ko → over
+// Con remates: fight → finishHim → (acierta) finisher → over  |  (falla) ko → over
 import { STEP, ROUND_TIME, rand } from '../config.js';
 import { createRng, randomSeed } from '../net/rng.js';
 import { Fighter } from '../characters/fighter.js';
@@ -9,6 +10,7 @@ import { tryHit } from '../combat/combat.js';
 import { Effects } from './effects.js';
 import { Camera } from './camera.js';
 import { sfx } from './audio.js';
+import { FINISHERS, FINISH_WINDOW, DEFAULT_COMBO, drawPrompt } from '../combat/finishers/index.js';
 
 const HIT_WORDS = ['¡ZAS!', '¡PUM!', '¡PAF!', '¡TOMA!', '¡CRAC!'];
 const noInput = () => ({ x: 0, jump: false, punch: false, kick: false, special: false });
@@ -19,11 +21,15 @@ export class Match {
    * @param cfgs        [configP1, configP2]
    * @param controllers [controlP1, controlP2] (objetos con poll(fighter, world))
    * @param stage       escenario
-   * @param hooks       { onBanner(text, kind), onDamage(side), onEnd(result) }
+   * @param hooks       { onBanner(text, kind), onDamage(side), onCinematic(), onEnd(result) }
+   * @param finishers   permite los remates (por ahora solo en combates locales)
    * @param silent      modo demostración (sin sonido ni rótulos)
    * @param seed        semilla del azar de la partida (la misma en los dos lados al jugar online)
    */
-  constructor({ cfgs, controllers = [], stage, hooks = {}, silent = false, seed = randomSeed() }) {
+  constructor({ cfgs, controllers = [], stage, hooks = {}, silent = false, seed = randomSeed(), finishers = false }) {
+    this.finishers = finishers;
+    this.combo = null; // { keys, done } mientras se espera el remate
+    this.scene = null; // escena de remate en marcha
     this.stage = stage;
     this.hooks = hooks;
     this.silent = silent;
@@ -96,23 +102,86 @@ export class Match {
 
   finish(winner, reason) {
     if (this.phase !== 'fight') return;
-    this.phase = 'ko';
-    this.phaseT = 0;
     this.result = { winner, reason };
     if (reason === 'ko') {
-      this.timeScale = 0.25;
-      this.hitstop = 0.2;
-      this.camera.focus = this.fighters[1 - winner];
-      this.camera.shake(22);
-      this.fx.flash('#fff', 0.7);
-      this.hooks.onBanner?.('¡K.O.!', 'ko');
-      if (!this.silent) sfx.ko();
-    } else {
-      this.hooks.onBanner?.('¡TIEMPO!', 'ko');
-      this.fighters.forEach((f) => {
-        f.endAction();
-        if (winner === -1 || f.side !== winner) f.state = 'lose';
-      });
+      const fin = this.fighters[winner].cfg.finisher;
+      if (this.finishers && FINISHERS[fin?.type] && this.fighters[winner].hp > 0) this.offerFinisher(winner, fin);
+      else this.knockOut(winner);
+      return;
+    }
+    this.phase = 'ko';
+    this.phaseT = 0;
+    this.hooks.onBanner?.('¡TIEMPO!', 'ko');
+    this.fighters.forEach((f) => {
+      f.endAction();
+      if (winner === -1 || f.side !== winner) f.state = 'lose';
+    });
+  }
+
+  knockOut(winner) {
+    this.phase = 'ko';
+    this.phaseT = 0;
+    this.timeScale = 0.25;
+    this.hitstop = 0.2;
+    this.camera.focus = this.fighters[1 - winner];
+    this.camera.shake(22);
+    this.fx.flash('#fff', 0.7);
+    this.hooks.onBanner?.('¡K.O.!', 'ko');
+    if (!this.silent) sfx.ko();
+  }
+
+  /** El rival no cae todavía: se queda mareado esperando el remate. */
+  offerFinisher(winner, fin) {
+    this.phase = 'finishHim';
+    this.phaseT = 0;
+    this.combo = { keys: fin.combo || DEFAULT_COMBO, done: 0 };
+    this.hitstop = 0.35;
+    this.camera.shake(16);
+    this.fx.flash('#ff3d5a', 0.6);
+    this.entities = [];
+    const w = this.fighters[winner];
+    if (w.action?.kind === 'special') w.action.handler.cancel?.(w, w.action);
+    w.endAction();
+    const l = this.fighters[1 - winner];
+    l.state = 'dazed';
+    l.dizzyT = 99;
+    l.vx *= 0.15;
+    l.vy = -220;
+    this.latch = [noInput(), noInput()];
+    this.hooks.onBanner?.('¡REMÁTALO!', 'ko');
+    if (!this.silent) sfx.special();
+  }
+
+  /** Avanza la combinación con lo pulsado en este paso y decide si hay remate o K.O. */
+  updateFinishWindow() {
+    const winner = this.result.winner;
+    const inp = this.latch[winner];
+    const c = this.combo;
+    if (this.phaseT > FINISH_WINDOW.grace) {
+      const pressed = BUTTONS.filter((b) => inp[b]);
+      if (pressed.includes(c.keys[c.done])) {
+        c.done++;
+        if (!this.silent) sfx.beep();
+      } else if (pressed.length) c.done = pressed.includes(c.keys[0]) ? 1 : 0;
+    }
+    this.latch[winner] = noInput();
+    const l = this.fighters[1 - winner];
+    if (c.done === c.keys.length) {
+      this.phase = 'finisher';
+      this.phaseT = 0;
+      this.hitstop = 0;
+      this.result.finisher = true;
+      this.scene = FINISHERS[this.fighters[winner].cfg.finisher.type](this, winner);
+      this.hooks.onCinematic?.();
+    } else if (this.phaseT >= FINISH_WINDOW.time) {
+      // se acabó el tiempo: cae como en un K.O. normal
+      l.state = 'ko';
+      l.dizzyT = 0;
+      l.vx = -l.facing * 420;
+      l.vy = -700;
+      l.onGround = false;
+      this.combo = null;
+      this.knockOut(winner);
     }
   }
 
@@ -144,7 +213,8 @@ export class Match {
   /** Guarda los mandos hasta que los luchadores los lean (durante el hitstop no se mueven). */
   readInputs(inputs) {
     this.fighters.forEach((f, i) => {
-      if (this.phase !== 'fight' || f.state === 'ko') {
+      const finishing = this.phase === 'finishHim' && this.result.winner === i;
+      if ((this.phase !== 'fight' && !finishing) || f.state === 'ko') {
         this.latch[i] = noInput();
         return;
       }
@@ -162,6 +232,19 @@ export class Match {
     this.elapsed += dt;
     this.phaseT += dt;
     const [a, b] = this.fighters;
+
+    // la escena de remate lleva ella luchadores, cámara y efectos
+    if (this.scene) {
+      if (this.scene.update(dt) && this.phase === 'finisher') {
+        this.phase = 'over';
+        this.hooks.onEnd?.(this.result);
+      }
+      return;
+    }
+    if (this.phase === 'finishHim') {
+      this.updateFinishWindow();
+      if (this.scene) return;
+    }
 
     if (this.phase === 'countdown') {
       const idx = Math.floor(this.phaseT / 0.72);
@@ -248,6 +331,7 @@ export class Match {
       this.camera.snap(this.fighters, view);
     }
     this.view = view;
+    if (this.scene) return this.scene.draw(ctx, view);
     const cam = this.camera;
     this.stage.drawBackground(ctx, view, cam, this.elapsed);
     ctx.save();
@@ -270,5 +354,8 @@ export class Match {
     ctx.restore();
 
     this.fx.drawScreen(ctx, view);
+    if (this.phase === 'finishHim') {
+      drawPrompt(ctx, view, this.combo.keys, this.combo.done, FINISH_WINDOW.time - this.phaseT);
+    }
   }
 }
