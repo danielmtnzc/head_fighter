@@ -4,7 +4,7 @@ export default {
   name: 'BRASAS',
   tagline: 'Siempre echando chispas',
   color: '#ff5a36',
-  groups: ['lps'],
+  groups: ['minaya'],
   head: {
     type: 'drawn',
     size: 1,

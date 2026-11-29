@@ -9,7 +9,7 @@ Proceso para convertir la foto de un amigo en personaje. Los campos técnicos es
 Cuando el usuario diga «crear nuevo personaje» (o algo parecido), lo primero es preguntarle en un solo mensaje, antes de tocar código, lo que no haya dicho ya:
 
 1. Nombre o apodo y foto.
-2. Equipo: LPS, La Quinta del Buitre o ambos.
+2. Equipo: LPS, La Quinta del Buitre, Minaya o varios.
 3. Altura (p. ej. 1,80).
 4. Peso (p. ej. 80 kg).
 5. Complexión (p. ej. «medio»).
@@ -182,4 +182,4 @@ Al terminar, decir al usuario qué se ha inventado (frase, textos, color) para q
 - Las fotos originales se conservan en `fotos/<id>/`, solo en local: nunca se suben.
 - Frase de presentación relacionada con el superataque.
 - Si dice qué texto «pondrá» el superataque, va tal cual al impactar (p. ej. ¡RODILLA DE ACERO!).
-- Cada personaje puede estar en LPS, en La Quinta del Buitre o en ambos.
+- Cada personaje puede estar en LPS, en La Quinta del Buitre, en Minaya o en varios.

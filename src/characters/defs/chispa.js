@@ -4,7 +4,7 @@ export default {
   name: 'CHISPA',
   tagline: 'Pequeña pero matona',
   color: '#c77dff',
-  groups: ['quinta'],
+  groups: ['minaya'],
   head: {
     type: 'drawn',
     size: 0.98,

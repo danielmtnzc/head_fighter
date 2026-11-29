@@ -8,7 +8,7 @@ export default {
   name: 'PEPE', // nombre o apodo que se muestra
   tagline: 'Frase corta de presentación',
   color: '#3a86ff', // color principal (interfaz y efectos)
-  groups: ['lps', 'quinta'], // uno o ambos (ver ../groups.js)
+  groups: ['lps', 'quinta'], // uno o varios; también 'minaya' (ver ../groups.js)
 
   head: {
     type: 'image',

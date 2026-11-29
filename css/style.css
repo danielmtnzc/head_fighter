@@ -211,9 +211,10 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 }
 .sel-side h3 { font-size: 1.9rem; line-height: 1; color: #fff; opacity: .9; padding: 0 .3rem; }
 .sel-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
-.groups { flex: 1; display: flex; gap: .5rem; }
+.groups { flex: 1; min-width: 0; display: flex; gap: .5rem; }
 .groups button {
-  flex: 1 1 auto; font-size: 1.75rem; line-height: 1; height: 4.4rem; padding: .25rem .9rem .05rem; border-radius: .7rem; white-space: nowrap;
+  /* si no caben, el nombre largo pasa a dos líneas */
+  flex: 1 1 auto; min-width: 0; font-size: 1.75rem; line-height: 1; height: 4.4rem; padding: .25rem .6rem .05rem; border-radius: .7rem; text-wrap: balance;
   background: #0006; border: .2rem solid color-mix(in srgb, var(--gc) 45%, transparent); color: var(--gc);
 }
 .groups button.on { background: var(--gc); border-color: var(--ink); color: var(--ink); }

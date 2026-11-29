@@ -13,7 +13,7 @@ El proceso habitual (caricatura a partir de la foto) está en docs/claude/monigo
 ## Campos
 
 - `id`, `name`, `tagline`, `color` (color principal para interfaz y efectos).
-- `groups`: grupos a los que pertenece, uno o ambos: `['lps']`, `['quinta']`, `['lps', 'quinta']`. Sin el campo, aparece en todos. Se definen en `src/characters/groups.js` (nombre y color).
+- `groups`: grupos (equipos) a los que pertenece, uno o varios de `lps`, `quinta` y `minaya`, p. ej. `['lps', 'quinta']`. Sin el campo, aparece en todos. Se definen en `src/characters/groups.js` (nombre y color).
 - `head`:
   - foto: `{ type: 'image', src, shape: 'oval'|'circle', size, zoom, offsetX, offsetY, mirror }`. Se recorta en óvalo con ajuste "cover" (mantiene proporciones). `offsetX/Y` van en radios de cabeza. `mirror: false` evita voltear la foto al mirar a la izquierda. Si la imagen falla o aún carga, se usa `head.art`.
   - dibujada: `{ type: 'drawn', size, art }` con `art = { skin, hair, hairColor, hairColor2, brows, eye, wide, extra: [...], extraColor, beardColor, mustacheColor }`. `hair`: `short`, `spikes`, `flame`, `pigtails`, `bald`, `quiff` (tupé con sienes degradadas), `crop` (corto con sienes degradadas), `fringe` (texturizado con flequillo), `bangs` (tupido y recto sobre la frente, lados rapados), `curtain` (media melena corta con raya), `buzz` (rapado), `pomp` (tupé redondo peinado hacia atrás, sienes degradadas), `shaved` (casi calvo: sombra de pelo y entradas muy marcadas), `military` (corte militar: rapado, plano arriba, sienes al cero), `curly` (rizos revueltos con volumen), `wavy` (melena ondulada y revuelta, más ancha que la cabeza). `extra`: `headband`, `beard`, `mustache`, `glasses`, `lashes`, `cheeks`, `freckles`, `thickBrows`, `earring`, `dimples`, `stubble` (barba de pocos días; `stubbleColor` para marcarla más), `goatee` (`goateeColor`), `thinMustache`, `mole`, `lids` (párpados caídos), `hoop` (aro pequeño), `earbud` (auricular), `sweatband` (cinta ancha de punto en la frente con mechones por encima; `bandColor`; `bandColors` = lista de franjas). Para caricaturas: `face: 'long'` (cara alargada), `nose: 'long'`, `smile: 'teeth'|'flat'`, `brow: 'soft'`, `eyeSize`.
@@ -24,7 +24,7 @@ El proceso habitual (caricatura a partir de la foto) está en docs/claude/monigo
 
 ## Personajes actuales
 
-Los amigos se hacen como caricatura dibujada a partir de su foto (`type: 'drawn'`), no con la foto recortada. `nani` (Ñañi), `kalong` (KalonG), `jd` (JD), `pipo` (Pipo), `minimocho` (MiniMocho), `mogailes` (Mogailes), `escu` (Escu), `loison` (Loison), `huesito` (Huesito) y `zelaking` (Zelaking) son amigos reales; los demás son ficticios, de prueba, y su grupo es provisional.
+Los amigos se hacen como caricatura dibujada a partir de su foto (`type: 'drawn'`), no con la foto recortada. `nani` (Ñañi), `kalong` (KalonG), `jd` (JD), `pipo` (Pipo), `minimocho` (MiniMocho), `mogailes` (Mogailes), `escu` (Escu), `loison` (Loison), `huesito` (Huesito) y `zelaking` (Zelaking) son amigos reales; los demás son ficticios, de prueba, y de momento están en Minaya.
 
 | id | Estilo | Especial (tipo) | Grupos |
 |---|---|---|---|

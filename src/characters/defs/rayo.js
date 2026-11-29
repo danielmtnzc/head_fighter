@@ -4,7 +4,7 @@ export default {
   name: 'RAYO',
   tagline: 'El más rápido del barrio',
   color: '#ffd23f',
-  groups: ['lps'],
+  groups: ['minaya'],
   head: {
     type: 'drawn',
     size: 1,
