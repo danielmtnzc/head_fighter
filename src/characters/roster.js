@@ -15,7 +15,8 @@ import loison from './defs/loison.js';
 import huesito from './defs/huesito.js';
 import zelaking from './defs/zelaking.js';
 import lisa from './defs/lisa.js';
+import chemi from './defs/chemi.js';
 
-export const ROSTER = [rayo, brasas, tanque, chispa, nani, kalong, jd, pipo, minimocho, mogailes, escu, loison, huesito, zelaking, lisa];
+export const ROSTER = [rayo, brasas, tanque, chispa, nani, kalong, jd, pipo, minimocho, mogailes, escu, loison, huesito, zelaking, lisa, chemi];
 
 export const getCharacter = (id) => ROSTER.find((c) => c.id === id) || ROSTER[0];

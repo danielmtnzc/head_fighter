@@ -283,7 +283,7 @@ function drawDrawnHead(ctx, r, art, expr, t) {
     ctx.ellipse(r * 0.26, r * 0.8, r * 0.95, r * 0.58, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  if (art.hair === 'quiff' || art.hair === 'crop' || art.hair === 'fringe' || art.hair === 'bangs' || art.hair === 'buzz' || art.hair === 'pomp' || art.hair === 'curly' || art.hair === 'military') {
+  if (art.hair === 'quiff' || art.hair === 'crop' || art.hair === 'fringe' || art.hair === 'bangs' || art.hair === 'buzz' || art.hair === 'pomp' || art.hair === 'curly' || art.hair === 'military' || art.hair === 'mop') {
     // degradado rapado de las sienes
     const g = ctx.createLinearGradient(0, -r * 0.65, 0, r * 0.12);
     g.addColorStop(0, hairC);
@@ -434,6 +434,37 @@ function drawDrawnHead(ctx, r, art, expr, t) {
         ctx.beginPath();
         ctx.moveTo((0.1 + x * 0.7) * r, (y - 0.46) * r);
         ctx.quadraticCurveTo((x + 0.02) * r, (y - 0.26) * r, x * r, y * r);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = lw;
+      break;
+    }
+    case 'mop': {
+      // pelo oscuro y abundante, alto y revuelto, con un flequillo en puntas ladeado sobre la frente
+      ctx.beginPath();
+      poly(ctx, r, [[-0.88, -0.22], [-1.04, -0.58]]);
+      for (const [cx, cy, x, y] of [
+        [-1.18, -0.88, -0.96, -1.02], [-1.02, -1.28, -0.64, -1.24], [-0.52, -1.5, -0.24, -1.4],
+        [-0.14, -1.68, 0.02, -1.42], [0.28, -1.6, 0.46, -1.38], [0.76, -1.44, 0.8, -1.18], [1.18, -1.04, 1.0, -0.52],
+      ]) ctx.quadraticCurveTo(cx * r, cy * r, x * r, y * r);
+      poly(ctx, r, [
+        [0.86, -0.66], [0.84, -0.38], [0.62, -0.6], [0.5, -0.36], [0.34, -0.58], [0.1, -0.4], [0.06, -0.62],
+        [-0.22, -0.46], [-0.24, -0.66], [-0.52, -0.5], [-0.6, -0.18],
+      ]);
+      ctx.quadraticCurveTo(-r * 0.74, -r * 0.34, -r * 0.88, -r * 0.22);
+      ctx.closePath();
+      fillStroke(ctx, hairC);
+      // mechones que bajan en diagonal hacia el flequillo
+      ctx.strokeStyle = art.hairColor2 || 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = lw;
+      for (const [x0, y0, cx, cy, x1, y1] of [
+        [-0.8, -0.9, -0.6, -0.9, -0.42, -0.68], [-0.58, -1.14, -0.24, -1.08, -0.08, -0.72], [-0.2, -1.28, 0.18, -1.16, 0.22, -0.74],
+        [0.16, -1.3, 0.56, -1.1, 0.52, -0.68], [0.52, -1.2, 0.82, -1.0, 0.78, -0.7],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(x0 * r, y0 * r);
+        ctx.quadraticCurveTo(cx * r, cy * r, x1 * r, y1 * r);
         ctx.stroke();
       }
       ctx.strokeStyle = OUTLINE;
@@ -1028,6 +1059,18 @@ function drawFace(ctx, r, art, expr, t, lw, hairC) {
       ctx.stroke();
     }
     ctx.restore();
+  } else if (art.smile === 'wide') {
+    // sonrisa ancha con la boca cerrada y las comisuras hacia arriba
+    ctx.beginPath();
+    ctx.moveTo(mx - r * 0.36, my - r * 0.09);
+    ctx.quadraticCurveTo(mx, my + r * 0.18, mx + r * 0.34, my - r * 0.12);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(mx - r * 0.38, my - r * 0.14);
+    ctx.lineTo(mx - r * 0.33, my - r * 0.04);
+    ctx.moveTo(mx + r * 0.31, my - r * 0.17);
+    ctx.lineTo(mx + r * 0.37, my - r * 0.07);
+    ctx.stroke();
   } else if (art.smile === 'flat') {
     // boca cerrada y seria
     ctx.beginPath();

@@ -259,6 +259,21 @@ function drawTorso(ctx, body, facing = 1) {
       ctx.stroke();
       break;
     }
+    case 'crew':
+      // sudadera lisa de cuello redondo, con el ribete del cuello
+      ctx.strokeStyle = body.detailColor || 'rgba(0,0,0,0.25)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-8, -57);
+      ctx.quadraticCurveTo(4, -45, 16, -57);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-full, -31);
+      ctx.lineTo(full, -31);
+      ctx.stroke();
+      break;
     case 'straps':
       // jersey de punto y tirantes de mochila
       ctx.strokeStyle = 'rgba(255,255,255,0.13)';

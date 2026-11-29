@@ -3,7 +3,7 @@
 // Tras caer se queda un momento en el escenario (por detrás de los luchadores) y se va.
 // params: startup, recovery, say (texto del bocadillo), fall (segundos de caída),
 //         width, height (tamaño del golpe), stay (segundos en el suelo), building (de BUILDINGS),
-//         sign (letrero)
+//         sign (letrero o mensaje en la pantalla del móvil)
 import { STAGE, OUTLINE, FONT, clamp, rand } from '../../config.js';
 import { specialHit } from './common.js';
 import { sfx } from '../../engine/audio.js';
@@ -131,6 +131,79 @@ function drawGranny(ctx, t, wave) {
 }
 
 export const BUILDINGS = {
+  /** Móvil gigante de pie con el mensaje en pantalla. Base centrada en (0, 0), unos 145 × 240. */
+  phone: {
+    debris: '#8fd8f2',
+    draw(ctx, sign, t, landed) {
+      ctx.scale(1.15, 1.1);
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = OUTLINE;
+      const round = (c, x, y, w, h, r) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        ctx.fillStyle = c;
+        ctx.fill();
+        ctx.stroke();
+      };
+      // botones laterales, carcasa y pantalla
+      round('#4a5468', 56, -170, 9, 34, 3);
+      round('#4a5468', -65, -160, 9, 22, 3);
+      round('#2a3042', -60, -220, 120, 220, 20);
+      round('#eef8ff', -51, -208, 102, 196, 12);
+      round('#17131c', -19, -203, 38, 10, 5);
+      // barra del buscador con lupa
+      round('#ffffff', -43, -184, 86, 20, 10);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-31, -175, 4.5, 0, Math.PI * 2);
+      ctx.moveTo(-28, -172);
+      ctx.lineTo(-23, -167);
+      ctx.stroke();
+      ctx.fillStyle = '#9aa6b8';
+      ctx.fillRect(-16, -176, 46, 4);
+      // el mensaje, una palabra por línea
+      ctx.save();
+      ctx.font = `30px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      sign.split(' ').forEach((word, i) => {
+        ctx.lineWidth = 5;
+        ctx.strokeText(word, 0, -142 + i * 32, 90);
+        ctx.fillStyle = '#22b8e8';
+        ctx.fillText(word, 0, -142 + i * 32, 90);
+      });
+      ctx.restore();
+      // sello verde de comprobado, que late al caer
+      const k = landed ? 1 + Math.max(0, Math.sin(t * 9)) * 0.12 : 1;
+      ctx.save();
+      ctx.translate(0, -56);
+      ctx.scale(k, k);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.fillStyle = '#35c46a';
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-11, 1);
+      ctx.lineTo(-3, 9);
+      ctx.lineTo(12, -8);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
+      ctx.restore();
+      // barra de inicio
+      ctx.fillStyle = '#17131c';
+      ctx.fillRect(-20, -21, 40, 4);
+    },
+  },
+
   /** Bar de pueblo con letrero luminoso. Base centrada en (0, 0), unos 190 × 190. */
   bar: {
     draw(ctx, sign, t, landed) {
@@ -265,7 +338,7 @@ class FallingBuilding {
     world.fx.ring(this.x, 0, this.sp.fx?.color2 || '#f6c445', 260, 0.45, true);
     world.fx.dust(this.x - 90, 0, 10, -1);
     world.fx.dust(this.x + 90, 0, 10, 1);
-    world.fx.debris(this.x, -10, 14, '#b5482e', 560);
+    world.fx.debris(this.x, -10, 14, this.art.debris || '#b5482e', 560);
     if (!world.silent) sfx.boom();
   }
 
@@ -277,7 +350,8 @@ class FallingBuilding {
       ctx.save();
       ctx.fillStyle = `rgba(20,10,30,${0.15 + 0.35 * k})`;
       ctx.beginPath();
-      ctx.ellipse(this.x, 2, 40 + 60 * k, 8 + 6 * k, 0, 0, Math.PI * 2);
+      const size = (p.width ?? 190) / 190; // la sombra, proporcional a lo que cae
+      ctx.ellipse(this.x, 2, (40 + 60 * k) * size, 8 + 6 * k, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }

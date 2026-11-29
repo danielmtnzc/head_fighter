@@ -96,7 +96,7 @@ Si la foto es pequeña o no se distingue un rasgo, no inventarlo; pedir otra si 
 
 - Siempre caricatura (`type: 'drawn'`), nunca la foto recortada. El juego no usa la foto original (ver «Fotos originales»).
 - Reutilizar primero lo que hay en `art`. Si un rasgo no existe, añadirlo a `src/characters/heads.js` como opción reutilizable, sin cambiar a los demás.
-- El pelo es lo que más distingue: evitar que dos amigos compartan peinado idéntico. Usados: `quiff` (Ñañi), `military` (KalonG), `fringe` (JD), `curtain` (Pipo), `buzz` (MiniMocho), `bangs` (Mogailes), `pomp` (Escu), `shaved` (Loison), `curly` (Huesito), `wavy` con `sweatband` (Zelaking), `long` (Lisa).
+- El pelo es lo que más distingue: evitar que dos amigos compartan peinado idéntico. Usados: `quiff` (Ñañi), `military` (KalonG), `fringe` (JD), `curtain` (Pipo), `buzz` (MiniMocho), `bangs` (Mogailes), `pomp` (Escu), `shaved` (Loison), `curly` (Huesito), `wavy` con `sweatband` (Zelaking), `long` (Lisa), `mop` (Chemi).
 - Coordenadas en radios de cabeza, mirando a la derecha en tres cuartos: una sola oreja, la de la izquierda.
 - Altura: `body.legs` alarga o acorta piernas y `body.scale` agranda todo; valores en «Alturas».
 - `head.size` cerca de 1; si el pelo sube mucho, comprobar que no se corta en los retratos.
@@ -118,7 +118,7 @@ Todo personaje es de uno de estos cuatro tipos. Según la altura real: **pequeñ
 |---|---|---|---|
 | Pequeño | menos de 122 | `scale 0.92, legs 0.85` | JD (113), Chispa (120), Lisa (118) |
 | Medio | 122–136 | `scale 1, legs 1` | Mogailes (128), Rayo (128), KalonG (128), Escu (128), Zelaking (128), MiniMocho (129), Brasas (131) |
-| Alto | 137–148 | `scale 1.04, legs 1.45` | Ñañi (143), Pipo (143), Tanque (143), Loison (143), Huesito (143) |
+| Alto | 137–148 | `scale 1.04, legs 1.45` | Ñañi (143), Pipo (143), Tanque (143), Loison (143), Huesito (143), Chemi (143) |
 | Súper alto | más de 148 | `scale 1.08, legs 1.9` (159; sin probar: revisar retratos y selección) | ninguno todavía |
 
 JD debe seguir siendo el más bajo. La caja de colisión es igual para todos: la altura es solo visual. Al crear un personaje o cambiarle la altura, actualizar esta tabla.
@@ -146,7 +146,7 @@ Se elige con `body.build`; los valores de cada tipo están en `src/characters/bu
 | Medio-delgado | `medioDelgado` | MiniMocho, Mogailes |
 | Normal | `normal` | ninguno todavía |
 | Medio-fuerte | `medioFuerte` | JD |
-| Fuerte | `fuerte` | Ñañi, Brasas, Huesito, Lisa |
+| Fuerte | `fuerte` | Ñañi, Brasas, Huesito, Lisa, Chemi |
 | Medio-relleno | `medioRelleno` | KalonG, Pipo |
 | Un poco gordo (gordito) | `pocoGordo` | Escu, Zelaking |
 | Gordo | `gordo` | ninguno todavía |
