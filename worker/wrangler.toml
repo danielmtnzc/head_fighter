@@ -16,7 +16,11 @@ ALLOWED_ORIGINS = "https://danielmtnzc.github.io"
 name = "ROOMS"
 class_name = "Room"
 
-# Límites por IP contra el abuso: conexiones a salas y credenciales TURN nuevas
+[[durable_objects.bindings]]
+name = "COLA"
+class_name = "Cola"
+
+# Límites por IP contra el abuso: conexiones a salas, credenciales TURN nuevas y búsquedas
 [[ratelimits]]
 name = "CONNECT_LIMIT"
 namespace_id = "1001"
@@ -27,7 +31,16 @@ name = "TURN_LIMIT"
 namespace_id = "1002"
 simple = { limit = 6, period = 60 }
 
+[[ratelimits]]
+name = "COLA_LIMIT"
+namespace_id = "1003"
+simple = { limit = 30, period = 60 }
+
 # El plan gratuito exige Durable Objects con SQLite
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Cola"]

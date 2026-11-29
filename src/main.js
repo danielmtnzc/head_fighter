@@ -12,7 +12,9 @@ import { AIController } from './ai/ai.js';
 import { Hud } from './ui/hud.js';
 import { SelectScreen } from './ui/select.js';
 import { Lobby } from './ui/lobby.js';
-import { OnlineGame, ERRORS } from './net/online.js';
+import { OnlineGame, ERRORS, rosterHash } from './net/online.js';
+import { findMatch } from './net/matchmaking.js';
+import { BotGame } from './net/bot.js';
 import { parseCode } from './net/signaling.js';
 import azotea from './stages/azotea.js';
 
@@ -29,7 +31,7 @@ const touch = new TouchControls($('touch'));
 const lobby = new Lobby((code) => {
   initAudio();
   sfx.select();
-  startOnline(code);
+  startOnline({ code });
 });
 const screens = ['title', 'select', 'online', 'vs', 'result', 'pause'];
 const params = new URLSearchParams(location.search);
@@ -37,7 +39,9 @@ const debug = params.has('debug');
 
 let isTouch = window.matchMedia('(pointer: coarse)').matches;
 let state = 'title'; // title | select | online | vs | fight | result
-let online = null; // partida online en curso (OnlineGame)
+let online = null; // partida online en curso (OnlineGame, o BotGame contra el bot)
+let search = null; // búsqueda de rival en curso
+let outdated = false; // la cola ha rechazado esta versión del juego
 let match = null;
 let paused = false;
 let choice = null;
@@ -171,39 +175,90 @@ function startMatch() {
 function openOnline(message = '') {
   setState('online');
   show('online');
-  lobby.menu(message);
+  lobby.menu(message || (outdated ? 'Hay una versión nueva del juego: recarga la página' : ''));
 }
 
-/** @param code sala a la que unirse; sin él se crea una */
-function startOnline(code) {
+function startSearch() {
   leaveOnline();
-  const game = new OnlineGame({
-    controller: new MergedController(new KeyboardController(SCHEMES.p1), touch),
-    // el resultado lo avisa OnlineGame, cuando el rival ya tiene todo lo necesario
-    matchOpts: () => ({ stage: azotea, hooks: matchHooks() }),
-    pickFor: (side) => select.picks[side],
-    on: {
-      status: (text) => lobby.status(text),
-      code: (c) => lobby.room(c),
-      screen: (phase) => onlineScreen(game, phase),
-      change: renderOnline,
-      end: (error) => {
-        online = null;
-        select.setOnline(null);
-        flowToken++;
-        hud.clearBanner();
-        openOnline(ERRORS[error] || ERRORS.conexion);
-        startAttract();
-      },
+  if (params.has('bot')) return findBot(); // para probarlo sin cola
+  lobby.searching();
+  search = findMatch({
+    roster: rosterHash(),
+    onRival: (room) => startOnline({ room }),
+    onBot: (why) => {
+      outdated ||= why === 'version';
+      findBot();
     },
   });
+}
+
+/** «¡Rival encontrado!» un momento, como con una persona, y a jugar contra el bot. */
+function findBot() {
+  lobby.found();
+  lobby.status('Conectando con tu rival…');
+  const timer = setTimeout(() => startBot(), 1000 + Math.random() * 2000);
+  search = { cancel: () => clearTimeout(timer) };
+}
+
+/** @param from lo ya elegido con un rival de la cola que no llegó a pelear */
+function startBot(from) {
+  search = null;
+  const game = new BotGame({ ...gameSetup(), on: gameEvents(() => game), from });
   online = game;
-  lobby.waiting();
-  if (code) game.join(code);
-  else game.create();
+  onlineScreen(game, 'select');
+}
+
+/** Lo que necesita cualquier partida online para crear sus combates. */
+function gameSetup() {
+  return {
+    controller: new MergedController(new KeyboardController(SCHEMES.p1), touch),
+    // el resultado lo avisa la partida, cuando el rival ya tiene todo lo necesario
+    matchOpts: () => ({ stage: azotea, hooks: matchHooks() }),
+    pickFor: (side) => select.picks[side],
+  };
+}
+
+/** Avisos de una partida online hacia las pantallas. */
+function gameEvents(game) {
+  return {
+    status: (text) => lobby.status(text),
+    code: (c) => lobby.room(c),
+    screen: (phase) => onlineScreen(game(), phase),
+    change: renderOnline,
+    fallback: startBot,
+    end: (error) => {
+      online = null;
+      select.setOnline(null);
+      flowToken++;
+      hud.clearBanner();
+      openOnline(ERRORS[error] || ERRORS.conexion);
+      startAttract();
+    },
+  };
+}
+
+/**
+ * @param code sala con código a la que unirse
+ * @param room sala que ha dado la cola; sin ninguna de las dos se crea una con código
+ */
+function startOnline({ code, room } = {}) {
+  leaveOnline();
+  // ?debug=sinp2p: como si no se pudiera conectar con el rival
+  const game = new OnlineGame({ ...gameSetup(), on: gameEvents(() => game), deaf: params.get('debug') === 'sinp2p' });
+  online = game;
+  if (room) {
+    lobby.found();
+    game.joinMatch(room);
+  } else {
+    lobby.waiting();
+    if (code) game.join(code);
+    else game.create();
+  }
 }
 
 function leaveOnline() {
+  search?.cancel();
+  search = null;
   online?.leave();
   online = null;
   select.setOnline(null);
@@ -356,10 +411,11 @@ click('btn-change', () => {
 });
 click('btn-menu', toTitle);
 click('btn-online', () => openOnline());
+click('btn-search', startSearch);
 click('btn-create', () => startOnline());
 click('btn-online-back', () => {
-  // desde una sala se vuelve al menú online; desde el menú, al título
-  if (online) {
+  // desde una sala o una búsqueda se vuelve al menú online; desde el menú, al título
+  if (online || search) {
     leaveOnline();
     openOnline();
   } else {
@@ -391,7 +447,7 @@ click('btn-full', async () => {
 // al cerrar o salir de la página se abandona la partida; si el navegador la recupera, se avisa
 let leftByPagehide = false;
 window.addEventListener('pagehide', () => {
-  leftByPagehide = !!online;
+  leftByPagehide = !!(online || search);
   leaveOnline();
 });
 window.addEventListener('pageshow', (e) => {

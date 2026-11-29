@@ -14,6 +14,7 @@
 - `tools/red-local.html`: dos «dispositivos» en una página, con latencia y pérdida ajustables.
 - Salas (Worker): la primera vez `npm install` dentro de `worker/`. Para probarlas, arrancar la configuración `salas-prueba` de `.claude/launch.json` (puerto 8788, plazos cortos) y ejecutar `node tools/worker-test.mjs`.
 - Jugar online en local: configuración `online` de `.claude/launch.json` o `node tools/dev-online.mjs` (juego y salas a la vez). Por separado, `node server.js` y `npm run dev -- --ip 0.0.0.0` en `worker/`. En el móvil, misma wifi y `http://<IP-del-PC>:<puerto>`; el cortafuegos debe permitir Node y `workerd` (puerto 8787). `tools/online-local.html` abre dos jugadores en una ventana (el navegador debe estar visible: oculto no refresca).
+- Bot de «Buscar partida»: `?bot=1` hace que el botón vaya directo contra él (`?debug=1` muestra su nivel). `?debug=sinp2p` en un jugador impide conectar con el rival, para probar el paso a bot. Pruebas sin navegador: `node tools/bot-test.mjs`.
 - Publicar el Worker (solo si cambia `worker/`; `git push` no lo actualiza): en `worker/`, `npx wrangler login` y `npm run deploy` (en PowerShell, `npx.cmd` y `npm.cmd`). `npx wrangler logout` retira el permiso. Su URL está en `src/net/config.js`.
 
 ## Depuración

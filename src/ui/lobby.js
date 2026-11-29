@@ -1,4 +1,4 @@
-// Pantalla online: menú (crear o unirse) y espera en la sala. Solo DOM.
+// Pantalla online: menú (buscar, crear o unirse), búsqueda de rival y espera en la sala. Solo DOM.
 import { parseCode } from '../net/signaling.js';
 
 /** Código dentro de un texto pegado: el código solo, el enlace o el mensaje entero. */
@@ -16,6 +16,9 @@ export class Lobby {
     this.codeEl = this.root.querySelector('.on-code');
     this.statusEl = this.root.querySelector('.on-status');
     this.input = this.root.querySelector('#room-input');
+    this.searchEl = this.root.querySelector('.on-search');
+    this.backEl = this.root.querySelector('#btn-online-back');
+    this.clock = null;
     this.code = '';
     this.root.querySelector('#btn-share').addEventListener('click', () => this.share());
     this.root.querySelector('#btn-copy').addEventListener('click', () => this.copy(this.code, 'Código copiado'));
@@ -34,18 +37,46 @@ export class Lobby {
 
   /** Menú limpio: cada vez que se vuelve es para otra partida, así que no queda ningún código. */
   menu(message = '') {
+    this.waiting();
     this.code = '';
-    this.input.value = '';
     this.menuEl.classList.remove('hidden');
-    this.roomEl.classList.add('hidden');
     this.status(message);
   }
 
+  /** Nada que elegir mientras se conecta. */
   waiting() {
+    clearInterval(this.clock);
     this.menuEl.classList.add('hidden');
     this.roomEl.classList.add('hidden');
+    this.searchEl.classList.add('hidden');
+    this.backEl.textContent = '◀ VOLVER';
     this.input.value = '';
     this.status('');
+  }
+
+  /** Buscando rival, con el tiempo que lleva. */
+  searching() {
+    this.waiting();
+    const start = Date.now();
+    const time = this.searchEl.querySelector('.on-time');
+    const tick = () => {
+      const s = Math.floor((Date.now() - start) / 1000);
+      time.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    };
+    tick();
+    this.clock = setInterval(tick, 250);
+    this.searchEl.querySelector('h3').textContent = 'BUSCANDO RIVAL';
+    time.classList.remove('hidden');
+    this.searchEl.classList.remove('hidden');
+    this.backEl.textContent = 'CANCELAR';
+  }
+
+  found() {
+    this.waiting();
+    this.searchEl.querySelector('h3').textContent = '¡RIVAL ENCONTRADO!';
+    this.searchEl.querySelector('.on-time').classList.add('hidden');
+    this.searchEl.classList.remove('hidden');
+    this.backEl.textContent = 'CANCELAR';
   }
 
   room(code) {

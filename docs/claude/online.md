@@ -6,14 +6,16 @@ Partidas 1 contra 1 con código o enlace (`?sala=ABCD`), selección de luchador 
 
 | Archivo | Qué hace |
 |---|---|
-| `worker/src/index.js` | Worker + un Durable Object `Room` por código: sienta a dos, reenvía su señalización y entrega STUN/TURN. No sabe nada del juego |
+| `worker/src/index.js` | Worker + un Durable Object `Room` por código: sienta a dos, reenvía su señalización y entrega STUN/TURN. No sabe nada del juego. `cola.js` es la cola de «Buscar partida» (en curso: `docs/emparejamiento-plan.md`) |
 | `src/net/config.js` | `PROTO` y `WORKER_URL` (en localhost o red local, `ws://<host>:8787`; si no, el Worker publicado) |
 | `src/net/signaling.js` | Cliente de la sala: código, token de asiento, pings y reconexión |
 | `src/net/peer.js` | WebRTC: oferta/respuesta (la hace el anfitrión), canales `ctl` (fiable) e `inp` (sin orden ni reenvíos), ping, `restart()` |
 | `src/net/lockstep.js` | Sesión sincronizada de un combate sobre cualquier transporte `{ send, onMessage }` |
 | `src/net/inputCodec.js`, `rng.js`, `checksum.js` | Mandos en 2 bytes, azar con semilla, hash del estado |
 | `src/net/online.js` | `OnlineGame`: fases `room → select → vs → fight → result`, mensajes y desconexiones. No toca el DOM |
-| `src/ui/lobby.js` | Crear o unirse a una sala y compartir el enlace |
+| `src/ui/lobby.js` | Buscar partida, crear o unirse a una sala y compartir el enlace |
+| `src/net/matchmaking.js` | Cliente de la cola: `findMatch` acaba en sala del rival o en «toca bot» |
+| `src/net/bot.js` | `BotGame`: rival IA sin red con la misma interfaz que `OnlineGame` (tiempos y probabilidades, en sus constantes). Lo que main.js use de una partida online tienen que ofrecerlo los dos |
 
 Los protocolos de mensajes están descritos en la cabecera de cada archivo (sala: `worker/src/index.js`; partida: `online.js`; señales WebRTC: `peer.js`; paquete de mandos: `lockstep.js`).
 
@@ -25,10 +27,19 @@ Los protocolos de mensajes están descritos en la cabecera de cada archivo (sala
 4. El anfitrión (lado 0, izquierda) decide semilla, retraso y personajes. El invitado es el lado 1.
 5. Lockstep: solo viajan los mandos. El leído en el fotograma F se aplica en F + `delay` (`delayFor(rtt)`, de 3 a 7); sin los dos mandos no se avanza. Cada paquete repite los no confirmados y lleva un hash cada 30 fotogramas.
 
+## Buscar partida
+
+1. `findMatch` entra en la cola (`/cola`, protocolo en `cola.js`). En 8-15 s contesta `rival{sala}` o `bot`; sin servidor, bot. Solo se emparejan juegos con la misma versión y `ROSTER`.
+2. Los dos entran en `/partida/<id>` y siguen como en una sala con código (`OnlineGame.joinMatch`).
+3. Antes del primer combate, si no se conecta en 10 s, el rival calla 10 s, sale de la app 30 s o se va: `on.fallback` y sigue `BotGame` con lo ya elegido, sin mostrar error. Después rigen las reglas de abajo.
+4. Contra el bot se enseña «¡Rival encontrado!» 1-3 s. Con una versión antigua se juega contra bot y el menú online pide recargar.
+
+Entre desconocidos, sin TURN cada uno puede ver la IP pública del otro, y el anfitrión decide el resultado sin control: resolver ambas cosas antes de perfiles o ranking.
+
 ## Reglas al cambiar el juego
 
 - Todo lo que afecte a la partida tiene que ser determinista (`arquitectura.md`). Tras tocar la simulación: `node tools/sim.mjs` y `node tools/red-sim.mjs`.
-- Si cambia un protocolo de forma incompatible, subir `PROTO` en `src/net/config.js` **y** en `worker/src/index.js`, y volver a publicar el Worker. El hash de `ROSTER` no detecta cambios de reglas o de código de especiales: ahí hay que subir `PROTO`.
+- Si cambia un protocolo de forma incompatible, subir `PROTO` en `src/net/config.js` **y** en `worker/src/comun.js`, y volver a publicar el Worker. El hash de `ROSTER` no detecta cambios de reglas o de código de especiales: ahí hay que subir `PROTO`.
 - Lo que llega del otro dispositivo se valida antes de usarlo (`online.js`).
 - El juego se publica con `git push`; el Worker, con `npm run deploy`. Son independientes.
 

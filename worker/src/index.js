@@ -1,8 +1,9 @@
 // Salas de Head Fighter. No sabe nada del juego: junta a dos jugadores por un código, reenvía
 // sus mensajes de señalización WebRTC y les da los servidores STUN/TURN.
 //
-// WebSocket en /sala/ABCD, mensajes JSON:
-//   cliente → hola{v, rol:'crear'|'unirse', token?} · senal{data} · adios
+// WebSocket en /sala/ABCD (con código) o /partida/<id> (emparejados por la cola, ver cola.js),
+// mensajes JSON:
+//   cliente → hola{v, rol:'crear'|'unirse'|'emparejado', token?} · senal{data} · adios
 //   sala    → sala{code, asiento, token} · emparejados{ice, ronda} · senal{data}
 //             rival-fuera{definitivo}
 //             error{code:'llena'|'no-existe'|'ocupada'|'version'|'origen'|'caducada'|'abuso'}
@@ -10,15 +11,18 @@
 // por caído. Una señal enviada mientras el rival no está se pierde: tras cada `emparejados`
 // (ronda nueva) hay que negociar de cero.
 import { DurableObject } from 'cloudflare:workers';
+import { PROTO, send, close } from './comun.js';
 
-const PROTO = 1;
+export { Cola } from './cola.js';
+
 const MAX_MESSAGE = 16 * 1024;
 const BURST = { messages: 100, ms: 10_000 };
 const FRESH_MS = 20_000; // el cliente manda un ping cada 8 s
 const TURN_TTL = 3600; // segundos de vida de las credenciales
 const TURN_REUSE_MS = 30 * 60_000; // se reutilizan mientras les quede al menos otro tanto
 const STUN = { urls: ['stun:stun.cloudflare.com:3478'] };
-const ROUTE = /^\/sala\/([A-HJ-NP-Z]{4})$/;
+const ROOM_ROUTE = /^\/sala\/([A-HJ-NP-Z]{4})$/;
+const MATCH_ROUTE = /^\/partida\/([A-Za-z0-9_-]{22})$/;
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2})$/;
 
 /**
@@ -38,22 +42,6 @@ function originAllowed(origin, env) {
 /** true si la clave sigue dentro del límite (o no hay limitador configurado). */
 const within = async (limiter, key) => !limiter || (await limiter.limit({ key })).success;
 
-const send = (ws, msg) => {
-  try {
-    ws.send(JSON.stringify(msg));
-  } catch {
-    /* conexión ya cerrada */
-  }
-};
-
-const close = (ws) => {
-  try {
-    ws.close(1000);
-  } catch {
-    /* ya cerrada */
-  }
-};
-
 /** Acepta la conexión solo para explicar el rechazo (el navegador no deja leer un error HTTP). */
 function refuse(code) {
   const [client, server] = Object.values(new WebSocketPair());
@@ -66,12 +54,18 @@ function refuse(code) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    const match = pathname.match(ROUTE);
-    if (!match) return new Response(pathname === '/' ? 'Head Fighter: salas' : 'No encontrado', { status: pathname === '/' ? 200 : 404 });
+    const code = pathname.match(ROOM_ROUTE)?.[1];
+    const matched = pathname.match(MATCH_ROUTE)?.[1];
+    const queue = pathname === '/cola';
+    if (!code && !matched && !queue) return new Response(pathname === '/' ? 'Head Fighter: salas' : 'No encontrado', { status: pathname === '/' ? 200 : 404 });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Se esperaba un WebSocket', { status: 426 });
     if (!originAllowed(request.headers.get('Origin'), env)) return refuse('origen');
-    if (!(await within(env.CONNECT_LIMIT, request.headers.get('CF-Connecting-IP') || 'local'))) return refuse('abuso');
-    return env.ROOMS.get(env.ROOMS.idFromName(match[1])).fetch(request);
+    // la cola tiene su propio límite: abusar de ella no bloquea las salas
+    const limiter = queue ? env.COLA_LIMIT : env.CONNECT_LIMIT;
+    if (!(await within(limiter, request.headers.get('CF-Connecting-IP') || 'local'))) return refuse('abuso');
+    if (queue) return env.COLA.get(env.COLA.idFromName('cola')).fetch(request);
+    // el prefijo separa las salas de la cola de las de código
+    return env.ROOMS.get(env.ROOMS.idFromName(code || `p:${matched}`)).fetch(request);
   },
 };
 
@@ -80,7 +74,7 @@ export default {
  *  asiento = { token, leftAt } o null; leftAt = cuándo se cayó (null si está conectado)
  *  expires = cuándo caduca la sala si siguen faltando jugadores (null con los dos)
  *  round = número de emparejamiento
- * Cada conexión lleva adjunto { code, ip, seat, born, at, n, t0 }.
+ * Cada conexión lleva adjunto { code, matched, ip, seat, born, at, n, t0 }.
  */
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -100,7 +94,8 @@ export class Room extends DurableObject {
     this.ctx.acceptWebSocket(server); // con hibernación: la espera no consume
     const now = Date.now();
     server.serializeAttachment({
-      code: new URL(request.url).pathname.slice(-4),
+      code: new URL(request.url).pathname.split('/')[2],
+      matched: new URL(request.url).pathname.startsWith('/partida/'),
       ip: request.headers.get('CF-Connecting-IP') || 'local',
       seat: null,
       born: now,
@@ -186,7 +181,14 @@ export class Room extends DurableObject {
       seat = room ? room.seats.findIndex((s) => alive(s) && s.token === msg.token) : -1;
       if (seat < 0) return this.reject(ws, 'caducada');
     } else {
-      if (msg.rol === 'crear') {
+      const { matched } = ws.deserializeAttachment();
+      if (matched !== (msg.rol === 'emparejado')) return this.reject(ws, 'no-existe');
+      if (matched) {
+        // los dos llegan a la vez y en cualquier orden: el primero estrena la sala
+        room ??= { seats: [null, null], expires: null, round: 0 };
+        seat = room.seats.findIndex((s) => !alive(s));
+        if (seat < 0) return this.reject(ws, 'llena');
+      } else if (msg.rol === 'crear') {
         if (room) return this.reject(ws, 'ocupada');
         room = { seats: [null, null], expires: null, round: 0 };
         seat = 0;

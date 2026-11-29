@@ -53,6 +53,13 @@ export class Signaling {
     this.open();
   }
 
+  /** @param id sala que ha dado la cola de «Buscar partida» */
+  joinMatch(id) {
+    this.role = 'emparejado';
+    this.code = id;
+    this.open();
+  }
+
   /** true si ahora mismo se llega al servidor de salas. */
   get online() {
     return this.joined && this.ws?.readyState === WebSocket.OPEN;
@@ -85,7 +92,8 @@ export class Signaling {
 
   open() {
     if (!this.url) return this.fail('conexion');
-    const ws = new WebSocket(`${this.url}/sala/${this.code}`);
+    const path = this.role === 'emparejado' ? 'partida' : 'sala';
+    const ws = new WebSocket(`${this.url}/${path}/${this.code}`);
     this.ws = ws;
     ws.onopen = () => {
       this.write({ t: 'hola', v: PROTO, rol: this.role, token: this.token || undefined });

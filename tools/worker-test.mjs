@@ -1,10 +1,13 @@
 // Prueba de las salas en local, sin cuenta de Cloudflare:
 //   1) arrancar el Worker con plazos cortos (desde worker/):
 //        npx wrangler dev --port 8788 --var SEAT_MS:1500 LONELY_MS:3000 EMPTY_MS:3000
-//          HELLO_MS:2000 WATCH_MS:1000 STALE_MS:12000
+//          HELLO_MS:2000 WATCH_MS:1000 STALE_MS:12000 COLA_MIN_MS:1500 COLA_MAX_MS:2500
+//          COLA_FRESH_MS:3000 COLA_SIZE:3
 //      (o la configuración `salas-prueba` de .claude/launch.json)
 //   2) node tools/worker-test.mjs [ws://localhost:8788]
+//      (si se repite antes de un minuto, el límite de búsquedas por IP hace fallar la cola)
 import { Signaling, randomCode, parseCode } from '../src/net/signaling.js';
+import { findMatch } from '../src/net/matchmaking.js';
 import { PROTO } from '../src/net/config.js';
 
 const URL_BASE = process.argv[2] || 'ws://localhost:8788';
@@ -17,7 +20,8 @@ const check = (name, ok, detail = '') => {
 
 /** WebSocket a pelo con cola de mensajes. Manda pings solo, salvo con `mute`. */
 function socket(code, options, mute = false) {
-  const ws = new WebSocket(`${URL_BASE}/sala/${code}`, options);
+  // un código con «/» es una ruta entera (cola o partida)
+  const ws = new WebSocket(`${URL_BASE}${code.startsWith('/') ? code : `/sala/${code}`}`, options);
   const queue = [];
   const waiting = [];
   let wantPong = false;
@@ -163,6 +167,76 @@ const dead = await talker.next(20000);
 check('una conexión muda se da por caída', is(dead, 'rival-fuera') && dead.definitivo === false, show(dead));
 talker.say({ t: 'adios' });
 
+// cola de «Buscar partida»
+const group = `prueba-${Date.now()}`;
+async function search(roster = group, extra = {}, mute = false) {
+  const s = socket('/cola', undefined, mute);
+  await s.open;
+  s.say({ t: 'buscar', v: PROTO, roster, ...extra });
+  return s;
+}
+
+const p1 = await search();
+const p2 = await search();
+const [m1, m2] = [await p1.next(), await p2.next()];
+check('dos búsquedas reciben la misma sala', is(m1, 'rival') && is(m2, 'rival') && m1.sala === m2.sala && /^[\w-]{22}$/.test(m1.sala), show([m1, m2]));
+
+const alone = await search();
+const started = Date.now();
+const bot = await alone.next(5000);
+const waited = Date.now() - started;
+check('una sola acaba en "bot" dentro del plazo', is(bot, 'bot') && waited >= 1300 && waited < 3500, `${show(bot)} ${waited} ms`);
+check('y no recibe nada más', is(await alone.next(500), 'nada'));
+
+const mine = await search(`${group}-a`);
+const theirs = await search(`${group}-b`);
+check('juegos distintos no se emparejan', is(await mine.next(5000), 'bot') && is(await theirs.next(5000), 'bot'));
+
+const quitter = await search();
+quitter.say({ t: 'cancelar' });
+const after = await search();
+check('quien cancela no se empareja', is(await after.next(5000), 'bot'));
+const closer = await search();
+closer.ws.close();
+await sleep(200);
+const after2 = await search();
+check('quien se desconecta tampoco', is(await after2.next(5000), 'bot'));
+
+const outdated = await search(group, { v: PROTO + 1 });
+check('otra versión da "version" en la cola', is(await outdated.next(), 'error', 'version'));
+const outsider = socket('/cola', { headers: { origin: 'https://ejemplo.com' } });
+await outsider.open;
+check('una web ajena no entra en la cola', is(await outsider.next(), 'error', 'origen'));
+const chatty = await search(`${group}-c`);
+for (let i = 0; i < 4; i++) chatty.say({ t: 'otra' });
+check('demasiados mensajes en la cola da "abuso"', is(await chatty.next(), 'error', 'abuso'));
+
+const full = [];
+for (const k of [1, 2, 3]) full.push(await search(`${group}-lleno${k}`));
+await sleep(200);
+const extra = await search(`${group}-lleno4`);
+check('con la cola llena toca "bot" al momento', is(await extra.next(800), 'bot'));
+await Promise.all(full.map((s) => s.next(5000)));
+
+const idleQueue = socket('/cola');
+await idleQueue.open;
+const closed = new Promise((res) => idleQueue.ws.addEventListener('close', () => res(true)));
+check('una conexión que no busca se cierra', await Promise.race([closed, sleep(5000)]));
+
+// salas emparejadas
+const path = `/partida/${m1.sala}`;
+const first = await hello(path, 'emparejado');
+const second = await hello(path, 'emparejado');
+check('el primero en llegar es el anfitrión', first.reply.asiento === 0 && second.reply.asiento === 1 && first.reply.code === m1.sala, show([first.reply, second.reply]));
+check('y se emparejan', is(await first.next(), 'emparejados') && is(await second.next(), 'emparejados'));
+const extraPlayer = await hello(path, 'emparejado');
+check('en una partida no cabe un tercero', is(extraPlayer.reply, 'error', 'llena'), show(extraPlayer.reply));
+const wrongRole = await hello(`/partida/${'x'.repeat(22)}`, 'crear');
+const wrongRoom = await hello(randomCode(), 'emparejado');
+check('cada ruta admite solo sus roles', is(wrongRole.reply, 'error', 'no-existe') && is(wrongRoom.reply, 'error', 'no-existe'), show([wrongRole.reply, wrongRoom.reply]));
+first.say({ t: 'adios' });
+second.say({ t: 'adios' });
+
 // cliente del juego (signaling.js)
 function client(options) {
   const events = [];
@@ -214,6 +288,32 @@ check('Signaling informa del error', (await lost.got('error'))?.value === 'no-ex
 one.leave();
 two.leave();
 busy.leave();
+
+// cliente de la cola (matchmaking.js)
+const find = (roster, options = {}) =>
+  new Promise((res) => {
+    findMatch({ url: URL_BASE, roster, onRival: (sala) => res({ sala }), onBot: (bot) => res({ bot }), ...options });
+  });
+const [f1, f2] = await Promise.all([find(`${group}-cliente`), find(`${group}-cliente`)]);
+check('findMatch da la misma sala a los dos', f1.sala && f1.sala === f2.sala, show([f1, f2]));
+check('findMatch avisa del plazo', (await find(`${group}-solo`)).bot === 'plazo');
+check('findMatch sin servidor acaba en bot', (await find(group, { url: 'ws://localhost:1' })).bot === 'conexion');
+let called = false;
+const cancelled = findMatch({ url: URL_BASE, roster: `${group}-x`, onRival: () => { called = true; }, onBot: () => { called = true; } });
+await sleep(300);
+cancelled.cancel();
+const next = await find(`${group}-x`);
+check('findMatch cancelado no avisa ni se empareja', !called && next.bot === 'plazo', show(next));
+
+// los dos clientes en la sala de la cola
+const left = client();
+const right = client();
+left.joinMatch(f1.sala);
+await left.got('sala');
+right.joinMatch(f1.sala);
+check('Signaling entra en la sala de la cola', (await right.got('sala'))?.value.asiento === 1 && !!(await left.got('emparejados')) && !!(await right.got('emparejados')));
+left.leave();
+right.leave();
 
 console.log(failures ? `${failures} FALLOS` : 'OK');
 process.exit(failures ? 1 : 0);

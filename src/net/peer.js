@@ -14,6 +14,7 @@ const CONNECT_MS = 15_000; // plazo de la primera conexión
 const RECONNECT_MS = 10_000; // plazo de cada intento posterior
 const MAX_BUFFERED = 8 * 1024; // si se acumula más, se deja de enviar mandos (se repiten luego)
 const MAX_CANDIDATES = 50;
+const MAX_CTL = 50; // mensajes ctl por segundo; el juego manda unos pocos
 const MAX_RTT = 5000;
 
 export class Peer {
@@ -148,7 +149,8 @@ export class Peer {
       ch.onclose = () => pc === this.pc && this.fail();
     }
     this.ctlChannel.onmessage = (e) => {
-      if (pc !== this.pc) return;
+      // un rival manipulado no puede saturar la página: lo que sobra se ignora
+      if (pc !== this.pc || !this.allowCtl()) return;
       let msg;
       try {
         msg = JSON.parse(e.data);
@@ -161,6 +163,15 @@ export class Peer {
     };
     this.inpChannel.onmessage = (e) => pc === this.pc && this.input(e.data);
     return pc;
+  }
+
+  allowCtl() {
+    const now = Date.now();
+    if (!(now - this.ctlSince < 1000)) {
+      this.ctlSince = now;
+      this.ctlCount = 0;
+    }
+    return ++this.ctlCount <= MAX_CTL;
   }
 
   input(data) {
