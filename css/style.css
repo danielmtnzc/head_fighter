@@ -299,14 +299,32 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 
 /* Online: sala y aviso de red */
 #screen-online { background: #160a35ee; }
-.on-menu { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; }
-#form-join { display: flex; gap: .8rem; align-items: center; }
+.on-menu { display: flex; align-items: stretch; justify-content: center; gap: 2rem; }
+.on-card {
+  --c: var(--yellow); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1.2rem;
+  padding: 1.4rem 2rem 2rem; background: linear-gradient(#3a1b63, #22103f); border: .3rem solid var(--c); border-radius: 1.2rem;
+  box-shadow: 0 .6rem 0 var(--ink), 0 1rem 2rem #0008;
+}
+.on-card.guest { --c: var(--cyan); }
+.on-menu .on-card { width: 29rem; }
+.on-card h3 { font-size: 2.6rem; font-weight: 400; line-height: 1; color: var(--c); -webkit-text-stroke: .4rem var(--ink); paint-order: stroke fill; }
+.on-card p { font-family: system-ui, sans-serif; letter-spacing: 0; font-size: 1.6rem; line-height: 1.35; text-align: center; color: #d9caf5; }
+.on-card .btn-big { font-size: 2.8rem; line-height: 1; padding: 1.1rem 2.4rem .9rem; }
+.on-card.guest .btn-big { background: linear-gradient(#e2feff, var(--cyan) 45%, #1fb6e0); }
+.on-entry { display: flex; gap: .8rem; align-items: center; justify-content: center; }
+.on-actions { display: flex; gap: 1.6rem; align-items: center; }
 #room-input {
-  width: 14rem; font: inherit; font-size: 2.8rem; text-align: center; text-transform: uppercase; letter-spacing: .2em;
-  padding: .4rem; border: .25rem solid var(--ink); border-radius: .7rem; background: #fff; color: var(--ink);
+  width: 14rem; font: inherit; font-size: 3.2rem; text-align: center; text-transform: uppercase; letter-spacing: .25em;
+  padding: .5rem 0 .3rem .25em; border: .25rem solid var(--ink); border-radius: .7rem; background: #fff; color: var(--ink);
   user-select: text; -webkit-user-select: text;
 }
-.on-room { font-size: 7rem; line-height: 1; letter-spacing: .25em; color: var(--yellow); user-select: text; -webkit-user-select: text; }
+#room-input::placeholder { color: #b9abd6; }
+.on-code { display: flex; gap: 1rem; }
+.on-code span {
+  display: block; width: 7rem; padding: 1rem 0 .6rem; font-size: 6.4rem; line-height: 1; text-align: center; color: var(--ink);
+  background: linear-gradient(#fff, #e9defc); border: .35rem solid var(--ink); border-radius: 1rem; box-shadow: 0 .5rem 0 var(--ink);
+  user-select: text; -webkit-user-select: text;
+}
 .on-status { font-size: 2rem; min-height: 2.4rem; text-align: center; user-select: text; -webkit-user-select: text; }
 .sel-status { display: none; flex: 1; text-align: center; font-size: 2rem; color: var(--cyan); }
 #screen-select.online .sel-status { display: block; }

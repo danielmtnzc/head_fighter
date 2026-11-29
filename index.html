@@ -115,14 +115,28 @@
   <section id="screen-online" class="screen hidden">
     <h2>ONLINE</h2>
     <div class="on-menu">
-      <button id="btn-create" class="btn-big">CREAR SALA</button>
-      <form id="form-join">
-        <input id="room-input" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de sala">
-        <button type="submit" class="btn-small">UNIRSE</button>
+      <div class="on-card host">
+        <h3>NUEVA PARTIDA</h3>
+        <p>Crea una sala y envía el código a tu rival</p>
+        <button id="btn-create" class="btn-big">CREAR SALA</button>
+      </div>
+      <form id="form-join" class="on-card guest">
+        <h3>TENGO UN CÓDIGO</h3>
+        <div class="on-entry">
+          <input id="room-input" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de sala">
+          <button type="button" id="btn-paste" class="btn-small">PEGAR</button>
+        </div>
+        <button type="submit" class="btn-big">UNIRSE</button>
       </form>
     </div>
-    <div class="on-room hidden"></div>
-    <button id="btn-share" class="btn-small hidden">COMPARTIR ENLACE</button>
+    <div class="on-room on-card host hidden">
+      <h3>CÓDIGO DE SALA</h3>
+      <div class="on-code"></div>
+      <div class="on-actions">
+        <button id="btn-share" class="btn-big">ENVIAR CÓDIGO</button>
+        <button id="btn-copy" class="btn-small">COPIAR</button>
+      </div>
+    </div>
     <p class="on-status" role="status"></p>
     <button id="btn-online-back" class="btn-small">◀ VOLVER</button>
   </section>
