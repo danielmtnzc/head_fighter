@@ -1,6 +1,6 @@
 # Plan: «Buscar partida» con bot de reserva
 
-Aprobado. Fases 1 a 4 hechas y probadas en local; en la 5, hecha la revisión de seguridad; falta publicar el Worker (añade COLA_LIMIT, 30 búsquedas/min por IP) y probar con móviles. Al terminar, lo vigente pasa a `docs/claude/online.md`.
+Aprobado. Fases 1 a 4 hechas y probadas en local; en la 5, hecha la revisión de seguridad; Worker (con COLA_LIMIT, 30 búsquedas/min por IP) y juego publicados y probados desde un PC; falta probar con móviles. Al terminar, lo vigente pasa a `docs/claude/online.md`.
 
 ## Decidido
 

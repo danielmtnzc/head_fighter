@@ -1,5 +1,17 @@
 // Pantalla online: menú (buscar, crear o unirse), búsqueda de rival y espera en la sala. Solo DOM.
 import { parseCode } from '../net/signaling.js';
+import { drawHead } from '../characters/heads.js';
+
+const SPIN_MS = 130; // lo que dura cada cabeza en la ruleta del rival
+
+function paint(canvas, cfg, expr, facing) {
+  const c = canvas.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, 300, 300);
+  c.translate(150, 165);
+  c.scale(facing, 1);
+  drawHead(c, cfg, 100, expr, 0, 1);
+}
 
 /** Código dentro de un texto pegado: el código solo, el enlace o el mensaje entero. */
 function codeIn(text) {
@@ -8,8 +20,14 @@ function codeIn(text) {
 }
 
 export class Lobby {
-  /** @param onJoin (código) → unirse a esa sala */
-  constructor(onJoin) {
+  /**
+   * @param onJoin (código) → unirse a esa sala
+   * @param roster personajes que pasan por la ruleta del rival
+   * @param myPick () → índice del luchador que tiene marcado el jugador
+   */
+  constructor(onJoin, roster, myPick) {
+    this.roster = roster;
+    this.myPick = myPick;
     this.root = document.getElementById('screen-online');
     this.menuEl = this.root.querySelector('.on-menu');
     this.roomEl = this.root.querySelector('.on-room');
@@ -46,6 +64,7 @@ export class Lobby {
   /** Nada que elegir mientras se conecta. */
   waiting() {
     clearInterval(this.clock);
+    this.root.classList.remove('searching');
     this.menuEl.classList.add('hidden');
     this.roomEl.classList.add('hidden');
     this.searchEl.classList.add('hidden');
@@ -54,29 +73,42 @@ export class Lobby {
     this.status('');
   }
 
-  /** Buscando rival, con el tiempo que lleva. */
+  /** Buscando rival: el tiempo que lleva y la ruleta de cabezas. */
   searching() {
-    this.waiting();
+    this.duel('BUSCANDO RIVAL');
     const start = Date.now();
     const time = this.searchEl.querySelector('.on-time');
+    const rival = this.searchEl.querySelector('.rival canvas');
+    let i = Math.floor(Math.random() * this.roster.length);
     const tick = () => {
       const s = Math.floor((Date.now() - start) / 1000);
       time.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      i = (i + 1) % this.roster.length;
+      paint(rival, this.roster[i], 'idle', -1);
+      this.paintMe(); // por si su foto aún no había cargado
     };
     tick();
-    this.clock = setInterval(tick, 250);
-    this.searchEl.querySelector('h3').textContent = 'BUSCANDO RIVAL';
-    time.classList.remove('hidden');
-    this.searchEl.classList.remove('hidden');
+    this.clock = setInterval(tick, SPIN_MS);
+  }
+
+  /** La ruleta se para: ya hay rival, aunque aún no se sabe a quién elegirá. */
+  found() {
+    this.duel('¡RIVAL ENCONTRADO!');
+    this.searchEl.classList.add('found');
+    this.paintMe();
+    this.clock = setInterval(() => this.paintMe(), SPIN_MS);
+  }
+
+  duel(title) {
+    this.waiting();
+    this.searchEl.querySelector('h3').textContent = title;
+    this.searchEl.classList.remove('hidden', 'found');
+    this.root.classList.add('searching');
     this.backEl.textContent = 'CANCELAR';
   }
 
-  found() {
-    this.waiting();
-    this.searchEl.querySelector('h3').textContent = '¡RIVAL ENCONTRADO!';
-    this.searchEl.querySelector('.on-time').classList.add('hidden');
-    this.searchEl.classList.remove('hidden');
-    this.backEl.textContent = 'CANCELAR';
+  paintMe() {
+    paint(this.searchEl.querySelector('.me canvas'), this.roster[this.myPick()], 'attack', 1);
   }
 
   room(code) {

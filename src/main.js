@@ -32,7 +32,7 @@ const lobby = new Lobby((code) => {
   initAudio();
   sfx.select();
   startOnline({ code });
-});
+}, ROSTER, () => select.picks[0]);
 const screens = ['title', 'select', 'online', 'vs', 'result', 'pause'];
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');

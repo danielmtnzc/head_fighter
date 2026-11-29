@@ -115,7 +115,11 @@
   <section id="screen-online" class="screen hidden">
     <h2>ONLINE</h2>
     <div class="on-menu">
-      <button id="btn-search" class="btn-big">BUSCAR PARTIDA</button>
+      <button id="btn-search" class="on-card find">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="9" ry="19"/><path d="M5 24h38M9 13h30M9 35h30"/></svg>
+        <span class="find-title">BUSCAR PARTIDA</span>
+        <span class="find-sub">Pelea contra un rival al azar</span>
+      </button>
       <div class="on-card host">
         <h3>NUEVA PARTIDA</h3>
         <p>Crea una sala y envía el código a tu rival</p>
@@ -130,8 +134,13 @@
         <button type="submit" class="btn-big">UNIRSE</button>
       </form>
     </div>
-    <div class="on-search on-card hidden">
-      <h3>BUSCANDO RIVAL</h3>
+    <div class="on-search hidden">
+      <h3 role="status">BUSCANDO RIVAL</h3>
+      <div class="on-duel">
+        <div class="on-fighter me"><canvas width="300" height="300"></canvas><span>TÚ</span></div>
+        <div class="on-vs" aria-hidden="true">VS</div>
+        <div class="on-fighter rival"><canvas width="300" height="300"></canvas><b aria-hidden="true">?</b><span>RIVAL</span></div>
+      </div>
       <div class="on-time"></div>
     </div>
     <div class="on-room on-card host hidden">

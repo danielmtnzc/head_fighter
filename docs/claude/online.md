@@ -6,7 +6,7 @@ Partidas 1 contra 1 con código o enlace (`?sala=ABCD`), selección de luchador 
 
 | Archivo | Qué hace |
 |---|---|
-| `worker/src/index.js` | Worker + un Durable Object `Room` por código: sienta a dos, reenvía su señalización y entrega STUN/TURN. No sabe nada del juego. `cola.js` es la cola de «Buscar partida» (en curso: `docs/emparejamiento-plan.md`) |
+| `worker/src/index.js` | Worker + un Durable Object `Room` por código: sienta a dos, reenvía su señalización y entrega STUN/TURN. No sabe nada del juego. `cola.js` es la cola de «Buscar partida» (Durable Object único `Cola`) |
 | `src/net/config.js` | `PROTO` y `WORKER_URL` (en localhost o red local, `ws://<host>:8787`; si no, el Worker publicado) |
 | `src/net/signaling.js` | Cliente de la sala: código, token de asiento, pings y reconexión |
 | `src/net/peer.js` | WebRTC: oferta/respuesta (la hace el anfitrión), canales `ctl` (fiable) e `inp` (sin orden ni reenvíos), ping, `restart()` |
@@ -60,5 +60,6 @@ Entre desconocidos, sin TURN cada uno puede ver la IP pública del otro, y el an
 ## Probado y pendiente
 
 - Probado con dos móviles desde la web publicada, en wifi y datos (las cuatro combinaciones): todas conectan, ida y vuelta 9-115 ms, retraso 3-5, 150-340 esperas por combate, tirones casi imperceptibles. Si molestasen con datos, la mejora anotada es un fotograma más de retraso en conexiones lentas.
+- «Buscar partida», probado en la web publicada con dos jugadores en un mismo PC (emparejan, pelean, abandono, paso a bot sin conexión y jugando solo). Falta probarlo con móviles.
 - `?debug=1` muestra ida y vuelta, retraso, fotograma, esperas y sincronía.
 - Sin probar: cortar la red del móvil a mitad de combate en la web publicada, publicar el Worker durante una partida, y en iPhone que `pagehide` no salte al cambiar de app.
