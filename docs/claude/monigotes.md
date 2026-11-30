@@ -169,7 +169,7 @@ La cabeza tapa buena parte del torso, así que las diferencias deben exagerarse 
 
 ## Entrada al combate
 
-Cada personaje tiene su propia entrada (`src/entrances/`, campo `entrance`), relacionada con su ulti o su frase: puesta en escena, llegada, rótulo, tipografía y sonido distintos de las demás. Dura 1,7 s, es solo imagen y acaba con el personaje de pie en su sitio y sin objetos. Probarla con `?entrada=<id>`.
+Cada personaje tiene su propia entrada (`src/entrances/`, campo `entrance`), relacionada con su ulti o su frase: puesta en escena, llegada, rótulo, tipografía y sonido distintos de las demás. Dura lo que `SEG` (2,5 s), es solo imagen y acaba con el personaje de pie en su sitio y sin objetos. Probarla con `?entrada=<id>`.
 
 ## 5. Comprobar
 

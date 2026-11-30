@@ -30,7 +30,7 @@ import {
 export { text, label, shape, circle, rect, oval, poly, star, face, ease, prog, ramp, backOut, window01, pick };
 export { FONT, OUTLINE, clamp, lerp, rand, tone, noise, sfx, drawFighter, drawFighterTinted, drawShadow };
 
-export const SEG = 1.7; // lo que dura la entrada de cada luchador
+export const SEG = 2.5;// lo que dura la entrada de cada luchador
 
 // ------------------------------------------------------------ tipografías
 // [peso, familias]. Las de Google Fonts se piden en index.html; si no cargan, se usa la siguiente.
