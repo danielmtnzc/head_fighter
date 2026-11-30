@@ -5,6 +5,7 @@
 - El juego no tiene build ni paquetes (solo `worker/` usa npm, para `wrangler`). Los módulos ES necesitan servidor: abrir `index.html` con `file://` no funciona.
 - Probar en el móvil: mismo wifi y abrir `http://<IP-del-PC>:5173` en horizontal (el servidor escucha en 0.0.0.0).
 - Publicar: GitHub Pages sirve la rama `gh-pages`, que monta `.github/workflows/pages.yml` en cada push. En los ajustes del repositorio, Pages debe publicar desde `gh-pages` (carpeta raíz), no desde `main`. `main` queda en la raíz y cada otra rama en `/ramas/<rama>/` (las `/` del nombre pasan a `-`); `/ramas/` lista todas. Para probar algo sin tocar la versión estable: trabajar en una rama, subirla y abrir su URL; al fusionar en `main` y borrar la rama, desaparece de `/ramas/`. Las rutas del juego deben seguir siendo relativas para que funcione en subcarpetas.
+- Imagen de vista previa del enlace (`assets/og.png`, 1200×630, citada en las etiquetas `og:` de `index.html` con la URL de la raíz: solo se ve cuando está en `main`). La dibuja `tools/og.html` con el código del juego (reparto y poses en `cast`). Para regenerarla, con el servidor arrancado, desde la raíz del proyecto: `& "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --user-data-dir="$env:TEMP\og-chrome" --virtual-time-budget=8000 --screenshot="$PWD\assets\og.png" http://localhost:5173/tools/og.html`. WhatsApp guarda la vista previa de un enlace ya enviado.
 
 ## Pruebas
 

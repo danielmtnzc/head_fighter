@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Compone la imagen de vista previa del enlace (assets/og.jpg, 1200×630) con el dibujo del propio
+     juego. Cómo regenerarla: docs/claude/comandos.md. -->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Imagen del enlace</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&display=block" rel="stylesheet">
+  <style>html, body { margin: 0; overflow: hidden; background: #160a35; } canvas { display: block; width: 1200px; height: 630px; }</style>
+</head>
+<body>
+  <canvas width="1200" height="630"></canvas>
+  <script type="module">
+    import { OUTLINE, FONT } from '../src/config.js';
+    import { ROSTER } from '../src/characters/roster.js';
+    import { Fighter } from '../src/characters/fighter.js';
+    import { drawFighter, drawShadow } from '../src/characters/fighterRenderer.js';
+    import azotea from '../src/stages/azotea.js';
+
+    await document.fonts.load(`100px Bangers`);
+
+    const ctx = document.querySelector('canvas').getContext('2d');
+    const scale = 630 / 540;
+    const view = { w: 1200 / scale, h: 540, groundY: 500 };
+    const cam = { x: 0, y: 0, zoom: 1, sx: 0, sy: 0 };
+
+    ctx.scale(scale, scale);
+    azotea.drawBackground(ctx, view, cam, 3);
+    ctx.save();
+    ctx.translate(view.w / 2, view.groundY);
+    azotea.drawFloor(ctx, view, cam);
+    ctx.restore();
+
+    // [personaje, x desde el centro, escala, pose]; los del fondo primero
+    const cast = [
+      ['mogailes', -430, 1.2, 'idle'], ['chemi', 430, 1.2, 'idle'],
+      ['jd', -305, 1.35, 'win'], ['lisa', 305, 1.35, 'win'],
+      ['nani', -135, 1.75, 'punchHit'], ['pipo', 135, 1.75, 'kickHit'],
+    ];
+    for (const [id, x, s, pose] of cast) {
+      const f = new Fighter(ROSTER.find((c) => c.id === id), x < 0 ? 0 : 1);
+      f.x = 0;
+      f.energy = 0;
+      f.animName = () => pose;
+      for (let i = 0; i < 90; i++) f.animate(1 / 60);
+      ctx.save();
+      ctx.translate(view.w / 2 + x, view.groundY + (s < 1.7 ? -8 : 12));
+      ctx.scale(s, s);
+      drawShadow(ctx, f);
+      drawFighter(ctx, f);
+      ctx.restore();
+    }
+
+    // rótulo, como el logotipo del título
+    function word(text, x, y, size, fill, shade) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-0.07);
+      ctx.transform(1, 0, -0.1, 1, 0, 0);
+      ctx.font = `${size}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = size * 0.13;
+      ctx.strokeStyle = OUTLINE;
+      for (const [dy, color] of [[size * 0.1, shade], [0, fill]]) {
+        ctx.strokeText(text, 0, dy);
+        ctx.fillStyle = color;
+        ctx.fillText(text, 0, dy);
+      }
+      ctx.restore();
+    }
+    word('HEAD', view.w / 2 - 45, 118, 128, '#ffd23f', '#b3541e');
+    word('FIGHTER', view.w / 2 + 25, 218, 108, '#ff3b5c', '#8e1230');
+  </script>
+</body>
+</html>
