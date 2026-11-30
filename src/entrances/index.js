@@ -19,6 +19,7 @@ import familyLaunch from './familyLaunch.js';
 import smokeKing from './smokeKing.js';
 import burpeeDrop from './burpeeDrop.js';
 import scrolling from './scrolling.js';
+import surgery from './surgery.js';
 
 export const ENTRANCES = {
   spotlight,
@@ -38,6 +39,7 @@ export const ENTRANCES = {
   smokeKing,
   burpeeDrop,
   scrolling,
+  surgery,
 };
 
 /** Clase de la entrada de un personaje (la genérica si no tiene). */

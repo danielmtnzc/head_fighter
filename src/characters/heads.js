@@ -283,7 +283,7 @@ function drawDrawnHead(ctx, r, art, expr, t) {
     ctx.ellipse(r * 0.26, r * 0.8, r * 0.95, r * 0.58, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  if (art.hair === 'quiff' || art.hair === 'crop' || art.hair === 'fringe' || art.hair === 'bangs' || art.hair === 'buzz' || art.hair === 'pomp' || art.hair === 'curly' || art.hair === 'military' || art.hair === 'mop') {
+  if (art.hair === 'quiff' || art.hair === 'crop' || art.hair === 'fringe' || art.hair === 'bangs' || art.hair === 'buzz' || art.hair === 'pomp' || art.hair === 'curly' || art.hair === 'military' || art.hair === 'mop' || art.hair === 'ringlets') {
     // degradado rapado de las sienes
     const g = ctx.createLinearGradient(0, -r * 0.65, 0, r * 0.12);
     g.addColorStop(0, hairC);
@@ -689,6 +689,34 @@ function drawDrawnHead(ctx, r, art, expr, t) {
       ]) {
         ctx.beginPath();
         ctx.arc(x * r, y * r, s * r, Math.PI * 0.9, Math.PI * 2.3);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = lw;
+      break;
+    }
+    case 'ringlets': {
+      // corto por los lados y rizos revueltos arriba, caídos hacia delante sobre la frente
+      ctx.beginPath();
+      poly(ctx, r, [[-0.88, -0.34], [-0.98, -0.66]]);
+      for (const [cx, cy, x, y] of [
+        [-1.14, -0.96, -0.82, -1.02], [-0.9, -1.34, -0.52, -1.22], [-0.36, -1.52, -0.04, -1.3],
+        [0.18, -1.56, 0.44, -1.3], [0.82, -1.44, 0.84, -1.08], [1.18, -0.98, 0.96, -0.74],
+        [1.14, -0.5, 0.82, -0.5], [0.76, -0.3, 0.58, -0.54], [0.44, -0.34, 0.32, -0.62],
+        [0.1, -0.42, 0.02, -0.66], [-0.22, -0.5, -0.3, -0.68], [-0.5, -0.54, -0.54, -0.4],
+      ]) ctx.quadraticCurveTo(cx * r, cy * r, x * r, y * r);
+      ctx.quadraticCurveTo(-r * 0.72, -r * 0.5, -r * 0.88, -r * 0.34);
+      ctx.closePath();
+      fillStroke(ctx, hairC);
+      // mechones en rizo
+      ctx.strokeStyle = art.hairColor2 || 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = lw * 0.95;
+      for (const [x, y, s, a] of [
+        [-0.68, -0.86, 0.15, 3.4], [-0.38, -1.08, 0.16, 3.9], [0.04, -1.14, 0.17, 3.2], [0.46, -1.08, 0.16, 4.1],
+        [0.7, -0.84, 0.14, 0.4], [-0.16, -0.86, 0.13, 0.9], [0.26, -0.84, 0.14, 1.2], [0.6, -0.6, 0.1, 1.6],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(x * r, y * r, s * r, a, a + Math.PI * 1.15);
         ctx.stroke();
       }
       ctx.strokeStyle = OUTLINE;
@@ -1159,6 +1187,37 @@ function drawFace(ctx, r, art, expr, t, lw, hairC) {
       fillStroke(ctx, '#bfe9ff');
       ctx.globalAlpha = 1;
     }
+  }
+  if (art.extra?.includes('hexGlasses')) {
+    // gafas metálicas finas de seis lados, con patilla hasta la oreja
+    const gy = ey + r * 0.02;
+    const frames = eyes.map((e) => ({ x: e.x + (e.front ? r * 0.03 : -r * 0.02), w: r * (e.front ? 0.22 : 0.25), h: r * 0.21 }));
+    const hex = ({ x, w, h }) => {
+      ctx.beginPath();
+      for (const [px, py] of [[-1, -0.35], [-0.5, -1], [0.55, -1], [1, -0.35], [0.7, 0.9], [-0.68, 0.9]]) ctx.lineTo(x + px * w, gy + py * h);
+      ctx.closePath();
+    };
+    for (const f of frames) {
+      hex(f);
+      ctx.fillStyle = 'rgba(200,235,255,0.14)';
+      ctx.fill();
+    }
+    for (const [width, color] of [[lw * 0.95, OUTLINE], [lw * 0.38, art.frameColor || '#d6dde6']]) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = color;
+      for (const f of frames) {
+        hex(f);
+        ctx.stroke();
+      }
+      const [a, b] = frames;
+      ctx.beginPath();
+      ctx.moveTo(a.x + a.w * 0.9, gy - a.h * 0.5);
+      ctx.quadraticCurveTo((a.x + b.x) / 2, gy - a.h * 0.85, b.x - b.w * 0.9, gy - b.h * 0.5);
+      ctx.moveTo(a.x - a.w, gy - a.h * 0.35);
+      ctx.lineTo(-r * 0.84, gy - r * 0.02);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = OUTLINE;
   }
   if (art.extra?.includes('glasses')) {
     ctx.lineWidth = lw;

@@ -54,6 +54,7 @@ Un archivo por escena, registrada en `index.js`. Regla del usuario: cada remate 
 | zelaking | `kingCloud` | Salón de los 70; se hincha, revienta y cae como una hoja |
 | lisa | `bootCamp` | Cinta de aeróbic de los 80; rebobinado y panza arriba |
 | chemi | `searchIt` | Pantalla de móvil; atrapado en un vídeo viral |
+| doblev | `penalty` | Estadio de noche; el rival de portero acaba dentro de la red |
 
 ## IA (`src/ai/ai.js`)
 

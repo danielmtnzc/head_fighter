@@ -53,6 +53,7 @@ export class Fighter {
     this.paleT = 0; // blancazo: pálido, sin fuerzas y sin poder moverse
     this.burpeeT = 0; // castigado haciendo burpees: no puede moverse
     this.flashT = 0;
+    this.kneeOutT = 0; // solo dibujo: le falta la rótula (especial kneeBall)
     this.animT = this.side * 1.5; // desfasa la animación de los dos
     this.walkPhase = 0;
     this.intro = false;
@@ -78,6 +79,7 @@ export class Fighter {
     this.animT += dt;
     this.invulnT = Math.max(0, this.invulnT - dt);
     this.flashT = Math.max(0, this.flashT - dt);
+    this.kneeOutT = Math.max(0, this.kneeOutT - dt);
     this.dizzyT = Math.max(0, this.dizzyT - dt);
     this.paleT = Math.max(0, this.paleT - dt);
     this.burpeeT = Math.max(0, this.burpeeT - dt);

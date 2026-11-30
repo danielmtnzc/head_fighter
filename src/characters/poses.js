@@ -74,6 +74,11 @@ const STATIC = {
   gunDraw: [P({ lean: -0.2, af: [2.5, 0.2], ab: [0.8, 1.2], asF: 1.2, lf: [0.5, -0.5], lb: [-0.4, -0.1], headTilt: -0.08 }), 30],
   gunAim: [P({ lean: 0.04, af: [1.55, 0.02], ab: [0.9, 0.9], asF: 1.4, lf: [0.6, -0.5], lb: [-0.6, 0.05], headTilt: 0.12 }), 30],
   gunRecoil: [P({ lean: -0.3, af: [1.9, 0.1], ab: [0.7, 1.1], asF: 1.25, lf: [0.7, -0.5], lb: [-0.7, 0.1], headTilt: -0.15 }), 60],
+  // rótula voladora: se agarra la rodilla, la planta a la pata coja y chuta
+  kneeGrab: [P({ lean: 0.62, headTilt: -0.15, headY: 4, af: [0.55, 0.25], asF: 1.7, ab: [0.35, 0.5], asB: 1.5, lf: [0.95, -1.35], lb: [-0.2, -0.35], sx: 1.04, sy: 0.96 }), 28],
+  kneeHop: [P({ lean: -0.05, af: [1.5, 0.3], asF: 1.5, ab: [-1.7, -0.3], asB: 1.5, lf: [0.65, -1.9], lb: [-0.05, -0.05], headTilt: 0.08 }), 24],
+  kneeShotWind: [P({ lean: 0.12, lf: [-1.0, -1.3], lsF: 1.5, lb: [0.1, -0.2], af: [1.7, 0.3], asF: 1.6, ab: [-1.3, -0.3], headTilt: 0.05 }), 30],
+  kneeShot: [P({ lean: -0.34, lf: [1.55, -0.05], lsF: 3, lb: [-0.2, 0], af: [-0.8, 0.5], ab: [1.5, 0.3], asB: 1.5, headTilt: 0.14 }), 55],
   uppercut: [P({ lean: -0.2, dy: -8, af: [2.75, 0.15], asF: 2.2, ab: [-0.7, 1.0], lf: [0.2, -0.1], lb: [-0.3, 0.2], headTilt: -0.2, sy: 1.1, sx: 0.94 }), 60],
 };
 

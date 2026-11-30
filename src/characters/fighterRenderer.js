@@ -108,10 +108,52 @@ function drawArm(ctx, o, a, st, body) {
 /** Alargamiento extra de las piernas (body.legs: 1 = normal). */
 const legExtra = (body) => (body.legs || 1) - 1;
 
-function drawLeg(ctx, o, a, st, body, steel = false) {
+/** Media de fútbol (body.socks) desde media espinilla, con su vuelta (body.sockTrim). */
+function drawSock(ctx, [jx, jy, ex, ey], w, body) {
+  const at = (k) => [jx + (ex - jx) * k, jy + (ey - jy) * k];
+  ctx.lineCap = 'butt';
+  for (const [from, to, c] of [[0.34, 1, body.socks], [0.34, 0.5, body.sockTrim || body.socks]]) {
+    ctx.lineWidth = w;
+    ctx.strokeStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(...at(from));
+    ctx.lineTo(...at(to));
+    ctx.stroke();
+  }
+  ctx.lineCap = 'round';
+}
+
+/** Rodillera (body.kneeBrace = color) o, si se ha quitado la rótula (body.kneeGone), el hueco. */
+function drawKnee(ctx, [jx, jy], w, body) {
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = OUTLINE;
+  ctx.beginPath();
+  ctx.arc(jx, jy, w * 0.72, 0, Math.PI * 2);
+  ctx.fillStyle = body.kneeGone ? '#2b1020' : body.kneeBrace;
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  if (body.kneeGone) {
+    // aspa de esparadrapo sobre el hueco
+    for (const s of [-1, 1]) {
+      ctx.moveTo(jx - w * 0.5, jy - s * w * 0.5);
+      ctx.lineTo(jx + w * 0.5, jy + s * w * 0.5);
+    }
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = '#f4e3c8';
+  } else {
+    ctx.arc(jx, jy, w * 0.32, 0, Math.PI * 2);
+    ctx.lineWidth = 1.4;
+  }
+  ctx.stroke();
+}
+
+function drawLeg(ctx, o, a, st, body, steel = false, front = false) {
   const pts = limb(o, a[0], a[1], SK.thigh, SK.shin, st + legExtra(body));
   strokeLimb(ctx, o, pts, 10 * buildOf(body).leg, body.shorts, body.skin);
   if (body.tattoos) inkLimb(ctx, o, pts, 10 * buildOf(body).leg, body.tattoos, true);
+  if (body.socks) drawSock(ctx, pts, 10 * buildOf(body).leg, body);
+  if (front && (body.kneeBrace || body.kneeGone)) drawKnee(ctx, pts, 10 * buildOf(body).leg, body);
   if (steel) {
     // rodillera de acero, con brillo
     ctx.lineCap = 'round';
@@ -403,6 +445,43 @@ function drawTorso(ctx, body, facing = 1) {
       ctx.fill();
       break;
     }
+    case 'football': {
+      // camiseta de fútbol: franjas en los costados, cuello, hombros rayados y dorsal
+      const trim = body.detailColor || '#a4163a';
+      ctx.fillStyle = trim;
+      for (const s of [-1, 1]) ctx.fillRect(s > 0 ? hw - 5 : -hw, -60, 5, 38);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = trim;
+      for (const s of [-1, 1]) {
+        for (const d of [0, 3.5, 7]) {
+          ctx.beginPath();
+          ctx.moveTo(4 + s * (11 + d), -59);
+          ctx.lineTo(4 + s * (20 + d), -48);
+          ctx.stroke();
+        }
+      }
+      ctx.beginPath();
+      ctx.moveTo(-6, -59);
+      ctx.quadraticCurveTo(4, -45, 14, -59);
+      ctx.fillStyle = body.skin;
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.fillStyle = trim;
+      ctx.fillRect(-full, -31, full * 2, 2.5);
+      if (body.number != null) {
+        // el dorsal no se voltea al mirar a la izquierda
+        ctx.save();
+        ctx.translate(4, -38);
+        ctx.scale(facing, 1);
+        ctx.font = '900 12px Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(body.number, 0, 0);
+        ctx.restore();
+      }
+      break;
+    }
     case 'basket': {
       // camiseta de tirantes: sisas y cuello en pico ribeteados, franja abajo y dorsal
       const trim = body.detailColor || '#ffffff';
@@ -596,7 +675,9 @@ function drawBody(ctx, f) {
   ctx.restore();
 
   drawLeg(ctx, hipB, p.lb, p.lsB, body);
-  drawLeg(ctx, hipF, p.lf, p.lsF, body, body.steelKnee);
+  // sin rótula mientras la tiene rodando por el campo (f.kneeOutT, lo refresca el especial)
+  const frontBody = f.kneeOutT > 0 ? { ...body, kneeGone: true } : body;
+  drawLeg(ctx, hipF, p.lf, p.lsF, frontBody, body.steelKnee, true);
 
   ctx.save();
   torso();

@@ -26,6 +26,8 @@ Al activarse, `Match.onSpecialStart` hace la pausa dramática: congela, oscurece
 
 - **`burpees`** — se pone la gorra de sargento (`drillCap`, vía `a.s.form`), pita y suelta un grito: una onda baja que avanza hasta el borde (se salta). Al que alcanza lo deja haciendo burpees. `params`: `startup`, `recovery`, `speed`, `radius?`, `burpee` (segundos).
 
+- **`kneeBall`** — se saca la rótula (¡CLAC!), la planta y la chuta: sale botando a ras de suelo (`items.js`, `kneecap`), rebota en el borde y vuelve hasta él. Golpea una sola vez; se salta a la ida y a la vuelta (la vuelta es una entidad nueva, para que la IA la esquive otra vez). Si le golpean antes del chut, se cancela. Mientras está fuera, `Fighter.kneeOutT` (solo dibujo) le pinta el hueco en la rodilla. `params`: `startup` (hasta el chut), `recovery`, `speed`, `backSpeed`, `bounce`, `wait` (pausa en el borde).
+
 **Burpees**: un golpe con `burpee: segundos` deja al rival sin responder a ningún mando (`Fighter.burpeeT`, cuenta desde el impacto) con la pose animada `burpee`. `burpeeT` entra en el hash de sincronía (`net/checksum.js`).
 
 **Mareo**: cualquier golpe con `dizzy: segundos` en su `spec` deja al rival mareado (`Fighter.dizzyT`): dirección invertida, anda al 70 %, cara de dolor y estrellitas girando sobre la cabeza. Se puede usar en otros especiales con `params.hit.dizzy`.

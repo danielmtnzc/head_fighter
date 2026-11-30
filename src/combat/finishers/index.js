@@ -23,6 +23,7 @@ import humanTower from './humanTower.js';
 import kingCloud from './kingCloud.js';
 import bootCamp from './bootCamp.js';
 import searchIt from './searchIt.js';
+import penalty from './penalty.js';
 
 export const FINISHERS = {
   blackout,
@@ -41,6 +42,7 @@ export const FINISHERS = {
   kingCloud,
   bootCamp,
   searchIt,
+  penalty,
 };
 
 export const FINISH_WINDOW = {
