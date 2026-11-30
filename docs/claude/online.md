@@ -40,6 +40,7 @@ Entre desconocidos, sin TURN cada uno puede ver la IP pública del otro, y el an
 
 - Todo lo que afecte a la partida tiene que ser determinista (`arquitectura.md`). Tras tocar la simulación: `node tools/sim.mjs` y `node tools/red-sim.mjs`.
 - Si cambia un protocolo de forma incompatible, subir `PROTO` en `src/net/config.js` **y** en `worker/src/comun.js`, y volver a publicar el Worker. El hash de `ROSTER` no detecta cambios de reglas o de código de especiales y remates: ahí hay que subir `RULES` (`src/net/config.js`), que va dentro de ese hash y no obliga a publicar el Worker (compartido con la web de `main`; `PROTO` queda para cambios de protocolo).
+- Los campos de personaje que son solo imagen (`VISUAL_ONLY` en `online.js`, hoy `entrance`) no entran en el hash. El combate empieza cuando los dos terminan o saltan su presentación (`ready()`).
 - Lo que llega del otro dispositivo se valida antes de usarlo (`online.js`).
 - El juego se publica con `git push`; el Worker, con `npm run deploy`. Son independientes.
 

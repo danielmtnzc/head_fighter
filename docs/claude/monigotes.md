@@ -167,9 +167,13 @@ La cabeza tapa buena parte del torso, así que las diferencias deben exagerarse 
 - Personajes o marcas de terceros: diseño propio que haga el guiño, sin copiar su aspecto ni logotipos.
 - Daño de 19 a 22 y recarga de 8 s como punto de partida; debe poder esquivarse.
 
+## Entrada al combate
+
+Cada personaje tiene su propia entrada (`src/entrances/`, campo `entrance`), relacionada con su ulti o su frase: puesta en escena, llegada, rótulo, tipografía y sonido distintos de las demás. Dura 1,7 s, es solo imagen y acaba con el personaje de pie en su sitio y sin objetos. Probarla con `?entrada=<id>`.
+
 ## 5. Comprobar
 
-1. Las cinco expresiones en grande (`idle`, `attack`, `hurt`, `ko`, `win`) y el tamaño real en selección, VS y combate.
+1. Las cinco expresiones en grande (`idle`, `attack`, `hurt`, `ko`, `win`) y el tamaño real en selección, entrada y combate.
 2. El superataque de cerca, a media distancia y de lejos, y que la consola no dé errores. Que se pueda esquivar de verdad: un rival que se aparta en cuanto lo ve venir no debe recibir daño (los ataques que persiguen al rival hasta casi el impacto no se pueden esquivar). Si al hacerlo esquivable el personaje queda débil, compensar con sus estadísticas.
 3. Equilibrio: 30 combates IA contra IA por rival (ver docs/claude/comandos.md); objetivo global del 45 al 58 % de victorias.
 4. Añadir el personaje a la tabla de docs/claude/personajes.md.
@@ -182,4 +186,5 @@ Al terminar, decir al usuario qué se ha inventado (frase, textos, color) para q
 - Las fotos originales se conservan en `fotos/<id>/`, solo en local: nunca se suben.
 - Frase de presentación relacionada con el superataque.
 - Si dice qué texto «pondrá» el superataque, va tal cual al impactar (p. ej. ¡RODILLA DE ACERO!).
+- Las entradas tienen toque personal, cuidadas y sin repetirse entre personajes.
 - Cada personaje puede estar en LPS, en La Quinta del Buitre, en Minaya o en varios.

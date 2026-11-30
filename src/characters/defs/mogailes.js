@@ -19,6 +19,7 @@ export default {
   },
   stats: { health: 165, speed: 1.03, jump: 1.02, power: 1.12, weight: 1 },
   finisher: { type: 'familyBrawl', name: 'Los primos al completo' },
+  entrance: 'cousinsCar',
   special: {
     name: 'Paliza de las 600',
     description: 'Silba y sus primos llegan corriendo a repartir en tromba.',

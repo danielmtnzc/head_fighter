@@ -20,6 +20,7 @@ export default {
   },
   stats: { health: 160, speed: 0.94, jump: 0.95, power: 1.04, weight: 1.1 },
   finisher: { type: 'lastRound', name: 'La última ronda' },
+  entrance: 'cheers',
   special: {
     name: 'Ronda de pollos',
     description: 'Grita «¡Cerveza en El Carmen!» y del cielo cae el bar encima del rival.',

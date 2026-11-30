@@ -20,6 +20,7 @@ export default {
   },
   stats: { health: 150, speed: 1.08, jump: 1.05, power: 1.05, weight: 0.95 },
   finisher: { type: 'bootCamp', name: 'Cien burpees' },
+  entrance: 'burpeeDrop',
   special: {
     name: '¡Veinte burpees!',
     description: 'Grita como un sargento y pone al rival a hacer burpees.',

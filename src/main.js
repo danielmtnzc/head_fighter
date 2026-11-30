@@ -1,8 +1,7 @@
-// Arranque y flujo de pantallas: título → selección → VS → combate → resultado.
+// Arranque y flujo de pantallas: título → selección → presentación → combate → resultado.
 import { VIEW_H } from './config.js';
 import { ROSTER } from './characters/roster.js';
-import { groupBadges } from './characters/groups.js';
-import { preloadHeads, drawHead } from './characters/heads.js';
+import { preloadHeads } from './characters/heads.js';
 import { Match } from './engine/match.js';
 import { initAudio, sfx, setMuted, isMuted } from './engine/audio.js';
 import { KeyboardController, MergedController, SCHEMES, clearPressed } from './input/keyboard.js';
@@ -17,6 +16,8 @@ import { findMatch } from './net/matchmaking.js';
 import { BotGame } from './net/bot.js';
 import { parseCode } from './net/signaling.js';
 import azotea from './stages/azotea.js';
+import { Intro } from './entrances/intro.js';
+import { preloadEntranceFonts } from './entrances/index.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -33,7 +34,7 @@ const lobby = new Lobby((code) => {
   sfx.select();
   startOnline({ code });
 }, ROSTER, () => select.picks[0]);
-const screens = ['title', 'select', 'online', 'vs', 'result', 'pause'];
+const screens = ['title', 'select', 'online', 'result', 'pause'];
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
 
@@ -46,6 +47,8 @@ let match = null;
 let paused = false;
 let choice = null;
 let flowToken = 0; // invalida temporizadores de un combate anterior
+let intro = null; // presentación de entrada en curso (entradas de los dos y cara a cara)
+let introKey = ''; // luchadores de la última presentación: en la revancha no se repite
 
 blockZoom();
 preloadHeads(ROSTER);
@@ -72,6 +75,8 @@ function show(name) {
 
 function setState(s) {
   state = s;
+  // un combate nuevo (no una revancha) vuelve a tener presentación
+  if (s === 'title' || s === 'select' || s === 'online') introKey = '';
   const fighting = s === 'fight';
   hud.show(fighting);
   $('touch').classList.toggle('hidden', !(fighting && isTouch));
@@ -124,32 +129,26 @@ function matchHooks({ onGo, onEnd } = {}) {
   };
 }
 
-/** Presentación VS; al terminar se llama a `then`. */
-function showVs(cfgs, then) {
+/**
+ * Presentación antes del combate (entradas de los dos luchadores y cara a cara); al acabar o
+ * saltarla se llama a `then`. En la revancha, con los mismos luchadores, se va directo.
+ */
+function playIntro(then) {
   const token = flowToken;
-  const vs = $('screen-vs');
-  vs.querySelectorAll('.vs-panel').forEach((p, i) => {
-    const cfg = cfgs[i];
-    p.style.setProperty('--c', cfg.color);
-    p.querySelector('.vs-name').textContent = cfg.name;
-    p.querySelector('.vs-tag').textContent = cfg.tagline || '';
-    p.querySelector('.vs-badges').innerHTML = groupBadges(cfg);
-    const c = p.querySelector('canvas').getContext('2d');
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, 300, 300);
-    c.translate(140, 165);
-    drawHead(c, cfg, 100, 'attack', 0, 1);
-  });
-  setState('vs');
-  show('vs');
-  sfx.special();
-
-  setTimeout(() => {
+  const key = match.fighters.map((f) => f.cfg.id).join('|');
+  const done = () => {
     if (token !== flowToken) return;
-    show(null);
+    intro = null;
     setState('fight');
     then();
-  }, 2100);
+  };
+  setState('vs');
+  show(null);
+  // ?entrada: se repite siempre, para probarlas
+  if (key === introKey && !params.has('entrada')) return done();
+  introKey = key;
+  intro = new Intro(match, view, done);
+  intro.token = token;
 }
 
 function startMatch() {
@@ -174,7 +173,7 @@ function startMatch() {
   if (params.has('remate')) match.fighters[1].hp = 1; // para probar remates
   hud.bind(match);
   hud.clearBanner();
-  showVs(cfgs, () => {
+  playIntro(() => {
     showHint(mode);
     match.startCountdown();
   });
@@ -288,7 +287,7 @@ function onlineScreen(game, phase) {
     match = game.match;
     hud.bind(match, game.side);
     touch.reset();
-    showVs(match.fighters.map((f) => f.cfg), () => {
+    playIntro(() => {
       clearPressed();
       showHint('cpu');
       game.ready();
@@ -319,7 +318,9 @@ function onlineTexts() {
   // si el combate está parado, el aviso va grande en el centro; si no, discreto arriba
   const wait = stalled ? notice : '';
   if ($('wait').dataset.text !== wait) $('wait').dataset.text = wait;
-  setText($('net'), fighting ? [stalled ? '' : notice, debug ? online.debug : ''].filter(Boolean).join('\n') : '');
+  // presentación terminada aquí, pero no en el otro dispositivo: el combate empieza cuando acabe
+  const early = fighting && online.phase === 'vs' && !notice ? 'Esperando a tu rival…' : '';
+  setText($('net'), fighting ? [stalled ? '' : notice || early, debug ? online.debug : ''].filter(Boolean).join('\n') : '');
   if (online && state === 'select') setText(selStatus, notice || (online.isReady ? 'Esperando a tu rival…' : 'Elige tu luchador'));
   setText(resStatus, online && state === 'result' ? notice || (online.rivalWantsRematch ? '¡Tu rival quiere la revancha!' : '') : '');
 }
@@ -467,10 +468,21 @@ window.addEventListener('pageshow', (e) => {
   startAttract();
 });
 window.addEventListener('keydown', (e) => {
+  // cualquier tecla salta la presentación (lo pulsado se olvida antes de pelear)
+  if (intro) {
+    if (!e.repeat) intro.skip();
+    return;
+  }
   if (e.code === 'Escape') togglePause();
   if (e.code === 'Enter' && state === 'title') $('btn-play').click();
 });
+// un toque salta la presentación (Pointer Events: noZoom.js cancela los touchstart, no estos)
+window.addEventListener('pointerdown', (e) => {
+  if (intro && !e.target.closest?.('button')) intro.skip();
+});
 document.addEventListener('visibilitychange', () => {
+  // online, con la app oculta no se dibuja: la presentación acaba ya para no hacer esperar al rival
+  if (document.hidden && intro && online) intro.finish();
   if (!online) {
     if (document.hidden) togglePause(true);
     return;
@@ -492,9 +504,13 @@ function frame(now) {
 
   // el combate online avanza al ritmo de los mandos de los dos, dentro de update()
   online?.update(elapsed);
-  if (!(online && match === online.match) && !paused) match.advance(dt);
+  if (intro && intro.token !== flowToken) intro = null; // el combate ya no es este
+  // durante la presentación el combate espera, igual en local que online
+  if (!intro && !(online && match === online.match) && !paused) match.advance(dt);
   ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
-  match.draw(ctx, view);
+  intro?.update(elapsed);
+  if (intro) intro.draw(ctx, view);
+  else match.draw(ctx, view);
 
   if (state === 'fight') {
     if (!paused) hud.update(match, dt);
@@ -520,6 +536,17 @@ if (params.has('remate')) {
   choice = { mode: 'cpu', level: 0, cfgs: [me, rivals[Math.floor(Math.random() * rivals.length)]] };
   startMatch();
 }
+// ?entrada=<id> o ?entrada=<id>,<id>: directo a un combate para ver esas entradas (al azar las que
+// falten); la revancha las repite
+if (params.has('entrada') && !params.has('remate')) {
+  const ids = (params.get('entrada') || '').split(',');
+  const a = ROSTER.find((c) => c.id === ids[0]) || randomCfg();
+  let b = ROSTER.find((c) => c.id === ids[1]);
+  while (!b || (b === a && !ids[1])) b = randomCfg();
+  flowToken++;
+  choice = { mode: 'cpu', level: 1, cfgs: [a, b] };
+  startMatch();
+}
 // enlace a una sala: …/?sala=ABCD
 const invited = parseCode(params.get('sala') || '');
 if (invited) {
@@ -531,4 +558,6 @@ if (invited) {
 }
 
 // Acceso para depuración desde la consola
-window.HF = { get match() { return match; }, get online() { return online; }, ROSTER };
+window.HF = { get match() { return match; }, get online() { return online; }, get intro() { return intro; }, ROSTER };
+// tipografías de los rótulos de entrada, en segundo plano
+setTimeout(preloadEntranceFonts, 1500);

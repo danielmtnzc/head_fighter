@@ -8,7 +8,7 @@ El proceso habitual (caricatura a partir de la foto) está en docs/claude/monigo
 
 1. Guardar su foto en `assets/heads/` (PNG o WebP, recortada a la cara, mejor cuadrada y con fondo transparente).
 2. Copiar `src/characters/defs/_plantilla.js` con otro nombre y rellenarlo.
-3. Importarlo en `src/characters/roster.js` y añadirlo a `ROSTER`. Aparece solo en la selección, el HUD y la presentación VS.
+3. Importarlo en `src/characters/roster.js` y añadirlo a `ROSTER`. Aparece solo en la selección, el HUD y la presentación (con la entrada genérica mientras no tenga la suya).
 
 ## Campos
 
@@ -22,6 +22,26 @@ El proceso habitual (caricatura a partir de la foto) está en docs/claude/monigo
 - `stats`: `{ health, speed, jump, power, weight }`. `health` en puntos (150 es lo normal; en combate se multiplica por `HEALTH_SCALE` de `config.js`, así que 150 son 300 de vida real); el resto son multiplicadores (1 = normal). `power` escala el daño de puñetazo y patada, no el del especial. `weight` reduce el retroceso recibido.
 - `special`: `{ name, description, type, damage, cooldown, params, fx, ai }`. Ver docs/claude/especiales.md.
 - `finisher`: `{ type, name, combo? }`, su remate final. `type` es una escena de `src/combat/finishers/` (ver docs/claude/combate.md); un personaje nuevo debe tener la suya.
+- `entrance`: su entrada al combate, clave de `ENTRANCES` (`src/entrances/index.js`); sin el campo o con uno desconocido, la genérica (`spotlight`). Un personaje nuevo debe tener la suya. Es solo imagen (no cuenta en el hash online). Actuales:
+
+| Personaje: `entrance` | Qué se ve |
+|---|---|
+| rayo: `thunder` | un rayo cae en su sitio |
+| brasas: `wildfire` | sale de una hilera de llamas |
+| tanque: `crane` | lo suelta una grúa |
+| chispa: `arcade` | aparece pixelada en una recreativa |
+| nani: `fairground` | caseta de feria: carga la escopeta y gana premio |
+| kalong: `moonwalk` | moonwalk en la discoteca y chupito |
+| jd: `cannonball` | sale de un cañonazo y se clava de cabeza |
+| pipo: `kneeSlide` | desliza con la rodilla de acero |
+| minimocho: `badDinner` | llega verde y eructa |
+| mogailes: `cousinsCar` | salta del coche de los primos |
+| escu: `cheers` | sale del bar El Carmen y brinda |
+| loison: `cardStorm` | remolino de cartas y naipe gigante |
+| huesito: `familyLaunch` | su familia lo lanza |
+| zelaking: `smokeKing` | humareda, aro de humo y corona |
+| lisa: `burpeeDrop` | cae haciendo un burpee y pita |
+| chemi: `scrolling` | mirando el móvil entre notificaciones |
 
 ## Personajes actuales
 

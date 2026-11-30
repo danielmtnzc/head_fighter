@@ -23,7 +23,8 @@ export function isMuted() {
   return muted;
 }
 
-function tone({ type = 'square', f = 440, f2 = null, dur = 0.1, vol = 0.2, delay = 0 }) {
+// attack: segundos que tarda en subir el volumen (0 = de golpe)
+export function tone({ type = 'square', f = 440, f2 = null, dur = 0.1, vol = 0.2, delay = 0, attack = 0 }) {
   if (!ac || muted) return;
   const t = ac.currentTime + delay;
   const o = ac.createOscillator();
@@ -31,15 +32,22 @@ function tone({ type = 'square', f = 440, f2 = null, dur = 0.1, vol = 0.2, delay
   o.type = type;
   o.frequency.setValueAtTime(f, t);
   if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  envelope(g.gain, t, vol, dur, attack);
   o.connect(g).connect(master);
   o.start(t);
   o.stop(t + dur + 0.02);
 }
 
+function envelope(gain, t, vol, dur, attack) {
+  if (attack > 0) {
+    gain.setValueAtTime(0.001, t);
+    gain.linearRampToValueAtTime(vol, t + Math.min(attack, dur * 0.9));
+  } else gain.setValueAtTime(vol, t);
+  gain.exponentialRampToValueAtTime(0.001, t + dur);
+}
+
 let noiseBuf = null;
-function noise({ dur = 0.1, vol = 0.3, freq = 1200, delay = 0, q = 0.8 }) {
+export function noise({ dur = 0.1, vol = 0.3, freq = 1200, delay = 0, q = 0.8, type = 'lowpass', loop = false, attack = 0 }) {
   if (!ac || muted) return;
   if (!noiseBuf) {
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
@@ -49,13 +57,13 @@ function noise({ dur = 0.1, vol = 0.3, freq = 1200, delay = 0, q = 0.8 }) {
   const t = ac.currentTime + delay;
   const src = ac.createBufferSource();
   src.buffer = noiseBuf;
+  src.loop = loop; // para ruidos de más de medio segundo
   const fl = ac.createBiquadFilter();
-  fl.type = 'lowpass';
+  fl.type = type;
   fl.frequency.value = freq;
   fl.Q.value = q;
   const g = ac.createGain();
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  envelope(g.gain, t, vol, dur, attack);
   src.connect(fl).connect(g).connect(master);
   src.start(t);
   src.stop(t + dur + 0.02);

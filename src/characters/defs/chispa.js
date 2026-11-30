@@ -13,6 +13,7 @@ export default {
   body: { shirt: '#c77dff', shorts: '#3c096c', skin: '#ffd9b8', gloves: '#ff5d8f', shoes: '#ff5d8f', detail: 'heart', scale: 0.94, build: 'delgado' },
   stats: { health: 155, speed: 1.3, jump: 1.15, power: 1.05, weight: 1.0 },
   finisher: { type: 'thousandSlaps', name: 'Las cien tortas' },
+  entrance: 'arcade',
   special: {
     name: 'Metralleta de Tortas',
     description: 'Ráfaga de puñetazos a toda velocidad rematada con un gancho al cielo.',

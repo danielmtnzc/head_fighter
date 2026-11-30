@@ -13,6 +13,7 @@ export default {
   body: { shirt: '#ffd23f', shorts: '#2b2d42', skin: '#f2c79b', gloves: '#e63946', shoes: '#ffffff', detail: 'bolt', detailColor: '#2b2d42', scale: 1, build: 'delgado' },
   stats: { health: 150, speed: 1.2, jump: 1.05, power: 0.95, weight: 0.95 },
   finisher: { type: 'blackout', name: 'El apagón' },
+  entrance: 'thunder',
   special: {
     name: 'Trueno Exprés',
     description: 'Carga un instante y cruza la pantalla como un relámpago.',

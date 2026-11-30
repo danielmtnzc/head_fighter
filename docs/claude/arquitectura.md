@@ -17,6 +17,8 @@ src/combat/moves.js           datos de puñetazo y patada
 src/combat/combat.js          cajas de colisión y resolución de impactos (tryHit)
 src/combat/specials/          un archivo por tipo de especial + index.js (registro)
 src/combat/finishers/         remates finales: ventana y combinación (index.js) y una escena por remate (ver combate.md)
+src/entrances/                presentación antes del combate: intro.js (reloj, cámara, cara a cara), base.js (marionetas
+                              y utilidades), index.js (registro) y una entrada por archivo (ver interfaz.md)
 src/characters/defs/          una configuración por personaje (+ _plantilla.js)
 src/characters/roster.js      lista de personajes disponibles
 src/characters/groups.js      grupos de personajes (LPS, La Quinta del Buitre, Minaya)
@@ -49,4 +51,4 @@ tools/                        pruebas: determinismo (harness.js, sim.mjs, determ
 - **Hooks de `Match`** hacia la interfaz: `onBanner(texto, tipo)`, `onDamage(lado)`, `onEnd(resultado)`. Con `silent: true` no suena (combate de demostración de fondo en los menús).
 - **Animación por poses**: `Fighter.animName()` da el nombre de la pose según el estado; `poses.js` devuelve la pose objetivo y `animate()` interpola hacia ella. El renderer apoya en el suelo el pie más bajo y dibuja brazo trasero, piernas, torso, cabeza y brazo delantero. Los brazos y piernas se estiran "de goma" (`asF`, `lsF`…) para que los golpes sobrepasen la cabeza.
 - **Online**: `main.js` crea un `OnlineGame` y llama siempre a `online.update(dt)`; mientras el combate en pantalla sea el suyo, no llama a `match.advance(dt)`. `OnlineGame` no toca el DOM: avisa con `status`, `code`, `screen`, `change` y `end`.
-- **Flujo de pantallas** (`main.js`): `title` → `select` → `vs` → `fight` → `result`. `flowToken` invalida temporizadores y hooks de combates anteriores.
+- **Flujo de pantallas** (`main.js`): `title` → `select` → `vs` (presentación) → `fight` → `result`. `flowToken` invalida temporizadores, hooks y presentaciones de combates anteriores. Durante `vs` el combate no avanza en ningún modo: `Intro` corre en el bucle de pantalla con su reloj y sus marionetas, es solo imagen (no toca el combate ni su azar) y al acabar llama a `startCountdown()` o `ready()`.

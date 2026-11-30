@@ -39,6 +39,9 @@ export default {
   // Remate final: type = escena de src/combat/finishers/ (ver docs/claude/combate.md); name se
   // muestra en la presentación de la escena. Sin este campo el personaje no tiene remate.
   finisher: { type: 'shootingGallery', name: 'Nombre del remate' },
+  // Entrada antes del combate: una de src/entrances/ (ver su index.js). Sin este campo, la genérica.
+  // Cada personaje debe tener la suya, distinta de las demás.
+  entrance: 'spotlight',
 
   special: {
     name: 'Nombre del golpe',

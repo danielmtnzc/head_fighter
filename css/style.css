@@ -224,8 +224,6 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 }
 .pv { position: relative; flex: none; height: 100%; }
 .pv .badges { position: absolute; bottom: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem; }
-.vs-badges { display: flex; gap: .5rem; margin-top: .4rem; }
-.vs-badges .badge { font-size: 1.5rem; }
 .sel-main { flex: 1; min-height: 0; display: flex; gap: .6rem; align-items: center; }
 .sel-side[data-side="1"] .sel-main { flex-direction: row-reverse; }
 .preview { display: block; height: 100%; width: auto; aspect-ratio: 7 / 8; max-width: 11.5rem; object-fit: contain; }
@@ -272,22 +270,7 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 .sel-actions .btn-small { font-size: 1.9rem; padding: .3rem 1.4rem .1rem; }
 .sel-actions .btn-big { font-size: 2.8rem; padding: .3rem 1.8rem .1rem; margin-right: .4rem; }
 
-/* VS */
-#screen-vs { flex-direction: row; gap: 0; padding: 0; background: #0008; overflow: hidden; }
-.vs-panel {
-  --c: var(--yellow); flex: 1; height: 62%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: linear-gradient(120deg, var(--c), color-mix(in srgb, var(--c) 45%, #000)); border-block: .5rem solid var(--ink);
-}
-.vs-panel.left { animation: slideL .45s cubic-bezier(.2, 1.3, .4, 1) both; clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); }
-.vs-panel.right { animation: slideR .45s cubic-bezier(.2, 1.3, .4, 1) both; clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%); }
-.vs-panel canvas { flex: none; width: 15rem; height: 15rem; }
-.vs-panel.right canvas { transform: scaleX(-1); }
-.vs-name { font-size: 4.2rem; line-height: 1; -webkit-text-stroke: .7rem var(--ink); paint-order: stroke fill; }
-.vs-tag { font-size: 1.8rem; color: var(--ink); }
-.vs-big {
-  position: absolute; font-size: 10rem; color: #fff; -webkit-text-stroke: 1.2rem var(--ink); paint-order: stroke fill; z-index: 2;
-  text-shadow: 0 .8rem 0 #000a; animation: vspop .5s .3s cubic-bezier(.2, 1.8, .4, 1) both;
-}
+/* Deslizamientos y «pop» (pantalla online y resultado) */
 @keyframes slideL { from { transform: translateX(-100%); } }
 @keyframes slideR { from { transform: translateX(100%); } }
 @keyframes vspop { from { transform: scale(0) rotate(-40deg); } to { transform: scale(1) rotate(-6deg); } }

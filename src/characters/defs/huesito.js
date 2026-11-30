@@ -24,6 +24,7 @@ export default {
   },
   stats: { health: 168, speed: 1.03, jump: 1, power: 1.15, weight: 1 },
   finisher: { type: 'humanTower', name: 'La familia entera' },
+  entrance: 'familyLaunch',
   special: {
     name: '¡Perro Sanxe!',
     description: 'Grita «¡Perro Sanxe!» y sus colegas marroquíes caen en plancha sobre el rival.',

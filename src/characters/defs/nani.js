@@ -19,6 +19,7 @@ export default {
   },
   stats: { health: 148, speed: 1, jump: 1.02, power: 1, weight: 1 },
   finisher: { type: 'shootingGallery', name: 'La caseta de feria' },
+  entrance: 'fairground',
   special: {
     name: 'Disparo de escopeta de feria',
     description: 'Saca la escopeta de la caseta, apunta y suelta un taponazo.',

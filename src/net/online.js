@@ -40,7 +40,9 @@ const DECIDED_S = 8; // combate decidido pero parado esperando al rival
 const REASONS = ['ko', 'time', 'abandono'];
 
 // si los dos no tienen los mismos personajes y reglas (otra versión de la web), el combate divergiría
-export const rosterHash = () => mix(HASH_START, RULES, JSON.stringify(ROSTER));
+// `entrance` (la presentación) es solo imagen: no cuenta, para que juegue quien no la tenga igual
+const VISUAL_ONLY = new Set(['entrance']);
+export const rosterHash = () => mix(HASH_START, RULES, JSON.stringify(ROSTER, (k, v) => (VISUAL_ONLY.has(k) ? undefined : v)));
 
 export const ERRORS = {
   'no-existe': 'No hay ninguna sala con ese código',

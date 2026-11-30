@@ -21,6 +21,8 @@
 
 `?remate=<id>` en la URL (sin id, Ñañi) salta el menú y empieza un combate de ese personaje contra un rival fácil que cae de un golpe, para probar su remate (la revancha lo repite).
 
+`?entrada=<id>` o `?entrada=<id>,<id>` empieza un combate para ver esas entradas (al azar las que falten; la revancha las repite). `HF.intro.seek(1.2)` congela la presentación en ese instante.
+
 En la consola del navegador, `HF.match` es el combate en curso y `HF.ROSTER` la plantilla. Ejemplos: `HF.match.fighters[0].energy = 100`, `HF.match.fighters[1].hp = 5`.
 
 Simular combates IA contra IA sin dibujar (para equilibrar): crear `new Match({cfgs, controllers:[new AIController(1), new AIController(1)], stage:{drawBackground(){},drawFloor(){}}, silent:true})`, asignar `m.view = {w:960,h:540,groundY:430}`, llamar `m.startCountdown()` y repetir `m.tick()` hasta `m.phase === 'over'`; el resultado queda en `m.result`.
