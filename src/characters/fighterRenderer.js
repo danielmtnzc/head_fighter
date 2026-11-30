@@ -622,6 +622,51 @@ function drawTorso(ctx, body, facing = 1) {
       ctx.fill();
       break;
     }
+    case 'ringChain':
+      // jersey de punto con cuello redondo y cadena dorada con un aro colgando
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-8, -57);
+      ctx.quadraticCurveTo(4, -48, 16, -57);
+      ctx.stroke();
+      ctx.strokeStyle = body.detailColor;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-4, -57);
+      ctx.quadraticCurveTo(4, -38, 12, -57);
+      ctx.stroke();
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(4, -43, 4.2, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    case 'labcoat':
+      // bata abierta sobre el pijama de hospital (detailColor) y fonendo al cuello
+      ctx.beginPath();
+      [[-8, -58], [16, -58], [8, -26], [1, -26]].forEach(([x, y]) => ctx.lineTo(x, y));
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.strokeStyle = '#2b2f3a';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-6, -57);
+      ctx.quadraticCurveTo(-6, -40, 2, -40);
+      ctx.quadraticCurveTo(10, -40, 13, -57);
+      ctx.moveTo(2, -40);
+      ctx.quadraticCurveTo(1, -32, 9, -34);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(10, -34, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#d9dee6';
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      break;
     case 'heart':
       ctx.beginPath();
       ctx.moveTo(3, -36);

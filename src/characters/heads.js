@@ -178,6 +178,25 @@ function drawDrawnHead(ctx, r, art, expr, t) {
     ctx.closePath();
     fillStroke(ctx, hairC);
   }
+  if (art.hair === 'balayage') {
+    // melena muy larga y ondulada: raíz oscura y puntas claras
+    const g = ctx.createLinearGradient(0, -r * 0.3, 0, r * 1.5);
+    g.addColorStop(0, hairC);
+    g.addColorStop(0.9, art.hairColor2 || hairC);
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 1.16);
+    ctx.bezierCurveTo(-r * 1.2, -r * 1.16, -r * 1.34, -r * 0.3, -r * 1.24, r * 0.3);
+    ctx.bezierCurveTo(-r * 1.14, r * 0.7, -r * 1.5, r * 0.95, -r * 1.3, r * 1.5);
+    ctx.quadraticCurveTo(-r * 1.04, r * 1.3, -r * 0.86, r * 1.6);
+    ctx.quadraticCurveTo(-r * 0.62, r * 1.3, -r * 0.34, r * 1.44);
+    ctx.quadraticCurveTo(-r * 0.46, r * 1.0, -r * 0.1, r * 0.6);
+    ctx.lineTo(r * 0.6, r * 0.4);
+    ctx.bezierCurveTo(r * 0.72, r * 0.8, r * 0.9, r * 1.0, r * 1.2, r * 1.22);
+    ctx.bezierCurveTo(r * 1.0, r * 0.72, r * 1.36, r * 0.2, r * 1.14, -r * 0.4);
+    ctx.bezierCurveTo(r * 1.02, -r * 0.98, r * 0.6, -r * 1.16, 0, -r * 1.16);
+    ctx.closePath();
+    fillStroke(ctx, g);
+  }
   if (art.hair === 'pigtails') {
     for (const [x, y, rot] of [[-1.0, -0.6, -0.6], [0.58, -1.08, 0.5]]) {
       ctx.beginPath();
@@ -550,6 +569,39 @@ function drawDrawnHead(ctx, r, art, expr, t) {
       ctx.lineWidth = lw * 0.9;
       for (const [x0, y0, cx, cy, x1, y1] of [
         [-0.04, -1.0, -0.8, -0.86, -0.88, -0.1], [0.0, -0.88, -0.5, -0.66, -0.76, -0.28], [0.34, -0.98, 0.84, -0.84, 0.94, -0.36],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(x0 * r, y0 * r);
+        ctx.quadraticCurveTo(cx * r, cy * r, x1 * r, y1 * r);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = lw;
+      break;
+    }
+    case 'balayage': {
+      // raya a un lado: onda grande sobre la frente y un mechón largo que tapa media oreja
+      const g = ctx.createLinearGradient(0, -r * 0.5, 0, r * 1.35);
+      g.addColorStop(0, hairC);
+      g.addColorStop(1, art.hairColor2 || hairC);
+      ctx.beginPath();
+      ctx.moveTo(r * 0.36, -r * 1.12);
+      ctx.bezierCurveTo(-r * 0.6, -r * 1.3, -r * 1.2, -r * 0.7, -r * 1.1, -r * 0.05);
+      ctx.bezierCurveTo(-r * 1.02, r * 0.45, -r * 1.2, r * 0.8, -r * 0.84, r * 1.34);
+      ctx.bezierCurveTo(-r * 0.84, r * 0.96, -r * 0.48, r * 0.86, -r * 0.6, r * 0.38);
+      ctx.bezierCurveTo(-r * 0.72, r * 0.02, -r * 0.66, -r * 0.24, -r * 0.5, -r * 0.4);
+      ctx.bezierCurveTo(-r * 0.1, -r * 0.46, r * 0.22, -r * 0.62, r * 0.36, -r * 0.88);
+      ctx.bezierCurveTo(r * 0.52, -r * 0.62, r * 0.76, -r * 0.5, r * 0.86, -r * 0.24);
+      ctx.quadraticCurveTo(r * 0.98, r * 0.02, r * 0.92, r * 0.34);
+      ctx.bezierCurveTo(r * 1.28, -r * 0.3, r * 1.06, -r * 1.08, r * 0.36, -r * 1.12);
+      ctx.closePath();
+      fillStroke(ctx, g);
+      // mechas
+      ctx.strokeStyle = art.hairColor2 || 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = lw * 0.8;
+      for (const [x0, y0, cx, cy, x1, y1] of [
+        [0.16, -1.02, -0.6, -0.92, -0.8, -0.2], [0.22, -0.9, -0.3, -0.68, -0.62, -0.5],
+        [-0.84, 0.1, -0.98, 0.6, -0.82, 0.96], [0.5, -0.96, 0.9, -0.78, 0.98, -0.28],
       ]) {
         ctx.beginPath();
         ctx.moveTo(x0 * r, y0 * r);

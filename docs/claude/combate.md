@@ -55,6 +55,7 @@ Un archivo por escena, registrada en `index.js`. Regla del usuario: cada remate 
 | lisa | `bootCamp` | Cinta de aeróbic de los 80; rebobinado y panza arriba |
 | chemi | `searchIt` | Pantalla de móvil; atrapado en un vídeo viral |
 | doblev | `penalty` | Estadio de noche; el rival de portero acaba dentro de la red |
+| ara | `yellowSerum` | Laboratorio de tebeo; suero amarillo y el rival convertido en bichito recluta |
 
 ## IA (`src/ai/ai.js`)
 

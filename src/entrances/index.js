@@ -20,6 +20,7 @@ import smokeKing from './smokeKing.js';
 import burpeeDrop from './burpeeDrop.js';
 import scrolling from './scrolling.js';
 import surgery from './surgery.js';
+import rollCall from './rollCall.js';
 
 export const ENTRANCES = {
   spotlight,
@@ -40,6 +41,7 @@ export const ENTRANCES = {
   burpeeDrop,
   scrolling,
   surgery,
+  rollCall,
 };
 
 /** Clase de la entrada de un personaje (la genérica si no tiene). */

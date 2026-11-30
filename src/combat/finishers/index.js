@@ -24,6 +24,7 @@ import kingCloud from './kingCloud.js';
 import bootCamp from './bootCamp.js';
 import searchIt from './searchIt.js';
 import penalty from './penalty.js';
+import yellowSerum from './yellowSerum.js';
 
 export const FINISHERS = {
   blackout,
@@ -43,6 +44,7 @@ export const FINISHERS = {
   bootCamp,
   searchIt,
   penalty,
+  yellowSerum,
 };
 
 export const FINISH_WINDOW = {
