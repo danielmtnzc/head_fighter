@@ -15,7 +15,7 @@ import { OnlineGame, ERRORS, rosterHash } from './net/online.js';
 import { findMatch } from './net/matchmaking.js';
 import { BotGame } from './net/bot.js';
 import { parseCode } from './net/signaling.js';
-import azotea from './stages/azotea.js';
+import { STAGES, randomStage, stageFor } from './stages/index.js';
 import { Intro } from './entrances/intro.js';
 import { preloadEntranceFonts } from './entrances/index.js';
 
@@ -37,6 +37,8 @@ const lobby = new Lobby((code) => {
 const screens = ['title', 'select', 'online', 'result', 'pause'];
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
+// ?fondo=<id>: siempre ese escenario, para probarlo
+const forced = STAGES.find((s) => s.id === params.get('fondo'));
 
 let isTouch = window.matchMedia('(pointer: coarse)').matches;
 let state = 'title'; // title | select | online | vs | fight | result
@@ -103,7 +105,7 @@ function startAttract() {
   match = new Match({
     cfgs: [a, b],
     controllers: [new AIController(1), new AIController(1)],
-    stage: azotea,
+    stage: forced || randomStage(),
     silent: true,
     hooks: { onEnd: () => token === flowToken && state !== 'fight' && startAttract() },
   });
@@ -160,7 +162,7 @@ function startMatch() {
   match = new Match({
     cfgs,
     controllers: [p1, p2],
-    stage: azotea,
+    stage: forced || randomStage(),
     finishers: true,
     hooks: matchHooks({
       onGo: () => {
@@ -221,7 +223,8 @@ function gameSetup() {
   return {
     controller: new MergedController(new KeyboardController(SCHEMES.p1), touch),
     // el resultado lo avisa la partida, cuando el rival ya tiene todo lo necesario
-    matchOpts: () => ({ stage: azotea, finishers: true, hooks: matchHooks() }),
+    // con semilla (partida con una persona) los dos dispositivos sortean el mismo escenario
+    matchOpts: (seed) => ({ stage: forced || (seed === undefined ? randomStage() : stageFor(seed)), finishers: true, hooks: matchHooks() }),
     pickFor: (side) => select.picks[side],
   };
 }

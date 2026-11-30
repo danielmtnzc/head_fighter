@@ -23,9 +23,11 @@ Teclado (`src/input/keyboard.js`):
 
 Táctil (`src/input/touch.js`, Pointer Events, un `pointerId` por dedo): joystick en la mitad izquierda que se centra donde se apoya el pulgar, y cuatro botones a la derecha. El botón especial se rellena con la carga y brilla cuando está listo. Los controles táctiles se muestran si el dispositivo es `pointer: coarse` o al primer toque; en táctil el suelo sube (75 % de la altura) para que no tapen a los luchadores. En modo 2 jugadores el segundo usa teclado.
 
-## Escenario (`src/stages/azotea.js`)
+## Escenarios (`src/stages/`)
 
-Un escenario exporta `drawBackground(ctx, view, cam, t)` (espacio de pantalla, capas con paralaje) y `drawFloor(ctx)` (espacio de mundo). Es procedural. Para añadir otro, crear un archivo con la misma interfaz y pasarlo a `Match` en `main.js`. Los límites de la arena están en `STAGE` (`config.js`).
+Seis: La Azotea (atardecer), El Estadio, La Playa, La Discoteca, La Feria y La Sierra Nevada. Un escenario exporta `id`, `name`, `drawBackground(ctx, view, cam, t)` (espacio de pantalla, capas con paralaje) y `drawFloor(ctx)` (espacio de mundo, con sus postes de límite). Son procedurales y solo imagen (sin el azar del combate; `t` puede ser negativo); las piezas comunes están en `common.js`. Para añadir otro, crear el archivo con la misma interfaz y ponerlo en `STAGES` (`index.js`). Los límites de la arena están en `STAGE` (`config.js`).
+
+Cada combate sortea escenario, revancha incluida: en local y contra el bot, `randomStage()` (nunca el del combate anterior); online contra una persona, `stageFor(semilla)`, para que los dos vean el mismo. `?fondo=<id>` fuerza uno.
 
 Zoom en iOS (`src/input/noZoom.js`): Safari ignora `user-scalable=no`, así que se cancelan los toques fuera de los botones de menú, el segundo toque rápido sobre ellos (lanzando el `click` a mano) y el pellizco. Un elemento nuevo que dependa de `click` debe ser un `<button>`, y uno que se deslice necesita `touch-action` propio y una excepción ahí, como `.picks` (fila de retratos de tamaño fijo, 6rem, que se desliza en horizontal con el dedo o la rueda del ratón si no caben).
 

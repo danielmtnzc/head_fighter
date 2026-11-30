@@ -1,17 +1,8 @@
 // ESCENARIO: "La Azotea" — una azotea al atardecer con público cabezón.
 // Un escenario expone drawBackground (espacio de pantalla, con capas en paralaje)
 // y drawFloor (espacio de mundo, dentro de la cámara). Todo es procedural y sustituible.
-import { STAGE, FONT, OUTLINE } from '../config.js';
-
-// Generador pseudoaleatorio con semilla: el decorado es siempre el mismo.
-function rng(seed) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { FONT, OUTLINE } from '../config.js';
+import { rng, sky, layer, makeCrowd, drawCrowd, ground, posts } from './common.js';
 
 function skyline(seed, minH, maxH) {
   const r = rng(seed);
@@ -33,24 +24,8 @@ function skyline(seed, minH, maxH) {
 const FAR = skyline(7, 90, 230);
 const NEAR = skyline(21, 60, 170);
 
-const crowdRng = rng(99);
-const CROWD = [];
-for (let x = -1500; x < 1500; x += 34 + crowdRng() * 16) {
-  CROWD.push({
-    x, r: 15 + crowdRng() * 8, row: crowdRng() < 0.5 ? 0 : 1, ph: crowdRng() * 6, sp: 3 + crowdRng() * 4,
-    c: ['#3c096c', '#5a189a', '#240046', '#7b2cbf', '#9d4edd'][Math.floor(crowdRng() * 5)],
-  });
-}
+const CROWD = makeCrowd(99, ['#3c096c', '#5a189a', '#240046', '#7b2cbf', '#9d4edd']);
 const BULBS = ['#ffd23f', '#ff5d8f', '#7df9ff', '#b9fbc0'];
-
-function layer(ctx, view, cam, p, fn) {
-  const z = 1 + (cam.zoom - 1) * p;
-  ctx.save();
-  ctx.translate(view.w / 2 - cam.x * p * z + cam.sx * p, view.groundY - cam.y * z * p + cam.sy * p);
-  ctx.scale(z, z);
-  fn();
-  ctx.restore();
-}
 
 function buildings(ctx, list, color, winColor) {
   for (const b of list) {
@@ -67,14 +42,7 @@ export default {
   name: 'La Azotea',
 
   drawBackground(ctx, view, cam, t) {
-    // cielo
-    const g = ctx.createLinearGradient(0, 0, 0, view.groundY);
-    g.addColorStop(0, '#160a35');
-    g.addColorStop(0.45, '#5a189a');
-    g.addColorStop(0.8, '#ff5d8f');
-    g.addColorStop(1, '#ffb347');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, view.w, view.h);
+    sky(ctx, view, [[0, '#160a35'], [0.45, '#5a189a'], [0.8, '#ff5d8f'], [1, '#ffb347']]);
 
     // sol retro
     layer(ctx, view, cam, 0.04, () => {
@@ -120,18 +88,7 @@ export default {
 
     // público tras el muro
     layer(ctx, view, cam, 0.78, () => {
-      for (const row of [1, 0]) {
-        for (const c of CROWD) {
-          if (c.row !== row) continue;
-          const bob = Math.abs(Math.sin(t * c.sp + c.ph)) * 9;
-          const y = -70 - row * 20 - c.r * 0.6 - bob;
-          ctx.fillStyle = c.c;
-          ctx.beginPath();
-          ctx.arc(c.x, y, c.r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillRect(c.x - c.r * 0.6, y + c.r * 0.7, c.r * 1.2, 30);
-        }
-      }
+      drawCrowd(ctx, CROWD, t);
       // muro con carteles
       ctx.fillStyle = '#12052b';
       ctx.fillRect(-1700, -70, 3400, 80);
@@ -150,15 +107,7 @@ export default {
   },
 
   drawFloor(ctx) {
-    const g = ctx.createLinearGradient(0, 0, 0, 220);
-    g.addColorStop(0, '#4b2e83');
-    g.addColorStop(0.12, '#3a2168');
-    g.addColorStop(1, '#150829');
-    ctx.fillStyle = g;
-    ctx.fillRect(-2400, 0, 4800, 600);
-    // borde luminoso
-    ctx.fillStyle = '#b388ff';
-    ctx.fillRect(-2400, 0, 4800, 4);
+    ground(ctx, [[0, '#4b2e83'], [0.12, '#3a2168'], [1, '#150829']], '#b388ff');
     // marcas de pista en falsa perspectiva
     ctx.strokeStyle = 'rgba(255,255,255,0.13)';
     ctx.lineWidth = 3;
@@ -178,14 +127,6 @@ export default {
       ctx.stroke();
     }
     // postes de neón: límites de la arena
-    for (const s of [-1, 1]) {
-      const x = s > 0 ? STAGE.right + 8 : STAGE.left - 20;
-      ctx.fillStyle = '#12052b';
-      ctx.fillRect(x, -170, 12, 172);
-      ctx.fillStyle = '#7df9ff';
-      ctx.fillRect(x + 3, -164, 6, 150);
-      ctx.fillStyle = 'rgba(125,249,255,0.18)';
-      ctx.fillRect(x - 6, -170, 24, 172);
-    }
+    posts(ctx, '#7df9ff', 'rgba(125,249,255,0.18)');
   },
 };

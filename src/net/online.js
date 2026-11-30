@@ -85,7 +85,7 @@ const readState = (m) => ({
 export class OnlineGame {
   /**
    * @param controller  mandos locales (poll)
-   * @param matchOpts   () → { stage, hooks } para crear cada combate
+   * @param matchOpts   (seed) → { stage, hooks } para crear cada combate
    * @param pickFor     (side) → personaje marcado de entrada
    * @param on          { status(texto), code(código),
    *                      screen('select' | 'vs' | 'result')  cambio de pantalla,
@@ -373,7 +373,7 @@ export class OnlineGame {
     this.desynced = false;
     this.doneT = 0;
     this.clearAway();
-    this.match = new Match({ ...this.matchOpts(), cfgs: picks.map((i) => ROSTER[i]), seed });
+    this.match = new Match({ ...this.matchOpts(seed), cfgs: picks.map((i) => ROSTER[i]), seed });
     this.sendState();
     this.on.screen?.('vs');
   }

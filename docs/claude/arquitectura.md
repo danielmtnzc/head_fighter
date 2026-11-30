@@ -28,7 +28,7 @@ src/characters/fighterRenderer.js  dibujo del cuerpo por piezas
 src/characters/heads.js       cabezas (foto o dibujo paramétrico), independientes del cuerpo
 src/input/                    keyboard.js (dos esquemas), touch.js (joystick + botones)
 src/ai/ai.js                  IA del rival
-src/stages/azotea.js          escenario
+src/stages/                   escenarios (uno por archivo), sorteo (index.js) y piezas comunes
 src/ui/hud.js, select.js      HUD y pantalla de selección
 src/ui/lobby.js               pantalla online (crear o unirse a una sala)
 src/net/                      modo online (ver online.md): rng.js (azar con semilla), checksum.js (hash del estado),
