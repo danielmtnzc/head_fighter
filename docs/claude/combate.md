@@ -36,27 +36,29 @@ Un archivo por escena, registrada en `index.js`. Regla del usuario: cada remate 
 
 `Scene` (`scene.js`) es solo infraestructura: reloj, colocación, cámara (`camera(t)`), `hold` para el ganador, `mode`/`fate` para el rival, `extra()` para acompañantes y capas que cada escena sustituye (contrato completo en su cabecera). Duran unos 9-10 s. El cartel (`drawTitle`) debe haber desaparecido al acabar, porque la pantalla de resultado ocupa su sitio. Sin `shadowBlur` ni gradientes nuevos en cada fotograma (`cached()`), por el móvil. Si algo cae fuera de las bandas de cine, bajar el zoom: encima del suelo caben unas 370 / zoom unidades.
 
-| id | Escena (`type`) | Ambiente y desenlace |
-|---|---|---|
-| rayo | `blackout` | Apagón a oscuras; el rival cae frito y tieso |
-| brasas | `barbecue` | Programa de cocina; servido en plato con manzana |
-| tanque | `meteor` | Radar y salto desde el espacio; enterrado hasta el cuello |
-| chispa | `thousandSlaps` | Recreativa de los 90; CONTINUE? y GAME OVER |
-| nani | `shootingGallery` | Feria de noche; a las estrellas y peluche de premio |
-| kalong | `openBar` | Discoteca; se duerme roncando |
-| jd | `giantKnight` | Película de serie B; estampado contra el objetivo |
-| pipo | `xray` | Hospital y radiografía; escayolado y con muletas |
-| minimocho | `greenTsunami` | Telediario del tiempo; vuelve flotando con un pez |
-| mogailes | `familyBrawl` | Tebeo en viñetas; manteo y foto polaroid |
-| escu | `lastRound` | Bar El Carmen a tiza; sacudido boca abajo hasta pagar |
-| loison | `magicTrick` | Teatro de magia; serrado y convertido en conejo |
-| huesito | `humanTower` | Lucha libre; cuenta de tres y cinturón |
-| zelaking | `kingCloud` | Salón de los 70; se hincha, revienta y cae como una hoja |
-| lisa | `bootCamp` | Cinta de aeróbic de los 80; rebobinado y panza arriba |
-| chemi | `searchIt` | Pantalla de móvil; atrapado en un vídeo viral |
-| doblev | `penalty` | Estadio de noche; el rival de portero acaba dentro de la red |
-| ara | `yellowSerum` | Laboratorio de tebeo; suero amarillo y el rival convertido en bichito recluta |
-| romy | `military` | Patio de cuartel al atardecer; rival rapado, de recluta y barriendo |
+| id | Escena (`type`) | Ambiente y desenlace | Combo |
+|---|---|---|---|
+| rayo | `blackout` | Apagón a oscuras; el rival cae frito y tieso | PKE |
+| brasas | `barbecue` | Programa de cocina; servido en plato con manzana | KEP |
+| tanque | `meteor` | Radar y salto desde el espacio; enterrado hasta el cuello | EPK |
+| chispa | `thousandSlaps` | Recreativa de los 90; CONTINUE? y GAME OVER | EKP |
+| nani | `shootingGallery` | Feria de noche; a las estrellas y peluche de premio | PSK |
+| kalong | `openBar` | Discoteca; se duerme roncando | PKS |
+| jd | `villageBrawl` | Verbena del pueblo; nube de pelea, cabezazo y montón con JD sentado encima | SPK |
+| pipo | `xray` | Hospital y radiografía; escayolado y con muletas | SKP |
+| minimocho | `greenTsunami` | Telediario del tiempo; vuelve flotando con un pez | KSP |
+| mogailes | `familyBrawl` | Tebeo en viñetas; manteo y foto polaroid | KPS |
+| escu | `lastRound` | Bar El Carmen a tiza; sacudido boca abajo hasta pagar | ESP |
+| loison | `badTrip` | Cartón en la lengua, mundo que se derrite y elefantes rosas; abrazado a una farola | EPS |
+| huesito | `humanTower` | Lucha libre; cuenta de tres y cinturón | PSE |
+| zelaking | `kingCloud` | Salón de los 70; se hincha, revienta y cae como una hoja | PES |
+| lisa | `bootCamp` | Cinta de aeróbic de los 80; rebobinado y panza arriba | SPE |
+| chemi | `searchIt` | Pantalla de móvil; atrapado en un vídeo viral | SEP |
+| doblev | `penalty` | Estadio de noche; arranca la pierna entera y la chuta de balón, plano corto en cámara lenta, el portero acaba en la red | KSE |
+| ara | `yellowSerum` | Laboratorio de tebeo; suero amarillo y el rival convertido en bichito recluta | PEK |
+| romy | `military` | Patio de cuartel al atardecer; rival rapado, de recluta y barriendo | KPE |
+
+**Combinación del remate** (`finisher.combo`): cada personaje tiene la suya, distinta de las demás; la tabla las abrevia con S = salto, P = puño, K = patada y E = especial. Hay 4 botones y 24 órdenes de tres botones distintos; `tools/sim.mjs` falla si dos personajes comparten una o si falta. Libres: `jump+kick+special`, `special+jump+kick`, `jump+special+kick`, `kick+special+jump` y `special+kick+jump`.
 
 ## IA (`src/ai/ai.js`)
 

@@ -19,7 +19,7 @@ export default {
     detail: 'blazer', detailColor: '#4b5059', scale: 1, build: 'pocoGordo', legs: 1,
   },
   stats: { health: 160, speed: 0.94, jump: 0.95, power: 1.04, weight: 1.1 },
-  finisher: { type: 'lastRound', name: 'La última ronda' },
+  finisher: { type: 'lastRound', name: 'La última ronda', combo: ['special', 'jump', 'punch'] },
   entrance: 'cheers',
   special: {
     name: 'Ronda de pollos',

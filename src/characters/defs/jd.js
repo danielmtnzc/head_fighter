@@ -19,8 +19,8 @@ export default {
     detail: 'overalls', detailColor: '#3f6499', scale: 0.9, build: 'medioFuerte', legs: 0.8,
   },
   stats: { health: 150, speed: 1.1, jump: 1.06, power: 1, weight: 1 },
-  finisher: { type: 'giantKnight', name: 'Mini Peka gigante' },
-  entrance: 'cannonball',
+  finisher: { type: 'villageBrawl', name: 'Pelea en las fiestas', combo: ['jump', 'punch', 'kick'] },
+  entrance: 'tractor',
   special: {
     name: 'Cabezazo de Mini Peka',
     description: 'Se transforma en un mini caballero de hierro, sale corriendo y arrea un cabezazo.',

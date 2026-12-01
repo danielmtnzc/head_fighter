@@ -18,7 +18,7 @@ export default {
     detail: 'beca', detailColor: '#e8702a', scale: 1.04, build: 'fuerte', legs: 1.45,
   },
   stats: { health: 148, speed: 1, jump: 1.02, power: 1, weight: 1 },
-  finisher: { type: 'shootingGallery', name: 'La caseta de feria' },
+  finisher: { type: 'shootingGallery', name: 'La caseta de feria', combo: ['punch', 'jump', 'kick'] },
   entrance: 'fairground',
   special: {
     name: 'Disparo de escopeta de feria',

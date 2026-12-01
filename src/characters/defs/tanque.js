@@ -12,7 +12,7 @@ export default {
   },
   body: { shirt: '#2ec4b6', shorts: '#14403c', skin: '#e8b48a', gloves: '#f4f1de', shoes: '#3d405b', detail: 'stripe', scale: 1.1, build: 'muyGordo' },
   stats: { health: 152, speed: 0.8, jump: 0.88, power: 1.05, weight: 1.25 },
-  finisher: { type: 'meteor', name: 'El meteorito' },
+  finisher: { type: 'meteor', name: 'El meteorito', combo: ['special', 'punch', 'kick'] },
   entrance: 'crane',
   special: {
     name: 'Terremoto',

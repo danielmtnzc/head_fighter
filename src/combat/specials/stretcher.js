@@ -11,7 +11,7 @@ function drawStretcher(ctx, t) {
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  drawBicho(ctx, { x: -74, s: 0.9, step: t * 22, arm: 'front', expr: 'attack' });
+  drawBicho(ctx, { x: -86, s: 0.9, step: t * 22, arm: 'front', expr: 'attack' });
   const box = (fill, x, y, w, h, r) => {
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, r);
@@ -57,7 +57,7 @@ function drawStretcher(ctx, t) {
   ctx.arc(44, -63, 20, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
-  drawBicho(ctx, { x: 72, s: 0.9, step: t * 22 + 1.6, expr: 'attack' });
+  drawBicho(ctx, { x: 84, s: 0.9, step: t * 22 + 1.6, expr: 'attack' });
   ctx.restore();
 }
 

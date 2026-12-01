@@ -45,6 +45,30 @@ function strokeLimb(ctx, o, pts, w, c1, c2) {
   ctx.stroke();
 }
 
+/** Las tres franjas del chándal (body.tracksuit = su color) a lo largo de una manga o pernera. */
+function drawStripes(ctx, o, [jx, jy, ex, ey], w, color) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = w * 0.11;
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'round';
+  for (const k of [-0.27, 0, 0.27]) {
+    // cada franja, desplazada de lado respecto a cada tramo
+    const side = (x0, y0, x1, y1) => {
+      const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+      return [(-(y1 - y0) / len) * w * k, ((x1 - x0) / len) * w * k];
+    };
+    const [ax, ay] = side(o[0], o[1], jx, jy);
+    const [bx, by] = side(jx, jy, ex, ey);
+    ctx.beginPath();
+    ctx.moveTo(o[0] + ax, o[1] + ay);
+    ctx.lineTo(jx + (ax + bx) / 2, jy + (ay + by) / 2);
+    ctx.lineTo(ex + bx, ey + by);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** Tatuajes sobre un brazo o una pierna (body.tattoos = color de la tinta). */
 function inkLimb(ctx, o, pts, w, ink, skipUpper = false) {
   const [jx, jy, ex, ey] = pts;
@@ -89,7 +113,8 @@ function drawArm(ctx, o, a, st, body) {
   const { arm } = buildOf(body);
   // sin mangas: la camiseta de baloncesto o body.sleeveless
   const sleeve = body.detail === 'basket' || body.sleeveless ? body.skin : body.shirt;
-  strokeLimb(ctx, o, pts, 9 * arm, sleeve, body.skin);
+  strokeLimb(ctx, o, pts, 9 * arm, sleeve, body.tracksuit ? body.shirt : body.skin);
+  if (body.tracksuit) drawStripes(ctx, o, pts, 9 * arm, body.tracksuit);
   if (body.tattoos) inkLimb(ctx, o, pts, 9 * arm, body.tattoos);
   const r = 9.5 * (1 + (arm - 1) * 0.35) * (1 + (st - 1) * 0.3);
   ctx.beginPath();
@@ -148,9 +173,34 @@ function drawKnee(ctx, [jx, jy], w, body) {
   ctx.stroke();
 }
 
+/** Muñón de la pierna arrancada (body.legGone): un tocón con la costura de la rodilla de goma. */
+function drawStump(ctx, o, w, body) {
+  ctx.lineCap = 'round';
+  for (const [lw, c] of [[w + 5, OUTLINE], [w, body.shorts]]) {
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(o[0], o[1]);
+    ctx.lineTo(o[0] - 1, o[1] + 6);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.ellipse(o[0] - 1, o[1] + 9, w * 0.46, w * 0.3, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#f7e9d4';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = OUTLINE;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(o[0] - 1, o[1] + 9, w * 0.13, 0, Math.PI * 2);
+  ctx.fillStyle = '#c9ad85';
+  ctx.fill();
+}
+
 function drawLeg(ctx, o, a, st, body, steel = false, front = false) {
   const pts = limb(o, a[0], a[1], SK.thigh, SK.shin, st + legExtra(body));
-  strokeLimb(ctx, o, pts, 10 * buildOf(body).leg, body.shorts, body.skin);
+  strokeLimb(ctx, o, pts, 10 * buildOf(body).leg, body.shorts, body.tracksuit ? body.shorts : body.skin);
+  if (body.tracksuit) drawStripes(ctx, o, pts, 10 * buildOf(body).leg, body.tracksuit);
   if (body.tattoos) inkLimb(ctx, o, pts, 10 * buildOf(body).leg, body.tattoos, true);
   if (body.socks) drawSock(ctx, pts, 10 * buildOf(body).leg, body);
   if (front && (body.kneeBrace || body.kneeGone)) drawKnee(ctx, pts, 10 * buildOf(body).leg, body);
@@ -298,6 +348,59 @@ function drawTorso(ctx, body, facing = 1) {
       ctx.lineTo(-ww + 6, -35);
       ctx.lineTo(ww - 6, -35);
       ctx.lineTo(ww - 3, -27);
+      ctx.stroke();
+      break;
+    }
+    case 'trackJacket': {
+      // chaqueta de chándal con cremallera, riñonera cruzada al pecho y cadenón (detailColor).
+      // La cabezota tapa el cuello: todo va bajo para que se vea
+      ctx.strokeStyle = body.tracksuit || '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(4, -52);
+      ctx.lineTo(4, -27);
+      ctx.stroke();
+      ctx.lineCap = 'round';
+      // correa desde el hombro de delante y la riñonera sobre las costillas de atrás
+      for (const [width, color] of [[6, OUTLINE], [3.6, '#565b6b']]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(hw - 2, -52);
+        ctx.lineTo(-hw, -30);
+        ctx.stroke();
+      }
+      ctx.save();
+      ctx.translate(-6, -35);
+      ctx.rotate(-0.5);
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2;
+      roundRect(ctx, -10, -6, 20, 12, 6);
+      ctx.fillStyle = '#565b6b';
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-6, -1.5);
+      ctx.lineTo(6, -1.5);
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+      // cadena de oro con medallón, por encima de todo
+      for (const [width, color] of [[5.8, OUTLINE], [3.4, body.detailColor]]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(-4, -50);
+        ctx.quadraticCurveTo(8, -13, 16, -50);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(7, -31.5, 3.8, 0, Math.PI * 2);
+      ctx.fillStyle = body.detailColor;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = OUTLINE;
       ctx.stroke();
       break;
     }
@@ -641,6 +744,24 @@ function drawTorso(ctx, body, facing = 1) {
       ctx.arc(4, -43, 4.2, 0, Math.PI * 2);
       ctx.stroke();
       break;
+    case 'pharmacyCoat':
+      // bata de farmacia abierta sobre camisa (detailColor) y corbata, con la cruz verde
+      ctx.beginPath();
+      [[-8, -58], [16, -58], [8, -26], [1, -26]].forEach(([x, y]) => ctx.lineTo(x, y));
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = body.tieColor || '#151018';
+      ctx.beginPath();
+      [[2, -55], [7, -55], [6.5, -34], [4.5, -29], [2.5, -34]].forEach(([x, y]) => ctx.lineTo(x, y));
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#1fae5b';
+      ctx.fillRect(-12.5, -48, 4, 12);
+      ctx.fillRect(-16.5, -44, 12, 4);
+      break;
     case 'labcoat':
       // bata abierta sobre el pijama de hospital (detailColor) y fonendo al cuello
       ctx.beginPath();
@@ -730,10 +851,12 @@ function drawBody(ctx, f) {
   // El pie más bajo se apoya en el suelo (salvo en el aire o tumbado)
   let ground = f.onGround ? 0 : -legExtra(body) * (SK.thigh + SK.shin);
   if (f.onGround) {
-    const lowest = Math.max(legF[3], legB[3]) + 6;
+    const lowest = Math.max(f.legStretchT > 0 ? -Infinity : legF[3], body.legGone ? -Infinity : legB[3]) + 6;
     ground = -lowest * Math.max(0, 1 - Math.abs(p.rot) * 1.2);
   }
-  ctx.translate(0, p.dy + ground);
+  // a la pata coja: bota a cada paso
+  const hop = body.legGone && f.onGround ? Math.abs(Math.sin(f.animT * 13)) * 6 : 0;
+  ctx.translate(0, p.dy + ground - hop);
   ctx.translate(0, -24);
   ctx.rotate(p.rot);
   ctx.translate(0, 24);
@@ -749,10 +872,12 @@ function drawBody(ctx, f) {
   drawArm(ctx, shoulderB, p.ab, p.asB, body);
   ctx.restore();
 
-  drawLeg(ctx, hipB, p.lb, p.lsB, body);
+  if (body.legGone) drawStump(ctx, hipB, 10 * buildOf(body).leg, body);
+  else drawLeg(ctx, hipB, p.lb, p.lsB, body);
   // sin rótula mientras la tiene rodando por el campo (f.kneeOutT, lo refresca el especial)
   const frontBody = f.kneeOutT > 0 ? { ...body, kneeGone: true } : body;
-  drawLeg(ctx, hipF, p.lf, p.lsF, frontBody, body.steelKnee, true);
+  // con la pierna delantera estirada fuera (f.legStretchT, lo refresca el especial) no se dibuja
+  if (f.legStretchT <= 0) drawLeg(ctx, hipF, p.lf, p.lsF, frontBody, body.steelKnee, true);
 
   ctx.save();
   torso();

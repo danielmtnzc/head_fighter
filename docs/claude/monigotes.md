@@ -96,7 +96,7 @@ Si la foto es pequeña o no se distingue un rasgo, no inventarlo; pedir otra si 
 
 - Siempre caricatura (`type: 'drawn'`), nunca la foto recortada. El juego no usa la foto original (ver «Fotos originales»).
 - Reutilizar primero lo que hay en `art`. Si un rasgo no existe, añadirlo a `src/characters/heads.js` como opción reutilizable, sin cambiar a los demás.
-- El pelo es lo que más distingue: evitar que dos amigos compartan peinado idéntico. Usados: `quiff` (Ñañi), `military` (KalonG), `fringe` (JD), `curtain` (Pipo), `buzz` (MiniMocho), `bangs` (Mogailes), `pomp` (Escu), `shaved` (Loison), `curly` (Huesito), `wavy` con `sweatband` (Zelaking), `long` (Lisa), `mop` (Chemi), `ringlets` (Doble V), `balayage` (Ara), `tousled` (Romy).
+- El pelo es lo que más distingue: evitar que dos amigos compartan peinado idéntico. Usados: `quiff` (Ñañi), `military` (KalonG), `fringe` (JD), `curtain` (Pipo), `buzz` (MiniMocho), `bangs` (Mogailes), `pomp` (Escu), `shaved` (Loison), `curly` (Huesito), `wavy` con `sweatband` (Zelaking), `long` (Lisa), `mop` (Chemi), `ringlets` (Doble V), `balayage` (Ari), `tousled` (Romy).
 - Coordenadas en radios de cabeza, mirando a la derecha en tres cuartos: una sola oreja, la de la izquierda.
 - Altura: `body.legs` alarga o acorta piernas y `body.scale` agranda todo; valores en «Alturas».
 - `head.size` cerca de 1; si el pelo sube mucho, comprobar que no se corta en los retratos.
@@ -117,9 +117,11 @@ Todo personaje es de uno de estos cuatro tipos. Según la altura real: **pequeñ
 | Tipo | Altura | Valores de partida (`body`) | Personajes |
 |---|---|---|---|
 | Pequeño | menos de 122 | `scale 0.92, legs 0.85` | JD (113), Chispa (120), Lisa (118) |
-| Medio | 122–136 | `scale 1, legs 1` | Mogailes (128), Rayo (128), KalonG (128), Escu (128), Zelaking (128), Ara (128), MiniMocho (129), Brasas (131) |
+| Medio | 122–136 | `scale 1, legs 1` | Mogailes (128), Rayo (128), KalonG (128), Escu (128), Zelaking (128), Ari (128), MiniMocho (129), Brasas (131) |
 | Alto | 137–148 | `scale 1.04, legs 1.45` | Ñañi (143), Pipo (143), Tanque (143), Loison (143), Huesito (143), Chemi (143) |
 | Súper alto | más de 148 | `scale 1.08, legs 1.9` (159) | Doble V (159), Romy (168, `legs 2.3` por medir 2,10) |
+
+En la vista previa de la selección, los que no caben se dibujan un poco más pequeños, de pie como el resto (`ROOM` en `src/ui/select.js`); al usuario no le gustaron agachados.
 
 JD debe seguir siendo el más bajo. La caja de colisión es igual para todos: la altura es solo visual. Al crear un personaje o cambiarle la altura, actualizar esta tabla.
 
@@ -146,7 +148,7 @@ Se elige con `body.build`; los valores de cada tipo están en `src/characters/bu
 | Medio-delgado | `medioDelgado` | MiniMocho, Mogailes |
 | Normal | `normal` | Romy |
 | Medio-fuerte | `medioFuerte` | JD |
-| Fuerte | `fuerte` | Ñañi, Brasas, Huesito, Lisa, Chemi, Doble V, Ara |
+| Fuerte | `fuerte` | Ñañi, Brasas, Huesito, Lisa, Chemi, Doble V, Ari |
 | Medio-relleno | `medioRelleno` | KalonG, Pipo |
 | Un poco gordo (gordito) | `pocoGordo` | Escu, Zelaking |
 | Gordo | `gordo` | ninguno todavía |
@@ -167,6 +169,10 @@ La cabeza tapa buena parte del torso, así que las diferencias deben exagerarse 
 - Personajes o marcas de terceros: diseño propio que haga el guiño, sin copiar su aspecto ni logotipos.
 - Daño de 19 a 22 y recarga de 8 s como punto de partida; debe poder esquivarse.
 
+## Combinación del remate
+
+Cada personaje tiene su propia combinación de tres botones (`finisher.combo`), distinta de las demás. Al crear uno, escoger una de las libres de la tabla de docs/claude/combate.md; `node tools/sim.mjs` avisa si se repite.
+
 ## Entrada al combate
 
 Cada personaje tiene su propia entrada (`src/entrances/`, campo `entrance`), relacionada con su ulti o su frase: puesta en escena, llegada, rótulo, tipografía y sonido distintos de las demás. Dura lo que `SEG` (2,5 s), es solo imagen y acaba con el personaje de pie en su sitio y sin objetos. Probarla con `?entrada=<id>`.
@@ -186,5 +192,5 @@ Al terminar, decir al usuario qué se ha inventado (frase, textos, color) para q
 - Las fotos originales se conservan en `fotos/<id>/`, solo en local: nunca se suben.
 - Frase de presentación relacionada con el superataque.
 - Si dice qué texto «pondrá» el superataque, va tal cual al impactar (p. ej. ¡RODILLA DE ACERO!).
-- Las entradas tienen toque personal, cuidadas y sin repetirse entre personajes.
+- Las entradas tienen toque personal, cuidadas y sin repetirse entre personajes. Deben tener sentido con la gracia del personaje (un coche no pintaba nada en la de Mogailes y sus primos).
 - Cada personaje puede estar en LPS, en La Quinta del Buitre, en Minaya o en varios.

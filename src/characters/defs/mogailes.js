@@ -18,8 +18,8 @@ export default {
     detail: 'straps', detailColor: '#0f1218', scale: 1, build: 'medioDelgado', legs: 1,
   },
   stats: { health: 165, speed: 1.03, jump: 1.02, power: 1.12, weight: 1 },
-  finisher: { type: 'familyBrawl', name: 'Los primos al completo' },
-  entrance: 'cousinsCar',
+  finisher: { type: 'familyBrawl', name: 'Los primos al completo', combo: ['kick', 'punch', 'jump'] },
+  entrance: 'palmas',
   special: {
     name: 'Paliza de las 600',
     description: 'Silba y sus primos llegan corriendo a repartir en tromba.',

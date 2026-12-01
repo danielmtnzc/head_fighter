@@ -1,9 +1,10 @@
-// REMATE DE DOBLE V: «Penalti decisivo». Final en un estadio de noche, minuto 90+4: se saca
-// la rótula, la planta en el punto de penalti, el rival hace de portero, carrera, chut a
-// cámara lenta y el portero acaba dentro de la portería, enredado en la red. Marcador y
-// ¡GOOOL!
+// REMATE DE DOBLE V: «Penalti decisivo». Final en un estadio de noche, minuto 90+4: se arranca
+// la pierna entera y la planta en el punto de penalti a modo de balón; el rival hace de portero.
+// Carrerilla a la pata coja, plano corto en cámara lenta (REPETICIÓN) del chut con la pierna que
+// le queda, la pierna entra girando y el portero acaba dentro de la portería, enredado en la
+// red. Marcador y ¡GOOOL!
 import { Scene, scene, OUTLINE, lerp, rand, clamp, prog, ramp, backOut, window01, text, label, circle, rect, poly, sfx } from './scene.js';
-import { ITEMS } from '../specials/items.js';
+import { drawLegProp } from '../../characters/legProp.js';
 import { tone, noise } from '../../engine/audio.js';
 
 const POP = 2.35; // se saca la rótula
@@ -19,7 +20,8 @@ class Penalty extends Scene {
   static spread = [215, 175];
 
   slowmo(t) {
-    return t > KICK + 0.12 && t < this.hitAt ? 0.45 : 1;
+    if (t > KICK - 0.1 && t < KICK + 0.32) return 0.2; // el golpeo, en plano corto
+    return t >= KICK + 0.32 && t < this.hitAt ? 0.45 : 1;
   }
 
   /** x del punto de penalti. */
@@ -28,6 +30,7 @@ class Penalty extends Scene {
   }
 
   camera(t) {
+    if (t >= KICK - 0.1 && t < KICK + 0.32) return { x: this.spot - this.dir * 30, zoom: 2.0, y: 60, speed: 14 };
     if (t >= POP - 0.2 && t < WHISTLE - 0.3) return { x: this.spot - this.dir * 40, zoom: 1.75 };
     if (t >= WHISTLE - 0.3 && t < KICK) return { x: this.mid, zoom: 1.18 };
     if (t >= KICK && t < this.hitAt) return { x: this.ballAt(t).x, zoom: 1.5, speed: 9 };
@@ -36,11 +39,14 @@ class Penalty extends Scene {
     return null;
   }
 
-  /** Posición de la rótula: plantada, volando y botando en la red. */
+  /** Posición de la pierna-balón: en la mano, plantada, volando y botando en la red. */
   ballAt(t) {
     const { dir, spot } = this;
-    const ground = -17;
-    if (t < KICK) return { x: spot, y: lerp(-48, ground, ramp(t, PLANT - 0.35, PLANT)) };
+    const ground = -11;
+    if (t < KICK) {
+      const k = ramp(t, PLANT - 0.45, PLANT);
+      return { x: lerp(this.w.x + dir * 34, spot, k), y: lerp(-48, ground, k) };
+    }
     const end = this.to.l - dir * 8;
     if (t < this.hitAt) {
       const k = prog(t, KICK, this.hitAt);
@@ -53,10 +59,10 @@ class Penalty extends Scene {
 
   act(t) {
     const { w, l, fx, dir, spot } = this;
-    // la rótula
-    if (t >= POP - 0.25 && t < PLANT) this.hold('kneeGrab');
+    // la pierna entera
+    if (t >= POP - 0.25 && t < PLANT) this.hold('legGrab');
     if (this.cue('pop', POP)) {
-      this.hold('kneeGrab', { form: { ...w.cfg, body: { ...w.cfg.body, kneeGone: true } } });
+      this.hold('legGrab', { form: { ...w.cfg, body: { ...w.cfg.body, legGone: true } } });
       fx.text(w.x + dir * 40, -165, '¡CLAC!', '#fff3c4', 46, 0.8);
       fx.flash('#fff', 0.4);
       sfx.hit(3);
@@ -69,20 +75,20 @@ class Penalty extends Scene {
     // coge carrerilla
     if (t >= PLANT && t < WHISTLE) {
       w.x = lerp(spot - dir * 52, spot - dir * 190, ramp(t, PLANT + 0.1, WHISTLE - 0.1));
-      this.hold('kneeHop');
+      this.hold('legHop');
     }
     if (this.cue('whistle', WHISTLE)) {
       sfx.whistle();
       fx.text(this.mid, -215, '¡PIII!', '#ffffff', 34, 0.6);
     }
-    if (t >= WHISTLE && t < RUN[0]) this.hold('dashCharge');
+    if (t >= WHISTLE && t < RUN[0]) this.hold('legWind');
     if (t >= RUN[0] && t < RUN[1]) {
       const k = prog(t, RUN[0], RUN[1]);
       w.x = lerp(spot - dir * 190, spot - dir * 52, k * k);
       w.walkPhase += 0.45;
       this.hold('headRun');
     }
-    if (t >= RUN[1] && t < KICK) this.hold('kneeShotWind');
+    if (t >= RUN[1] && t < KICK) this.hold('legWind');
     this.each('drum', WHISTLE + 0.25, KICK - 0.15, 0.2, () => tone({ type: 'sine', f: 95, f2: 55, dur: 0.12, vol: 0.3 }));
     if (this.cue('kick', KICK)) {
       fx.impact(spot, -20, 2, '#fff3c4');
@@ -90,7 +96,7 @@ class Penalty extends Scene {
       this.match.camera.shake(12);
       sfx.shotgun();
     }
-    if (t >= KICK && t < this.winAt) this.hold('kneeShot');
+    if (t >= KICK && t < this.winAt) this.hold('legKick');
     if (t >= KICK && t < this.hitAt) {
       const b = this.ballAt(t);
       fx.glow(b.x - dir * 18, b.y + rand(-8, 8), '#d9a21b', rand(10, 20), 0.3);
@@ -125,8 +131,8 @@ class Penalty extends Scene {
   }
 
   onWin() {
-    this.release(); // se vuelve a poner la rótula
-    this.w.state = 'win';
+    // celebra a la pata coja, con los brazos en alto; la pierna se queda dentro de la red
+    this.hold('win', { form: { ...this.w.cfg, body: { ...this.w.cfg.body, legGone: true } } });
     sfx.win();
   }
 
@@ -218,13 +224,30 @@ class Penalty extends Scene {
 
   drawFront(ctx) {
     const t = this.t;
-    if (t < PLANT - 0.35) return;
-    if (t >= this.winAt) return; // se la ha vuelto a poner
+    if (t < POP) return;
     const b = this.ballAt(t);
     ctx.save();
     ctx.translate(b.x, b.y);
-    if (t >= KICK) ctx.rotate((Math.min(t, this.hitAt + 1) - KICK) * 17 * this.dir);
-    ITEMS.kneecap.draw(ctx);
+    ctx.scale(this.dir, 1); // el pie hacia la portería
+    if (t >= KICK) ctx.rotate((Math.min(t, this.hitAt + 1) - KICK) * 17);
+    else if (t < PLANT) ctx.rotate(-0.5 * (1 - ramp(t, PLANT - 0.45, PLANT)));
+    drawLegProp(ctx, this.w.cfg.body);
+    ctx.restore();
+  }
+
+  /** Etiqueta de repetición durante el plano corto del chut. */
+  drawScreen(ctx, view) {
+    const a = window01(this.t, KICK - 0.1, KICK + 0.32, 0.05, 0.08);
+    if (a <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    for (let y = 0; y < view.h; y += 4) ctx.fillRect(0, y, view.w, 1.4);
+    ctx.translate(view.w * 0.06, view.h * 0.3);
+    rect(ctx, '#d7332c', 0, -20, 190, 40, 6, 3);
+    circle(ctx, '#ffffff', 22, 0, 7, 0);
+    label(ctx, 'REPETICIÓN', 106, 2, 22, '#ffffff', { maxW: 140 });
+    label(ctx, 'CÁMARA LENTA', 0, 36, 16, '#ffffff', { align: 'left' });
     ctx.restore();
   }
 

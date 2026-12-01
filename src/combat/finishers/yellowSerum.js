@@ -1,9 +1,10 @@
-// REMATE DE ARA: «Suero amarillo». Laboratorio de tebeo con cartel de reclutamiento: dos
-// bichitos sujetan al rival, Ara saca una jeringa enorme y se la clava; el rival se hincha,
+// REMATE DE ARI: «Suero amarillo». Laboratorio de tebeo con cartel de reclutamiento: dos
+// bichitos sujetan al rival, Ari (de médica) saca una jeringa enorme y se la clava; el rival se hincha,
 // parpadea en amarillo y sale convertido en un bichito con su cara. Desfila el último,
 // tropieza, y Ara saluda. ¡UN RECLUTA MÁS!
 import { Scene, scene, OUTLINE, lerp, prog, ramp, backOut, window01, text, label, circle, rect, poly, oval, sfx } from './scene.js';
 import { drawBicho, BICHO_YELLOW } from '../../characters/bichos.js';
+import { variant } from '../../entrances/base.js';
 import { SpeechBubble } from '../specials/bubble.js';
 import { tone, noise } from '../../engine/audio.js';
 
@@ -45,6 +46,13 @@ class YellowSerum extends Scene {
   static timing = { hitAt: 5.3, winAt: 7.9 };
   static outro = 2.0;
   static spread = [200, 130];
+
+  constructor(match, side) {
+    super(match, side);
+    // de médica durante todo el remate: bata y fonendo
+    this.coat = variant(this.w.cfg, { body: { shirt: '#f6f8fb', detail: 'labcoat', detailColor: '#2bb3a3' } });
+    this.hold('idle', { form: this.coat });
+  }
 
   camera(t) {
     if (t >= DRAW && t < LUNGE[0]) return { x: this.w.x + this.dir * 40, zoom: 1.6 };
@@ -92,8 +100,7 @@ class YellowSerum extends Scene {
     this.each('pump', this.hitAt + 0.25, POOF - 0.15, 0.2, (i) => tone({ type: 'sine', f: 220 + i * 110, f2: 330 + i * 130, dur: 0.14, vol: 0.15 }));
     if (this.cue('poof', POOF)) {
       this.hideLoser = true;
-      this.release();
-      w.state = 'idle';
+      this.hold('idle'); // suelta la jeringa y sigue con la bata
       fx.flash(BICHO_YELLOW, 1);
       fx.impact(l.x, -60, 3, BICHO_YELLOW);
       fx.debris(l.x, -60, 22, BICHO_YELLOW, 380);
@@ -101,7 +108,7 @@ class YellowSerum extends Scene {
       this.match.camera.shake(18);
       sfx.boom();
     }
-    // Ara vuelve a su sitio para pasar revista
+    // Ari vuelve a su sitio para pasar revista
     if (t >= POOF) w.x = lerp(this.to.l - dir * 150, this.to.w, ramp(t, POOF + 0.15, MARCH + 0.3));
     if (t >= MARCH && t < this.winAt) this.hold('callGo');
     if (this.cue('whistle', MARCH)) sfx.whistle();
@@ -158,7 +165,7 @@ class YellowSerum extends Scene {
       rect(ctx, '#f2e3b6', -135, -345, 270, 190, 6, 5);
       rect(ctx, '#c1121f', -123, -333, 246, 36, 4, 3);
       label(ctx, 'RECLUTAMIENTO', 0, -314, 26, '#ffffff', { font: STENCIL, maxW: 228 });
-      drawBicho(ctx, { y: -192, s: 1.4, arm: 'front', expr: 'attack' });
+      drawBicho(ctx, { y: -192, s: 1.1, arm: 'front', expr: 'attack' });
       label(ctx, '¡TE QUEREMOS AMARILLO!', 0, -173, 17, '#1b2a1c', { font: STENCIL, maxW: 240 });
       // estanterías con matraces que burbujean
       for (const x of [-470, -290, 290, 470]) {
@@ -189,10 +196,10 @@ class YellowSerum extends Scene {
   drawBack(ctx) {
     const { t, dir } = this;
     if (t < MARCH - 0.1) return;
-    // la patrulla desfila por detrás, hacia Ara
+    // la patrulla desfila por detrás, hacia Ari
     for (let i = 0; i < 3; i++) {
       const k = prog(t, MARCH, this.end);
-      const x = this.to.l - dir * (20 + i * 58 + k * 90);
+      const x = this.to.l - dir * (20 + i * 74 + k * 90);
       ctx.save();
       ctx.globalAlpha = ramp(t, MARCH - 0.1 + i * 0.08, MARCH + 0.2 + i * 0.08);
       drawBicho(ctx, { x, y: -14, facing: -dir, step: t * 13 + i * 0.4, arm: t >= this.winAt ? 'salute' : 'down' });
@@ -207,13 +214,13 @@ class YellowSerum extends Scene {
       const k = ramp(t, HOLD, HOLD + 0.5);
       const out = ramp(t, this.hitAt + 0.2, POOF) * 34;
       for (const side of [-1, 1]) {
-        drawBicho(ctx, { x: this.l.x + side * (lerp(420, 58, k) + out), facing: -side, step: k < 1 ? t * 22 : null, arm: 'front', expr: 'attack', s: 0.95 });
+        drawBicho(ctx, { x: this.l.x + side * (lerp(420, 68, k) + out), facing: -side, step: k < 1 ? t * 22 : null, arm: 'front', expr: 'attack', s: 0.95 });
       }
     }
     if (this.hideLoser) {
       const r = this.recruitAt(t);
       drawBicho(ctx, {
-        x: r.x, facing: -dir, rot: r.rot, step: r.moving ? t * 15 : null, s: 1.15, face: this.l.cfg,
+        x: r.x, facing: -dir, rot: r.rot, step: r.moving ? t * 15 : null, s: 1, face: this.l.cfg,
         expr: r.rot ? 'hurt' : 'idle', arm: r.moving || r.rot ? 'down' : 'salute', t,
       });
     }

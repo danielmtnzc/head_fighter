@@ -30,6 +30,21 @@ for (let i = PAIRS.length - 1; i >= 0; i--) {
   }
 }
 
+// cada personaje tiene su propia combinación de remate (hay 4 botones: salto, puño, patada y especial)
+const combos = new Map();
+for (const c of ROSTER) {
+  const key = (c.finisher?.combo || []).join('+');
+  if (!key) {
+    console.error(`FALLO: ${c.id} no tiene combinación de remate (finisher.combo)`);
+    process.exit(1);
+  }
+  if (combos.has(key)) {
+    console.error(`FALLO: ${c.id} y ${combos.get(key)} comparten la combinación de remate ${key}`);
+    process.exit(1);
+  }
+  combos.set(key, c.id);
+}
+
 const used = [...new Set(ROSTER.map((c) => c.special.type))];
 const missing = used.filter((t) => !seen.has(t));
 if (missing.length) {

@@ -79,6 +79,13 @@ const STATIC = {
   kneeHop: [P({ lean: -0.05, af: [1.5, 0.3], asF: 1.5, ab: [-1.7, -0.3], asB: 1.5, lf: [0.65, -1.9], lb: [-0.05, -0.05], headTilt: 0.08 }), 24],
   kneeShotWind: [P({ lean: 0.12, lf: [-1.0, -1.3], lsF: 1.5, lb: [0.1, -0.2], af: [1.7, 0.3], asF: 1.6, ab: [-1.3, -0.3], headTilt: 0.05 }), 30],
   kneeShot: [P({ lean: -0.34, lf: [1.55, -0.05], lsF: 3, lb: [-0.2, 0], af: [-0.8, 0.5], ab: [1.5, 0.3], asB: 1.5, headTilt: 0.14 }), 55],
+  // sentado, con el puño en alto (encima de un montón)
+  sit: [P({ lean: -0.1, headTilt: -0.08, lf: [1.5, -1.35], lb: [1.2, -1.15], af: [2.55, 0.35], asF: 2.4, ab: [-0.55, 0.5] }), 22],
+  // pierna arrancada (remate penalty): la tira, salta a la pata coja y chuta con la que le queda
+  legGrab: [P({ lean: 0.5, headTilt: -0.1, af: [0.5, 0.3], ab: [0.9, 0.4], lf: [0.5, -0.6], lb: [-0.8, 0.3] }), 28],
+  legHop: [P({ lean: 0, af: [1.7, 0.4], asF: 1.4, ab: [-1.5, -0.3], lf: [0.1, -0.2], lb: [-0.1, -0.1] }), 24],
+  legWind: [P({ lean: -0.2, dy: 4, lf: [-0.9, -1.4], lsF: 1.3, af: [1.4, 0.3], ab: [-1.3, -0.4], headTilt: 0.1 }), 30],
+  legKick: [P({ lean: -0.38, dy: -18, lf: [1.7, -0.05], lsF: 2.4, af: [-0.7, 0.5], ab: [1.4, 0.3], headTilt: 0.14 }), 55],
   // saludo militar: la mano a la frente
   salute: [P({ lean: -0.1, headTilt: -0.06, af: [2.2, 0.75], asF: 2.8, ab: [-0.15, 0.2], lf: [0.12, -0.05], lb: [-0.12, 0] }), 30],
   uppercut: [P({ lean: -0.2, dy: -8, af: [2.75, 0.15], asF: 2.2, ab: [-0.7, 1.0], lf: [0.2, -0.1], lb: [-0.3, 0.2], headTilt: -0.2, sy: 1.1, sx: 0.94 }), 60],

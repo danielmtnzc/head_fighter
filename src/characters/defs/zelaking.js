@@ -21,7 +21,7 @@ export default {
     detail: 'hoodie', detailColor: '#c6f432', scale: 1, build: 'pocoGordo', legs: 1,
   },
   stats: { health: 160, speed: 1, jump: 0.98, power: 1.05, weight: 1.1 },
-  finisher: { type: 'kingCloud', name: 'El rey de la nube' },
+  finisher: { type: 'kingCloud', name: 'El rey de la nube', combo: ['punch', 'special', 'jump'] },
   entrance: 'smokeKing',
   special: {
     name: 'La Calada del Rey',

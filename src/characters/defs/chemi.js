@@ -20,7 +20,7 @@ export default {
     detail: 'crew', detailColor: '#bdb29c', scale: 1.04, build: 'fuerte', legs: 1.45,
   },
   stats: { health: 160, speed: 1.02, jump: 1, power: 1.1, weight: 1.1 },
-  finisher: { type: 'searchIt', name: 'Lo he buscado' },
+  finisher: { type: 'searchIt', name: 'Lo he buscado', combo: ['jump', 'special', 'punch'] },
   entrance: 'scrolling',
   special: {
     name: '¡Búscalo!',

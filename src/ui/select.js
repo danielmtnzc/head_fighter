@@ -8,6 +8,16 @@ import { sfx } from '../engine/audio.js';
 
 const STATS = [['VIDA', 'health', 180], ['VELOCIDAD', 'speed', 1.35], ['FUERZA', 'power', 1.3], ['SALTO', 'jump', 1.2]];
 
+// Alto que cabe en la vista previa, en píxeles del lienzo, sin contar el pelo
+const ROOM = 232;
+
+const heightOf = ({ head, body }) => (88 + 40 * (head.size || 1) + ((body.legs || 1) - 1) * 21) * (body.scale || 1);
+
+/** Vista previa de un luchador; a los que no caben se les encoge lo justo (solo aquí). */
+function drawPreview(c, f) {
+  drawFighterPreview(c, f, 126, 270, Math.min(1.6, ROOM / heightOf(f.cfg)));
+}
+
 /** Interrogación flotante en la vista previa de un lado aleatorio. */
 function drawMystery(c, t) {
   c.font = '200px Bangers, sans-serif';
@@ -240,7 +250,7 @@ export class SelectScreen {
       if (f) {
         f.animT += dt;
         f.animate(dt);
-        drawFighterPreview(c, f, 126, 270, 1.6);
+        drawPreview(c, f);
       } else drawMystery(c, this.t);
       s.buttons.forEach((b, i) => {
         const pc = b.firstChild.getContext('2d');

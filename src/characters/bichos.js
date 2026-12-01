@@ -1,9 +1,10 @@
-// Bichitos amarillos de Ara (especial, entrada y remate). Diseño propio: gota amarilla con
+// Bichitos amarillos de Ari (especial, entrada y remate). Diseño propio: gota amarilla con
 // penacho, ojos sueltos y patitas naranjas, con bata y gorro de quirófano. Solo dibujo.
 import { OUTLINE } from '../config.js';
 import { drawHead } from './heads.js';
 
 export const BICHO_YELLOW = '#ffd93b';
+const SIZE = 1.28; // tamaño de todos; `s` lo ajusta en cada escena
 const CAP = '#2bb3a3';
 
 function blob(ctx, fill, path, line = 2.6) {
@@ -27,7 +28,7 @@ export function drawBicho(ctx, {
   const hop = step === null ? 0 : Math.abs(Math.cos(step)) * 4;
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(facing * s, s);
+  ctx.scale(facing * s * SIZE, s * SIZE);
   if (rot) {
     ctx.translate(0, -30);
     ctx.rotate(rot);

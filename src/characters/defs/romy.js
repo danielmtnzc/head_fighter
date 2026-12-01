@@ -16,8 +16,8 @@ export default {
     },
   },
   body: {
-    shirt: '#bcd6ee', shorts: '#c9ad7f', skin: '#e9ad85', gloves: '#e9ad85', shoes: '#6b3f22',
-    detail: 'vest', detailColor: '#27344f', scale: 1.08, build: 'normal', legs: 2.3,
+    shirt: '#2a2c35', shorts: '#2a2c35', skin: '#e9ad85', gloves: '#e9ad85', shoes: '#f4f6f8',
+    detail: 'trackJacket', detailColor: '#ffc93c', tracksuit: '#ffffff', scale: 1.08, build: 'normal', legs: 2.3,
   },
   stats: { health: 165, speed: 1, jump: 0.96, power: 1.16, weight: 1.1 },
   finisher: { type: 'military', name: 'Servicio militar', combo: ['kick', 'punch', 'special'] },

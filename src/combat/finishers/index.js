@@ -13,12 +13,12 @@ import meteor from './meteor.js';
 import thousandSlaps from './thousandSlaps.js';
 import shootingGallery from './shootingGallery.js';
 import openBar from './openBar.js';
-import giantKnight from './giantKnight.js';
+import villageBrawl from './villageBrawl.js';
 import xray from './xray.js';
 import greenTsunami from './greenTsunami.js';
 import familyBrawl from './familyBrawl.js';
 import lastRound from './lastRound.js';
-import magicTrick from './magicTrick.js';
+import badTrip from './badTrip.js';
 import humanTower from './humanTower.js';
 import kingCloud from './kingCloud.js';
 import bootCamp from './bootCamp.js';
@@ -34,12 +34,12 @@ export const FINISHERS = {
   thousandSlaps,
   shootingGallery,
   openBar,
-  giantKnight,
+  villageBrawl,
   xray,
   greenTsunami,
   familyBrawl,
   lastRound,
-  magicTrick,
+  badTrip,
   humanTower,
   kingCloud,
   bootCamp,

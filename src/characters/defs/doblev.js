@@ -1,5 +1,5 @@
 // DOBLE V — altísimo, fuerte y futbolero, con rodillas de goma. Caricatura dibujada.
-// Especial: se saca la rótula y la chuta; sale botando, rebota en la banda y vuelve.
+// Especial: estira la pierna de goma por todo el escenario y arrea una patada larguísima.
 export default {
   id: 'doblev',
   name: 'Doble V',
@@ -22,16 +22,16 @@ export default {
     kneeBrace: '#3a4256', scale: 1.08, build: 'fuerte', legs: 1.9,
   },
   stats: { health: 160, speed: 1, jump: 0.96, power: 1.12, weight: 1.1 },
-  finisher: { type: 'penalty', name: 'Penalti decisivo' },
+  finisher: { type: 'penalty', name: 'Penalti decisivo', combo: ['kick', 'jump', 'special'] },
   entrance: 'surgery',
   special: {
-    name: 'Rótula voladora',
-    description: 'Se saca la rótula y la chuta como una falta: sale botando, rebota en la banda y vuelve.',
-    type: 'kneeBall',
-    damage: 21,
+    name: 'Pierna de goma',
+    description: 'Estira la pierna como un chicle por todo el escenario y arrea una patada larguísima; rebota en la banda y vuelve de golpe.',
+    type: 'rubberLeg',
+    damage: 17,
     cooldown: 8,
-    params: { startup: 0.85, recovery: 0.4, say: '¡Uy, la rodilla!', speed: 720, backSpeed: 620, bounce: 26, wait: 0.5 },
-    fx: { color: '#d9a21b', color2: '#fff3c4', text: '¡CRAC!' },
+    params: { startup: 0.7, recovery: 0.45, say: '¡Cuidado, que se me estira!', speed: 900, backSpeed: 1000, bounce: 10, wait: 0.3 },
+    fx: { color: '#d9a21b', color2: '#fff3c4', text: '¡PIERNAZO!' },
     ai: { min: 120, max: 900 },
   },
 };

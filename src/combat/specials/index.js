@@ -23,8 +23,8 @@ import cards from './cards.js';
 import pileOn from './pileOn.js';
 import smoke from './smoke.js';
 import burpees from './burpees.js';
-import kneeBall from './kneeBall.js';
+import rubberLeg from './rubberLeg.js';
 import stretcher from './stretcher.js';
 import cavalry from './cavalry.js';
 
-export const SPECIALS = { projectile, dash, explosion, multihit, shotgun, spray, gang, skyDrop, cards, pileOn, smoke, burpees, kneeBall, stretcher, cavalry };
+export const SPECIALS = { projectile, dash, explosion, multihit, shotgun, spray, gang, skyDrop, cards, pileOn, smoke, burpees, rubberLeg, stretcher, cavalry };

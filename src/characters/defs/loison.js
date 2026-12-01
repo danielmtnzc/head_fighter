@@ -19,8 +19,8 @@ export default {
     detail: 'beca', detailColor: '#1a1420', tieColor: '#151018', scale: 1.04, build: 'delgado', legs: 1.45,
   },
   stats: { health: 145, speed: 1.05, jump: 1.02, power: 0.97, weight: 1 },
-  finisher: { type: 'magicTrick', name: 'El truco final' },
-  entrance: 'cardStorm',
+  finisher: { type: 'badTrip', name: 'El mal viaje', combo: ['special', 'punch', 'jump'] },
+  entrance: 'tasting',
   special: {
     name: 'Cartones Mágicos',
     description: 'Grita «¡Cartones Mágicos!» y lanza una ráfaga de cartones de colores que marean al rival.',

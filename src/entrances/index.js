@@ -9,18 +9,18 @@ import crane from './crane.js';
 import arcade from './arcade.js';
 import fairground from './fairground.js';
 import moonwalk from './moonwalk.js';
-import cannonball from './cannonball.js';
+import tractor from './tractor.js';
 import kneeSlide from './kneeSlide.js';
-import badDinner from './badDinner.js';
-import cousinsCar from './cousinsCar.js';
+import portaloo from './portaloo.js';
+import palmas from './palmas.js';
 import cheers from './cheers.js';
-import cardStorm from './cardStorm.js';
-import familyLaunch from './familyLaunch.js';
+import tasting from './tasting.js';
+import rowBoat from './rowBoat.js';
 import smokeKing from './smokeKing.js';
 import burpeeDrop from './burpeeDrop.js';
 import scrolling from './scrolling.js';
 import surgery from './surgery.js';
-import rollCall from './rollCall.js';
+import ambulance from './ambulance.js';
 import bullRide from './bullRide.js';
 
 export const ENTRANCES = {
@@ -31,18 +31,18 @@ export const ENTRANCES = {
   arcade,
   fairground,
   moonwalk,
-  cannonball,
+  tractor,
   kneeSlide,
-  badDinner,
-  cousinsCar,
+  portaloo,
+  palmas,
   cheers,
-  cardStorm,
-  familyLaunch,
+  tasting,
+  rowBoat,
   smokeKing,
   burpeeDrop,
   scrolling,
   surgery,
-  rollCall,
+  ambulance,
   bullRide,
 };
 

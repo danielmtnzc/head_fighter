@@ -1,8 +1,8 @@
-// ARA — media, ligera y fuerte; estudia medicina, muy sargenta y fan de los bichitos amarillos.
+// ARI — media, ligera y fuerte; estudia medicina, muy sargenta y fan de los bichitos amarillos.
 // Caricatura dibujada. Especial: llama a la camilla de urgencias, que atropella al rival.
 export default {
   id: 'ara',
-  name: 'Ara',
+  name: 'Ari',
   tagline: '¡Firmes o te pongo la vía!',
   color: '#ffb703',
   groups: ['minaya'],
@@ -20,7 +20,7 @@ export default {
   },
   stats: { health: 160, speed: 1.04, jump: 1.02, power: 1.15, weight: 0.95 },
   finisher: { type: 'yellowSerum', name: 'Suero amarillo', combo: ['punch', 'special', 'kick'] },
-  entrance: 'rollCall',
+  entrance: 'ambulance',
   special: {
     name: '¡Camilla de urgencias!',
     description: 'Su camilla de urgencias arrolla al rival.',

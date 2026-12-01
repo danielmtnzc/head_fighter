@@ -19,7 +19,7 @@ export default {
     detail: 'straps', detailColor: '#7d5560', scale: 1.04, build: 'medioRelleno', legs: 1.45,
   },
   stats: { health: 150, speed: 1, jump: 1, power: 1, weight: 1 },
-  finisher: { type: 'xray', name: 'La radiografía' },
+  finisher: { type: 'xray', name: 'La radiografía', combo: ['jump', 'kick', 'punch'] },
   entrance: 'kneeSlide',
   special: {
     name: 'Rodilla de acero',
