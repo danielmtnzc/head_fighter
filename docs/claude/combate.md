@@ -56,6 +56,7 @@ Un archivo por escena, registrada en `index.js`. Regla del usuario: cada remate 
 | chemi | `searchIt` | Pantalla de móvil; atrapado en un vídeo viral |
 | doblev | `penalty` | Estadio de noche; el rival de portero acaba dentro de la red |
 | ara | `yellowSerum` | Laboratorio de tebeo; suero amarillo y el rival convertido en bichito recluta |
+| romy | `military` | Patio de cuartel al atardecer; rival rapado, de recluta y barriendo |
 
 ## IA (`src/ai/ai.js`)
 

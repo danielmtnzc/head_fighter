@@ -159,6 +159,7 @@ export class Scene {
     l.facing = -this.dir;
     l.paleT = l.burpeeT = 0;
     w.kneeOutT = l.kneeOutT = 0;
+    w.ridingT = l.ridingT = 0;
     for (const f of match.fighters) {
       f.y = 0;
       f.vx = f.vy = 0;

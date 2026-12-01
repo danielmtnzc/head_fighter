@@ -25,5 +25,6 @@ import smoke from './smoke.js';
 import burpees from './burpees.js';
 import kneeBall from './kneeBall.js';
 import stretcher from './stretcher.js';
+import cavalry from './cavalry.js';
 
-export const SPECIALS = { projectile, dash, explosion, multihit, shotgun, spray, gang, skyDrop, cards, pileOn, smoke, burpees, kneeBall, stretcher };
+export const SPECIALS = { projectile, dash, explosion, multihit, shotgun, spray, gang, skyDrop, cards, pileOn, smoke, burpees, kneeBall, stretcher, cavalry };

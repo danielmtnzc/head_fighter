@@ -25,6 +25,7 @@ import bootCamp from './bootCamp.js';
 import searchIt from './searchIt.js';
 import penalty from './penalty.js';
 import yellowSerum from './yellowSerum.js';
+import military from './military.js';
 
 export const FINISHERS = {
   blackout,
@@ -45,6 +46,7 @@ export const FINISHERS = {
   searchIt,
   penalty,
   yellowSerum,
+  military,
 };
 
 export const FINISH_WINDOW = {

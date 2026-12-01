@@ -21,6 +21,7 @@ import burpeeDrop from './burpeeDrop.js';
 import scrolling from './scrolling.js';
 import surgery from './surgery.js';
 import rollCall from './rollCall.js';
+import bullRide from './bullRide.js';
 
 export const ENTRANCES = {
   spotlight,
@@ -42,6 +43,7 @@ export const ENTRANCES = {
   scrolling,
   surgery,
   rollCall,
+  bullRide,
 };
 
 /** Clase de la entrada de un personaje (la genérica si no tiene). */

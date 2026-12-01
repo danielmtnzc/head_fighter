@@ -302,7 +302,7 @@ function drawDrawnHead(ctx, r, art, expr, t) {
     ctx.ellipse(r * 0.26, r * 0.8, r * 0.95, r * 0.58, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  if (art.hair === 'quiff' || art.hair === 'crop' || art.hair === 'fringe' || art.hair === 'bangs' || art.hair === 'buzz' || art.hair === 'pomp' || art.hair === 'curly' || art.hair === 'military' || art.hair === 'mop' || art.hair === 'ringlets') {
+  if (art.hair === 'quiff' || art.hair === 'crop' || art.hair === 'fringe' || art.hair === 'bangs' || art.hair === 'buzz' || art.hair === 'pomp' || art.hair === 'curly' || art.hair === 'military' || art.hair === 'mop' || art.hair === 'ringlets' || art.hair === 'tousled') {
     // degradado rapado de las sienes
     const g = ctx.createLinearGradient(0, -r * 0.65, 0, r * 0.12);
     g.addColorStop(0, hairC);
@@ -769,6 +769,46 @@ function drawDrawnHead(ctx, r, art, expr, t) {
       ]) {
         ctx.beginPath();
         ctx.arc(x * r, y * r, s * r, a, a + Math.PI * 1.15);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = lw;
+      break;
+    }
+    case 'tousled': {
+      // corto por los lados; arriba, mechones en punta revueltos que caen en flequillo corto, con un rizo suelto
+      ctx.beginPath();
+      poly(ctx, r, [[-0.84, -0.42], [-0.96, -0.78]]);
+      for (const [cx, cy, x, y] of [
+        [-0.98, -0.98, -0.78, -1.04], [-0.8, -1.12, -0.86, -1.22], [-0.62, -1.18, -0.46, -1.2], [-0.4, -1.34, -0.46, -1.4],
+        [-0.2, -1.3, -0.02, -1.28], [0.1, -1.44, 0.06, -1.5], [0.28, -1.34, 0.46, -1.26], [0.64, -1.34, 0.68, -1.38],
+        [0.74, -1.18, 0.9, -1.04], [1.14, -0.9, 1.0, -0.56],
+      ]) ctx.quadraticCurveTo(cx * r, cy * r, x * r, y * r);
+      poly(ctx, r, [
+        [0.86, -0.68], [0.8, -0.46], [0.64, -0.66], [0.5, -0.5], [0.42, -0.7], [0.18, -0.58], [0.14, -0.74],
+        [-0.12, -0.64], [-0.18, -0.76], [-0.46, -0.6],
+      ]);
+      ctx.quadraticCurveTo(-r * 0.66, -r * 0.6, -r * 0.84, -r * 0.42);
+      ctx.closePath();
+      fillStroke(ctx, hairC);
+      // mechones peinados hacia delante
+      ctx.strokeStyle = art.hairColor2 || 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = lw * 0.85;
+      for (const [x0, y0, cx, cy, x1, y1] of [
+        [-0.7, -0.84, -0.54, -1.06, -0.28, -0.94], [-0.4, -1.02, -0.16, -1.2, 0.1, -0.98], [0.02, -1.14, 0.34, -1.2, 0.46, -0.9],
+        [0.42, -1.08, 0.74, -1.04, 0.76, -0.82], [-0.34, -0.82, -0.14, -0.94, 0.04, -0.82],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(x0 * r, y0 * r);
+        ctx.quadraticCurveTo(cx * r, cy * r, x1 * r, y1 * r);
+        ctx.stroke();
+      }
+      // el rizo que cae sobre la frente
+      for (const [w, c] of [[lw * 3, OUTLINE], [lw * 1.5, hairC]]) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.arc(r * 0.34, -r * 0.62, r * 0.12, -Math.PI * 0.35, Math.PI * 0.95);
         ctx.stroke();
       }
       ctx.strokeStyle = OUTLINE;

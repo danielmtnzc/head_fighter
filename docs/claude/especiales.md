@@ -30,6 +30,8 @@ Al activarse, `Match.onSpecialStart` hace la pausa dramática: congela, oscurece
 
 - **`stretcher`** — señala y ordena; dos bichitos amarillos (`characters/bichos.js`, diseño propio) entran corriendo por detrás empujando una camilla con sirena. Golpea una sola vez y es baja (se salta). `params`: `startup`, `recovery`, `speed`, `behind`.
 
+- **`cavalry`** — llama a gritos; un jinete (`characters/mounts.js`) llega al galope por detrás, el luchador se sube con la bandera y cargan juntos. Golpea una sola vez y es bajo (se salta). Al impactar, llegar al borde o agotar la carga, se baja y el caballo se va. Mientras va montado, `Fighter.ridingT` (solo dibujo) oculta al luchador y lo pinta la montura. `params`: `startup` (hasta montar), `speed`, `duration`, `recovery`, `behind`, `reach`.
+
 **Burpees**: un golpe con `burpee: segundos` deja al rival sin responder a ningún mando (`Fighter.burpeeT`, cuenta desde el impacto) con la pose animada `burpee`. `burpeeT` entra en el hash de sincronía (`net/checksum.js`).
 
 **Mareo**: cualquier golpe con `dizzy: segundos` en su `spec` deja al rival mareado (`Fighter.dizzyT`): dirección invertida, anda al 70 %, cara de dolor y estrellitas girando sobre la cabeza. Se puede usar en otros especiales con `params.hit.dizzy`.

@@ -667,6 +667,36 @@ function drawTorso(ctx, body, facing = 1) {
       ctx.lineWidth = 1.2;
       ctx.stroke();
       break;
+    case 'vest': {
+      // chaleco acolchado abierto (detailColor) sobre camisa con el cuello desabrochado
+      const side = (pts) => {
+        ctx.beginPath();
+        pts.forEach(([x, y]) => ctx.lineTo(x, y));
+        ctx.closePath();
+        ctx.fillStyle = body.detailColor;
+        ctx.fill();
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      };
+      side([[-full - 2, -60], [-5, -60], [1, -44], [1, -22], [-full - 2, -22]]);
+      side([[full + 2, -60], [13, -60], [7, -44], [7, -22], [full + 2, -22]]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 1.3;
+      for (const y of [-49, -42, -35]) {
+        ctx.beginPath();
+        ctx.moveTo(-full, y);
+        ctx.lineTo(0, y);
+        ctx.moveTo(8, y);
+        ctx.lineTo(full, y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = body.skin;
+      ctx.beginPath();
+      [[0, -58], [8, -58], [4, -49]].forEach(([x, y]) => ctx.lineTo(x, y));
+      ctx.fill();
+      break;
+    }
     case 'heart':
       ctx.beginPath();
       ctx.moveTo(3, -36);
@@ -779,6 +809,7 @@ export function drawFighterTinted(ctx, f, color) {
 }
 
 export function drawFighter(ctx, f) {
+  if (f.ridingT > 0 && f.state !== 'ko') return; // lo pinta su montura
   ctx.save();
   ctx.translate(f.x, f.y);
   if (f.flashT > 0) drawFlashed(ctx, f);
