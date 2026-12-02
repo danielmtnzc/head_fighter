@@ -1,0 +1,81 @@
+// Pantalla «Hoy»: Locura del día, tres retos diarios y el cofre de remates.
+import * as diario from '../diario.js';
+import * as col from '../coleccion.js';
+import * as progreso from '../progreso.js';
+import { canShowAd, showAd } from '../ads.js';
+import { sfx } from '../engine/audio.js';
+import { chestHTML, openChest } from './chests.js';
+import { toast, adLabel } from './modal.js';
+import * as esc from '../escalera.js';
+import * as tienda from '../tienda.js';
+import { openWheel, canSpin } from './wheel.js';
+
+export class DailyScreen {
+  /** @param onPlayMadness abre la selección para jugar la Locura */
+  constructor(onPlayMadness, onChange) {
+    this.root = document.getElementById('screen-daily');
+    this.onPlayMadness = onPlayMadness;
+    this.onChange = onChange;
+    this.root.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-act]');
+      if (b) this.action(b.dataset.act, Number(b.dataset.i));
+    });
+  }
+
+  render() {
+    const l = diario.todayMadness();
+    const lp = diario.madnessProgress();
+    const rem = progreso.get().cofres.remates;
+    this.root.querySelector('.dy-madness').style.setProperty('--lc', l.color);
+    this.root.querySelector('.dy-madness').innerHTML = `
+      <span class="dy-kicker">LOCURA DEL DÍA</span>
+      <div class="dy-mad-name">${l.nombre}</div>
+      <p>${l.texto}</p>
+      <div class="dy-pips">${Array.from({ length: diario.LOCURA_VICTORIAS }, (_, i) => `<i class="${i < lp.victorias ? 'on' : ''}"></i>`).join('')}
+        <span>${lp.cobrado ? '¡Cofre cobrado!' : `${diario.LOCURA_VICTORIAS} victorias = cofre de oro`}</span></div>
+      ${lp.listo ? '<button class="btn-big" data-act="madness-claim">¡COFRE DE ORO!</button>' : '<button class="btn-big" data-act="madness">¡A LA LOCURA!</button>'}`;
+    this.root.querySelector('.dy-list').innerHTML = diario
+      .todayChallenges()
+      .map((r, i) => {
+        const pct = Math.min(100, (100 * r.n) / r.def.meta);
+        const btn = r.cobrado
+          ? '<b class="dy-done">✓ HECHO</b>'
+          : r.hecho
+            ? `<button class="btn-big dy-claim" data-act="claim" data-i="${i}"><i class="coin"></i> +${r.def.monedas}</button>`
+            : canShowAd('reto')
+              ? `<button class="btn-ad mini" data-act="reroll" data-i="${i}">${adLabel('CAMBIAR')}</button>`
+              : '';
+        return `<div class="dy-card ${r.hecho ? 'ready' : ''} ${r.cobrado ? 'done' : ''}">
+          <div class="dy-txt"><b>${r.def.texto}</b><span><i class="coin"></i> ${r.def.monedas} · ${diario.XP_RETO} XP</span>
+          <i class="dy-bar"><em style="width:${pct}%"></em></i><small>${Math.min(r.n, r.def.meta)}/${r.def.meta}</small></div>${btn}</div>`;
+      })
+      .join('');
+    const ev = esc.todayEvent();
+    this.root.querySelector('.dy-extra').innerHTML =
+      `<div class="dy-event ${ev ? '' : 'none'}" style="--ec:${ev?.color ?? '#5a3d8a'}"><span class="dy-kicker">EVENTO DE HOY</span><b>${ev ? ev.nombre : 'Sin evento'}</b><small>${ev ? ev.texto : 'Martes online, miércoles de arcade y finde loco.'}</small></div>` +
+      `<button class="dy-wheel ${canSpin() ? 'ready' : ''}" data-act="wheel"><span class="dy-wheel-ico"></span><b>RULETA</b><small>${tienda.freeSpin() ? '¡Tirada gratis!' : canSpin() ? 'Otra con anuncio' : 'Mañana más'}</small></button>`;
+    this.root.querySelector('.dy-finisher').innerHTML = `${chestHTML('oro', 4.5)}<div><b>COFRE DE REMATES</b>
+      <i class="dy-bar"><em style="width:${Math.min(100, (100 * rem) / col.REMATES_COFRE)}%"></em></i>
+      <small>${Math.min(rem, col.REMATES_COFRE)}/${col.REMATES_COFRE} remates</small></div>
+      ${rem >= col.REMATES_COFRE ? '<button class="btn-big" data-act="finisher">¡ABRIR!</button>' : ''}`;
+  }
+
+  async action(act, i) {
+    sfx.select();
+    if (act === 'madness') return this.onPlayMadness();
+    if (act === 'wheel') return openWheel(() => this.refresh());
+    if (act === 'madness-claim' && diario.claimMadness()) openChest(col.openPrize('oro'), () => this.refresh());
+    if (act === 'finisher') openChest(col.openFinisherChest(), () => this.refresh());
+    if (act === 'claim') {
+      const r = diario.claimChallenge(i);
+      if (r) toast(`+${r.monedas} monedas · +${r.xp} XP${r.subeNivel ? ` · ¡NIVEL ${r.subeNivel}!` : ''}`);
+    }
+    if (act === 'reroll' && (await showAd('reto'))) diario.rerollChallenge(i);
+    this.refresh();
+  }
+
+  refresh() {
+    this.render();
+    this.onChange?.();
+  }
+}

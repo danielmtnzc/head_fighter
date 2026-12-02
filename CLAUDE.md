@@ -16,5 +16,7 @@ Si el usuario pide «crear nuevo personaje», seguir docs/claude/monigotes.md: p
 - docs/claude/combate.md — ataques básicos, impactos, invulnerabilidad, energía, IA y valores de equilibrio.
 - docs/claude/interfaz.md — pantallas, HUD, controles táctiles y de teclado, escenario.
 - docs/claude/online.md — modo online: piezas, protocolo, reglas al cambiar el juego, desconexiones, servidor publicado y pendientes.
+- docs/claude/mejoras.md — análisis de qué añadir para que el juego enganche (ideas, fases propuestas, restricciones y preguntas para los amigos que lo prueben).
+- docs/claude/plan-enganche.md — plan de progresión y monetización con anuncios con recompensa: bucle, economía, cofres, desbloqueos, modos, puntos de anuncio, rediseño y fases con su estado.
 - docs/claude/soluciones.md — registro de bugs difíciles ya resueltos.
 - docs/online.md y docs/online-plan.md — investigación y plan previos del modo online (históricos; manda docs/claude/online.md).

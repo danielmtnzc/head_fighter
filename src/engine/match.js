@@ -1,7 +1,7 @@
 // Un combate: es el "mundo" que comparten luchadores, proyectiles, efectos y cámara.
 // Fases: intro → countdown → fight → ko → over
 // Con remates: fight → finishHim → (acierta) finisher → over  |  (falla) ko → over
-import { STEP, ROUND_TIME, rand } from '../config.js';
+import { STEP, ROUND_TIME, GRAVITY, rand } from '../config.js';
 import { createRng, randomSeed } from '../net/rng.js';
 import { Fighter } from '../characters/fighter.js';
 import { drawFighter, drawShadow } from '../characters/fighterRenderer.js';
@@ -11,6 +11,7 @@ import { Effects } from './effects.js';
 import { Camera } from './camera.js';
 import { sfx } from './audio.js';
 import { FINISHERS, FINISH_WINDOW, DEFAULT_COMBO, drawPrompt } from '../combat/finishers/index.js';
+import { TreatRain } from './lluvia.js';
 
 const HIT_WORDS = ['¡ZAS!', '¡PUM!', '¡PAF!', '¡TOMA!', '¡CRAC!'];
 const noInput = () => ({ x: 0, jump: false, punch: false, kick: false, special: false });
@@ -26,8 +27,11 @@ export class Match {
    * @param silent      modo demostración (sin sonido ni rótulos)
    * @param seed        semilla del azar de la partida (la misma en los dos lados al jugar online)
    */
-  constructor({ cfgs, controllers = [], stage, hooks = {}, silent = false, seed = randomSeed(), finishers = false }) {
+  constructor({ cfgs, controllers = [], stage, hooks = {}, silent = false, seed = randomSeed(), finishers = false, mods = null }) {
     this.finishers = finishers;
+    // reglas locas, solo en local (Locura del día): { gravity, speed, energy, hp }. Sin ellas no cambia
+    // nada: online y las pruebas de determinismo nunca las pasan
+    this.mods = mods;
     this.combo = null; // { keys, done } mientras se espera el remate
     this.scene = null; // escena de remate en marcha
     this.stage = stage;
@@ -42,6 +46,8 @@ export class Match {
       f.controller = controllers[i];
       f.intro = true;
     });
+    if (mods?.hp) this.fighters.forEach((f) => (f.hp = Math.round(f.maxHp * mods.hp)));
+    this.rain = mods?.items ? new TreatRain(this) : null;
     this.entities = [];
     this.fx = new Effects();
     this.camera = new Camera();
@@ -202,7 +208,7 @@ export class Match {
   tick(inputs) {
     this.readInputs(inputs);
     // en cámara lenta no todos los ticks llegan a dar un paso
-    this.slow += this.timeScale;
+    this.slow += this.timeScale * (this.mods?.speed || 1);
     while (this.slow >= 1) {
       this.slow -= 1;
       this.step(STEP);
@@ -275,11 +281,19 @@ export class Match {
     for (const i of this.frame & 1 ? [1, 0] : [0, 1]) {
       const inp = this.latch[i];
       this.latch[i] = { ...noInput(), x: inp.x };
-      this.fighters[i].update(dt, this, inp);
+      const f = this.fighters[i];
+      const vx0 = f.vx;
+      f.update(dt, this, inp);
+      // suelo de hielo: en el suelo, la velocidad cambia mucho más despacio (se resbala)
+      if (this.mods?.ice && f.onGround) f.vx = vx0 + (f.vx - vx0) * this.mods.ice;
     }
+    this.rain?.update(dt, this);
     for (const f of this.fighters) {
       const ev = integrate(f, dt);
       if (ev) f.onLand(this, ev === 'bounce');
+      // gravedad lunar: se devuelve parte de la que acaba de aplicar la física
+      if (this.mods?.gravity && !f.onGround && !f.noGravity) f.vy -= GRAVITY * dt * (1 - this.mods.gravity);
+      if (this.mods?.energy && this.phase === 'fight') f.energy = 100;
       f.animate(dt);
     }
     separate(a, b);

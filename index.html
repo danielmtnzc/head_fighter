@@ -81,15 +81,39 @@
   </div>
 
   <!-- Pantalla inicial -->
-  <section id="screen-title" class="screen">
+  <!-- Inicio: logo, modos, huecos de cofre y accesos a Luchadores y Hoy (ver docs/claude/interfaz.md) -->
+  <section id="screen-title" class="screen hub">
     <div class="logo"><span class="l1">HEAD</span><span class="l2">FIGHTER</span></div>
-    <p class="sub">CABEZONES · TORTAS · COLEGAS</p>
     <div class="title-actions">
       <button id="btn-play" class="btn-big">JUGAR</button>
+      <button id="btn-arcade" class="btn-big">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 38 10 14l9 10 5-14 5 14 9-10 4 24z"/><path d="M6 42h36" /></svg>
+        ARCADE
+      </button>
       <button id="btn-online" class="btn-big">
         <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="9" ry="19"/><path d="M5 24h38M9 13h30M9 35h30"/></svg>
         ONLINE
       </button>
+    </div>
+    <div class="hub-bottom">
+      <button id="btn-fighters" class="hub-tile">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="16" r="9"/><circle cx="33" cy="20" r="7"/><path d="M3 44c0-9 6-15 14-15s14 6 14 15zM31 44c0-6-1-9-4-12 2-1 4-2 6-2 7 0 12 5 12 14z"/></svg>
+        <span>LUCHADORES</span>
+      </button>
+      <button id="btn-shop" class="hub-tile">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 18 10 6h28l4 12zM8 18h32v24H8z"/><path d="M19 42V30h10v12" fill="none"/></svg>
+        <span>TIENDA</span>
+      </button>
+      <div class="chests" aria-label="Cofres"></div>
+      <button id="btn-daily" class="hub-tile">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="34" rx="5"/><path d="M6 19h36M15 4v10M33 4v10M15 30l6 6 12-12" fill="none"/></svg>
+        <span>HOY</span><i class="dot hidden"></i>
+      </button>
+    </div>
+    <!-- Ficha del jugador: abre las estadísticas (la rellena src/ui/stats.js) -->
+    <div class="hub-top">
+      <button id="btn-stats" class="wallet" aria-label="Tus estadísticas y monedas"></button>
+      <button id="btn-road" class="road-chip" aria-label="Trofeos y temporada"></button>
     </div>
     <div class="corner">
       <button id="btn-full" class="btn-mini" aria-label="Pantalla completa">⛶</button>
@@ -104,6 +128,7 @@
       <button data-mode="cpu" class="on">1 JUGADOR vs CPU</button>
       <button data-mode="2p">2 JUGADORES</button>
     </div>
+    <p class="sel-locura hidden" role="status"></p>
     <div class="sel-row">
       <div class="sel-side" data-side="0"></div>
       <div class="sel-side" data-side="1"></div>
@@ -168,11 +193,102 @@
       <div class="res-title"></div>
       <div class="res-sub"></div>
       <div class="res-status" role="status"></div>
+      <div class="res-series hidden" aria-label="Marcador de la serie"></div>
+    </div>
+    <!-- Premio del combate (src/ui/rewards.js) -->
+    <!-- dos tarjetas a los lados: el centro queda libre para ver al ganador -->
+    <div class="res-reward hidden">
+      <div class="rw-card rw-left">
+        <div class="rw-coins"><i class="coin"></i><b>+0</b></div>
+        <div class="rw-list"></div>
+      </div>
+      <div class="rw-card rw-right">
+        <div class="rw-streak hidden"></div>
+        <button id="btn-ad-double" class="btn-ad hidden"><span class="ad-play" aria-hidden="true"></span><span>x2 MONEDAS</span><small>VER ANUNCIO</small></button>
+        <button id="btn-ad-streak" class="btn-ad streak hidden"><span class="ad-play" aria-hidden="true"></span><span>SALVAR RACHA</span><small>VER ANUNCIO</small></button>
+      </div>
     </div>
     <div class="res-actions">
+      <button id="btn-arc-next" class="btn-big hidden">SIGUIENTE ▶</button>
+      <button id="btn-arc-continue" class="btn-ad hidden"><span class="ad-play" aria-hidden="true"></span><span>SEGUIR</span><small>VER ANUNCIO</small></button>
       <button id="btn-rematch" class="btn-big">REVANCHA</button>
       <button id="btn-change" class="btn-small">CAMBIAR LUCHADORES</button>
       <button id="btn-menu" class="btn-small">MENÚ</button>
+    </div>
+  </section>
+
+  <!-- Estadísticas guardadas en el dispositivo (src/ui/stats.js) -->
+  <section id="screen-stats" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-stats-back" class="btn-small">◀ VOLVER</button>
+      <h2>TUS NÚMEROS</h2>
+      <div class="st-wallet"></div>
+    </div>
+    <div class="st-cards"></div>
+    <div class="st-panels"><div class="st-panel cpu"></div><div class="st-panel online"></div></div>
+    <div class="st-chars"></div>
+    <p class="st-save" role="status"></p>
+  </section>
+
+  <!-- Luchadores: colección, maestría y atuendos (src/ui/fighters.js) -->
+  <section id="screen-fighters" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-fighters-back" class="btn-small">◀ VOLVER</button>
+      <h2>LUCHADORES</h2>
+      <div class="st-wallet fg-wallet"></div>
+    </div>
+    <div class="fg-body">
+      <div class="fg-side"><div class="fg-grid"></div><p class="fg-beta">BETA: todos abiertos para probar. En la app habrá que desbloquearlos.</p></div>
+      <div class="fg-detail"></div>
+    </div>
+  </section>
+
+  <!-- Hoy: Locura del día, retos y cofre de remates (src/ui/daily.js) -->
+  <section id="screen-daily" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-daily-back" class="btn-small">◀ VOLVER</button>
+      <h2>HOY</h2>
+      <div class="dy-reset"></div>
+    </div>
+    <div class="dy-body">
+      <div class="dy-madness"></div>
+      <div class="dy-right"><div class="dy-extra"></div><div class="dy-list"></div><div class="dy-finisher"></div></div>
+    </div>
+  </section>
+
+  <!-- Trofeos: camino y pase de temporada (src/ui/road.js) -->
+  <section id="screen-road" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-road-back" class="btn-small">◀ VOLVER</button>
+      <div class="rd-tabs"><button data-act="tab" data-tab="camino">CAMINO</button><button data-act="tab" data-tab="pase">TEMPORADA</button></div>
+      <div class="rd-now"></div>
+    </div>
+    <div class="rd-body"></div>
+  </section>
+
+  <!-- Tienda: ofertas del día (src/ui/shop.js) -->
+  <section id="screen-shop" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-shop-back" class="btn-small">◀ VOLVER</button>
+      <h2>TIENDA</h2>
+      <div class="st-wallet sh-wallet"></div>
+    </div>
+    <p class="sh-reset"></p>
+    <div class="sh-grid"></div>
+  </section>
+
+  <!-- Arcade: escalera de rivales (src/ui/arcadeScreen.js) -->
+  <section id="screen-arcade" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-arcade-back" class="btn-small">◀ SALIR</button>
+      <h2 class="ar-title"></h2>
+      <p class="ar-best"></p>
+    </div>
+    <div class="ar-ladder"></div>
+    <div class="picks-wrap"><div class="picks ar-picks"></div></div>
+    <div class="ar-foot">
+      <p class="ar-me"></p>
+      <button id="btn-arcade-fight" class="btn-big">¡A PELEAR!</button>
     </div>
   </section>
 

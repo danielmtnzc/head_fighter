@@ -85,6 +85,8 @@ export class SelectScreen {
       b.addEventListener('click', () => {
         const o = this.online;
         if (o && (side !== o.side || o.locked)) return; // el rival elige en su móvil
+        // un bloqueado en tu lado: se ofrece probarlo (en la beta no hay bloqueados)
+        if (this.isMine(side) && this.locks && !this.locks.canPlay(cfg.id)) return this.locks.onLocked(i, side);
         this.picks[side] = i;
         if (!o) this.random[side] = false;
         sfx.select();
@@ -143,6 +145,32 @@ export class SelectScreen {
     s.hints();
   }
 
+  /** Lado que maneja este jugador (el izquierdo en local). */
+  isMine(side) {
+    return side === (this.online?.side ?? 0);
+  }
+
+  /**
+   * Candados de la colección: { canPlay(id), isFree(id), onLocked(i, side) }. Solo afectan a tu lado:
+   * el rival (CPU o persona) puede llevar a cualquiera.
+   */
+  setLocks(locks) {
+    this.locks = locks;
+    this.applyLocks();
+  }
+
+  applyLocks() {
+    if (!this.locks) return;
+    this.sides.forEach((s, side) =>
+      s.buttons.forEach((b, i) => {
+        const id = this.roster[i].id;
+        const mine = this.isMine(side);
+        b.classList.toggle('locked', mine && !this.locks.canPlay(id));
+        b.classList.toggle('free', mine && this.locks.isFree(id));
+      }),
+    );
+  }
+
   /** true si ese lado está en «aleatorio»; online no existe. */
   isRandom(side) {
     return this.random[side] && !this.online;
@@ -178,7 +206,8 @@ export class SelectScreen {
     s.el.querySelector('.spd').textContent = cfg.special.description || '';
     s.buttons.forEach((b, i) => b.classList.toggle('on', !random && i === this.picks[side]));
     s.random.classList.toggle('on', random);
-    s.fighter = random ? null : new Fighter(cfg, side);
+    s.fighter = random ? null : new Fighter(this.look && this.isMine(side) && !this.online ? this.look(cfg) : cfg, side);
+    this.applyLocks();
   }
 
   /** Entra en la selección online manejando el lado `side`; con null vuelve a la local. */
@@ -233,7 +262,8 @@ export class SelectScreen {
       if (!this.isRandom(side)) return;
       // cualquiera menos el del otro lado (si ese también se sortea, aún no cuenta el primero)
       const taken = side === 0 && this.isRandom(1) ? null : cfgs[1 - side];
-      const others = this.roster.filter((c) => c !== taken);
+      // tu lado solo sortea entre los que puedes usar
+      const others = this.roster.filter((c) => c !== taken && (side !== 0 || !this.locks || this.locks.canPlay(c.id)));
       cfgs[side] = others[Math.floor(Math.random() * others.length)] ?? cfgs[side];
     });
     return { mode: this.mode, level: this.level, cfgs };

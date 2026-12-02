@@ -20,6 +20,10 @@ Cada movimiento tiene `startup` → `active` → `recovery` (segundos), `lunge` 
 
 De 0 a 100. Sube sola (`100 / cooldown` por segundo), al golpear con ataques básicos (daño × 0,9) y al recibir (daño × 0,5). Empieza en 40. El especial la gasta entera.
 
+## Reglas locas (`mods` de `Match`, solo local)
+
+La Locura del día (`src/diario.js`) pasa `mods` al crear el combate: `gravity` (fracción de la gravedad en el aire, se compensa tras `integrate`), `speed` (pasos por tick, como `timeScale`), `energy` (energía a 100 durante `fight`), `hp` (fracción de vida inicial), `ice` (en el suelo, cada paso solo se aplica esa fracción del cambio de velocidad: resbala) e `items` (lluvia de jamones que curan un 12 % y botijos que llenan la energía, `src/engine/lluvia.js`, con `world.rng`). `mirror` (mismo personaje en los dos lados), `bigHeads` (cabezas más grandes: solo imagen, la caja de golpe no depende de la cabeza) y `roulette` (luchadores al azar en cada combate) los resuelve `main.js`. Sin `mods` el código no cambia nada: online y `tools/sim.mjs` no los pasan, y el hash no se mueve. Para llevarlos a online habría que mandarlos en la propuesta `empezar` y subir `RULES`.
+
 ## Fin del combate
 
 K.O. cuando la vida llega a 0: cámara lenta, enfoque al perdedor, rebote, y pose de victoria del ganador. Si el tiempo (`ROUND_TIME`, 99 s) se agota gana quien conserve mayor porcentaje de vida; si empatan, empate.

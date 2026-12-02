@@ -42,6 +42,7 @@ Entre desconocidos, sin TURN cada uno puede ver la IP pública del otro, y el an
 - Si cambia un protocolo de forma incompatible, subir `PROTO` en `src/net/config.js` **y** en `worker/src/comun.js`, y volver a publicar el Worker. El hash de `ROSTER` no detecta cambios de reglas o de código de especiales y remates: ahí hay que subir `RULES` (`src/net/config.js`), que va dentro de ese hash y no obliga a publicar el Worker (compartido con la web de `main`; `PROTO` queda para cambios de protocolo).
 - Los campos de personaje que son solo imagen (`VISUAL_ONLY` en `online.js`, hoy `entrance`) no entran en el hash. El combate empieza cuando los dos terminan o saltan su presentación (`ready()`).
 - Lo que llega del otro dispositivo se valida antes de usarlo (`online.js`).
+- La progresión (`progreso.js`, `coleccion.js`, `diario.js`) no entra en el protocolo: online se juega con `ROSTER[i]` tal cual, sin atuendos ni locuras (`Match` sin `mods`). Con bloqueo de personajes, cada uno solo puede marcar los suyos en la selección, pero el rival puede llevar cualquiera. Pendiente (plan-enganche.md): que el rival vea tu atuendo, que exige enviarlo en la selección y subir `PROTO`. Lo único que la progresión cambia en online es local a tu móvil: contra el bot, su nivel sale de tus trofeos (`escalera.botLevel`, se asigna a `BotGame.level` al crearlo) y el escenario de tus arenas; contra una persona el escenario sigue siendo `stageFor(semilla)`.
 - El juego se publica con `git push`; el Worker, con `npm run deploy`. Son independientes.
 
 ## Desconexiones

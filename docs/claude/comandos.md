@@ -24,6 +24,8 @@
 
 `?entrada=<id>` o `?entrada=<id>,<id>` empieza un combate para ver esas entradas (al azar las que falten; la revancha las repite). `HF.intro.seek(1.2)` congela la presentación en ese instante.
 
+Progreso y anuncios: `HF.progreso.get()` muestra lo guardado y `HF.progreso.reset()` lo borra (también `localStorage.removeItem('hf.progreso')`). `?anuncios=0` simula que no hay anuncios (los botones de anuncio no salen). `?bloqueo=1` quita la beta con todo abierto y prueba los candados, la rotación diaria y «Probar». Para darse monedas o rellenar algo: `HF.progreso.mutate((d) => (d.monedas = 5000))`. Con el panel del navegador oculto, `requestAnimationFrame` no corre y el combate local se pausa: para probar desde la consola, avanzar a mano con `HF.match.tick([{x:0},{x:0}])` (online, `HF.online.update(1/60)`) e `HF.intro.finish()`.
+
 En la consola del navegador, `HF.match` es el combate en curso y `HF.ROSTER` la plantilla. Ejemplos: `HF.match.fighters[0].energy = 100`, `HF.match.fighters[1].hp = 5`.
 
 Simular combates IA contra IA sin dibujar (para equilibrar): crear `new Match({cfgs, controllers:[new AIController(1), new AIController(1)], stage:{drawBackground(){},drawFloor(){}}, silent:true})`, asignar `m.view = {w:960,h:540,groundY:430}`, llamar `m.startCountdown()` y repetir `m.tick()` hasta `m.phase === 'over'`; el resultado queda en `m.result`.

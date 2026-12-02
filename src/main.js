@@ -18,6 +18,23 @@ import { parseCode } from './net/signaling.js';
 import { STAGES, randomStage, stageFor } from './stages/index.js';
 import { Intro } from './entrances/intro.js';
 import { preloadEntranceFonts } from './entrances/index.js';
+import * as progreso from './progreso.js';
+import { StatsScreen, renderWallet } from './ui/stats.js';
+import { RewardPanel } from './ui/rewards.js';
+import * as col from './coleccion.js';
+import * as diario from './diario.js';
+import * as arcade from './arcade.js';
+import { canShowAd, showAd } from './ads.js';
+import { ChestRow, openChest } from './ui/chests.js';
+import { FightersScreen } from './ui/fighters.js';
+import { DailyScreen } from './ui/daily.js';
+import { ArcadeScreen } from './ui/arcadeScreen.js';
+import { ask, toast, adLabel } from './ui/modal.js';
+import * as esc from './escalera.js';
+import { RoadScreen } from './ui/road.js';
+import { ShopScreen } from './ui/shop.js';
+import { canSpin } from './ui/wheel.js';
+import { renderRoadChip } from './ui/stats.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -34,14 +51,29 @@ const lobby = new Lobby((code) => {
   sfx.select();
   startOnline({ code });
 }, ROSTER, () => select.picks[0]);
-const screens = ['title', 'select', 'online', 'result', 'pause'];
+const stats = new StatsScreen(ROSTER);
+const rewards = new RewardPanel();
+const chestRow = new ChestRow(document.querySelector('.chests'), () => refreshHub());
+const fightersUI = new FightersScreen(ROSTER, () => refreshHub());
+const daily = new DailyScreen(() => playMadness(), () => refreshHub());
+const arcadeUI = new ArcadeScreen(ROSTER);
+const road = new RoadScreen(() => refreshHub());
+const shop = new ShopScreen(() => refreshHub());
+const screens = ['title', 'select', 'online', 'result', 'pause', 'stats', 'fighters', 'daily', 'arcade', 'road', 'shop'];
+// tu luchador en local lleva su atuendo; los bloqueados (sin la beta) se ofrecen a prueba
+select.look = (cfg) => col.withOutfit(cfg);
+select.setLocks({
+  canPlay: col.canPlay,
+  isFree: (id) => !col.isUnlocked(id) && col.rotation().includes(id),
+  onLocked: (i, side) => offerTrial(i, side),
+});
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
 // ?fondo=<id>: siempre ese escenario, para probarlo
 const forced = STAGES.find((s) => s.id === params.get('fondo'));
 
 let isTouch = window.matchMedia('(pointer: coarse)').matches;
-let state = 'title'; // title | select | online | vs | fight | result
+let state = 'title'; // title | select | online | vs | fight | result | stats
 let online = null; // partida online en curso (OnlineGame, o BotGame contra el bot)
 let search = null; // búsqueda de rival en curso
 let outdated = false; // la cola ha rechazado esta versión del juego
@@ -51,6 +83,9 @@ let choice = null;
 let flowToken = 0; // invalida temporizadores de un combate anterior
 let intro = null; // presentación de entrada en curso (entradas de los dos y cara a cara)
 let introKey = ''; // luchadores de la última presentación: en la revancha no se repite
+let series = null; // marcador de la serie de revanchas: { key, yo, rival, empates, rivalName }
+let recorded = null; // último combate guardado en el progreso: { match, outcome, snap, seriesBefore, premio }
+let playKind = 'normal'; // tipo de combate local: normal | locura | arcade
 
 blockZoom();
 preloadHeads(ROSTER);
@@ -73,6 +108,16 @@ resize();
 
 function show(name) {
   for (const s of screens) $(`screen-${s}`).classList.toggle('hidden', s !== name);
+  if (name === 'title') refreshHub();
+}
+
+/** Ficha, cofres y avisos del inicio. */
+function refreshHub() {
+  renderWallet();
+  chestRow.sig = '';
+  chestRow.update();
+  renderRoadChip();
+  $('btn-daily').querySelector('.dot').classList.toggle('hidden', !(diario.pendingClaims() || diario.madnessProgress().listo || canSpin()));
 }
 
 function setState(s) {
@@ -156,14 +201,21 @@ function playIntro(then) {
 function startMatch() {
   const token = ++flowToken;
   paused = false;
-  const { mode, level, cfgs } = choice;
+  const { mode, level } = choice;
+  const mods = choice.mods || {};
+  // Ruleta de luchadores: cada combate (revancha incluida) se sortean los dos
+  if (mods.roulette) choice.cfgs = rouletteCfgs();
+  // tu luchador con su atuendo, accesorio y entrada (solo imagen: misma id y estadísticas)
+  let cfgs = choice.cfgs.map((c, i) => (i === 0 && mode === 'cpu' ? col.withOutfit(c) : c));
+  if (mods.bigHeads) cfgs = cfgs.map((c) => ({ ...c, head: { ...c.head, size: (c.head.size || 1) * mods.bigHeads } }));
   const p1 = new MergedController(new KeyboardController(SCHEMES.p1), touch);
   const p2 = mode === '2p' ? new KeyboardController(SCHEMES.p2) : new AIController(level);
   match = new Match({
     cfgs,
     controllers: [p1, p2],
-    stage: forced || randomStage(),
+    stage: forced || esc.arenaStage(),
     finishers: true,
+    mods: choice.mods || null,
     hooks: matchHooks({
       onGo: () => {
         clearPressed();
@@ -214,6 +266,7 @@ function findBot() {
 function startBot(from) {
   search = null;
   const game = new BotGame({ ...gameSetup(), on: gameEvents(() => game), from });
+  game.level = esc.botLevel(); // el bot juega a la altura de tus trofeos
   online = game;
   onlineScreen(game, 'select');
 }
@@ -224,8 +277,10 @@ function gameSetup() {
     controller: new MergedController(new KeyboardController(SCHEMES.p1), touch),
     // el resultado lo avisa la partida, cuando el rival ya tiene todo lo necesario
     // con semilla (partida con una persona) los dos dispositivos sortean el mismo escenario
-    matchOpts: (seed) => ({ stage: forced || (seed === undefined ? randomStage() : stageFor(seed)), finishers: true, hooks: matchHooks() }),
-    pickFor: (side) => select.picks[side],
+    // contra el bot, una de tus arenas; con una persona, la que toque a los dos por la semilla
+    matchOpts: (seed) => ({ stage: forced || (seed === undefined ? esc.arenaStage() : stageFor(seed)), finishers: true, hooks: matchHooks() }),
+    // el luchador marcado en local, si se puede usar (con bloqueo, el primero disponible)
+    pickFor: (side) => (col.canPlay(ROSTER[select.picks[side]].id) ? select.picks[side] : ROSTER.findIndex((c) => col.canPlay(c.id))),
   };
 }
 
@@ -341,10 +396,81 @@ function showHint(mode) {
   h.style.animation = '';
 }
 
+// ------------------------------------------------------------ progreso
+// Los modos de prueba (?remate, ?entrada) y 2 jugadores en un teclado no cuentan.
+const testing = params.has('remate') || params.has('entrada');
+const counts = () => !testing && (online || choice?.mode === 'cpu');
+
+/** Lado propio en el combate en pantalla. */
+const mySide = () => (online ? online.side : 0);
+
+/** Marcador de la serie: local, mientras sean los mismos luchadores y nivel; online, mientras sea el mismo rival. */
+function seriesKey() {
+  if (online) return online;
+  return `cpu|${choice.level}|${match.fighters.map((f) => f.cfg.id).join('|')}`;
+}
+
+/**
+ * Guarda el combate en el progreso y suma el marcador de la serie. Si el resultado de este mismo
+ * combate cambia después (online, el anfitrión corrige al invitado), se deshace el registro anterior.
+ * @returns el premio, o null si el combate no cuenta
+ */
+function recordResult(result) {
+  if (!counts()) return null;
+  const side = mySide();
+  const outcome = result.winner < 0 ? 'empate' : result.winner === side ? 'victoria' : 'derrota';
+  if (recorded?.match === match) {
+    if (recorded.outcome === outcome) return recorded.premio;
+    progreso.restore(recorded.snap);
+    series = recorded.seriesBefore;
+  }
+  const key = seriesKey();
+  if (series?.key !== key) series = { key, yo: 0, rival: 0, empates: 0, rivalName: online ? 'RIVAL' : 'CPU' };
+  const seriesBefore = { ...series };
+  if (outcome === 'victoria') series.yo++;
+  else if (outcome === 'derrota') series.rival++;
+  else series.empates++;
+  const snap = progreso.snapshot();
+  const me = match.fighters[side];
+  const kind = online ? 'online' : choice.kind || 'normal';
+  const c = {
+    modo: online ? 'online' : 'local',
+    nivel: choice?.level,
+    yo: me.cfg.id,
+    rival: match.fighters[1 - side].cfg.id,
+    resultado: outcome,
+    motivo: result.reason,
+    remate: outcome === 'victoria' && !!result.finisher,
+    // con Muerte súbita se empieza sin la vida entera: «perfecta» es no haber perdido nada
+    perfecta: outcome === 'victoria' && result.reason !== 'abandono' && me.hp >= (match.mods?.hp ? Math.round(me.maxHp * match.mods.hp) : me.maxHp),
+    arcade: kind === 'arcade',
+    jefe: kind === 'arcade' && arcade.isBoss(),
+    locura: kind === 'locura',
+  };
+  const premio = progreso.recordMatch(c);
+  col.afterMatch(c, premio);
+  diario.afterMatch(c, premio);
+  col.useTrial(me.cfg.id); // la prueba de un bloqueado vale un combate
+  recorded = { match, outcome, snap, seriesBefore, premio };
+  return premio;
+}
+
+/** Salir de un combate empezado cuenta como derrota (así no se protege la racha cerrando). */
+function recordQuit() {
+  if (!counts() || !match || match.result || recorded?.match === match) return;
+  const fighting = online ? online.active && online.phase === 'fight' : state === 'fight';
+  if (!fighting || match.phase === 'intro') return;
+  recordResult({ winner: 1 - mySide(), reason: 'abandono' });
+}
+
 function showResult(result) {
+  const premio = recordResult(result);
+  rewards.show(premio, series);
+  if (premio?.subeNivel) toast(`¡NIVEL ${premio.subeNivel}! +${col.PREMIO_NIVEL} monedas`, 'gold');
   const title = $('screen-result').querySelector('.res-title');
   const sub = $('screen-result').querySelector('.res-sub');
   for (const id of ['btn-rematch', 'btn-change']) $(id).classList.remove('hidden');
+  for (const id of ['btn-arc-next', 'btn-arc-continue']) $(id).classList.add('hidden');
   $('btn-rematch').disabled = false;
   $('btn-rematch').textContent = 'REVANCHA';
   if (result.winner < 0) {
@@ -360,12 +486,120 @@ function showResult(result) {
     if (online) sub.textContent = result.winner === online.side ? `¡Victoria ${how}!` : `Derrota ${how}`;
     else sub.textContent = choice.mode === 'cpu' ? (cpuWon ? `Derrota ${how}… ¡pide la revancha!` : `¡Victoria ${how}!`) : `Jugador ${result.winner + 1} vence ${how}`;
   }
+  if (!online && choice?.kind === 'arcade' && recorded?.match === match) arcadeStep(result, title, sub);
   setState('result');
   show('result');
   renderOnline();
 }
 
+// ------------------------------------------------------------ arcade, Locura y colección
+/** Botones y textos del resultado en el arcade. */
+function arcadeStep(result, title, sub) {
+  $('btn-rematch').classList.add('hidden');
+  $('btn-change').classList.add('hidden');
+  const next = $('btn-arc-next');
+  const run = arcade.current();
+  if (!run) return;
+  if (result.winner < 0) {
+    next.textContent = 'REPETIR';
+    next.classList.remove('hidden');
+    return;
+  }
+  const r = arcade.result(result.winner === 0);
+  if (r.siguiente) {
+    sub.textContent = `¡Rival ${run.idx}/${run.ladder.length} superado!`;
+    next.textContent = arcade.isBoss() ? '¡A POR EL JEFE! ▶' : 'SIGUIENTE ▶';
+    next.classList.remove('hidden');
+  } else if (r.campeon) {
+    title.textContent = '¡CAMPEÓN!';
+    title.style.color = 'var(--yellow)';
+    sub.textContent = `Has tumbado a El Buitre · +${r.premio.monedas} monedas`;
+    const token = flowToken;
+    setTimeout(() => token === flowToken && openChest(col.openPrize(r.premio.cofre), () => renderWallet()), 900);
+    arcade.endRun();
+  } else if (r.perdido) {
+    sub.textContent = `Caíste en el rival ${run.idx + 1}/${run.ladder.length}`;
+    $('btn-arc-continue').classList.toggle('hidden', !(r.puedeSeguir && canShowAd('continuar')));
+  }
+}
+
+function startArcadeMatch() {
+  const run = arcade.current();
+  if (!run) return toTitle();
+  playKind = 'arcade';
+  choice = { mode: 'cpu', level: arcade.level(), cfgs: [run.me, arcade.rival()], kind: 'arcade' };
+  startMatch();
+}
+
+function openArcade() {
+  flowToken++;
+  setState('arcade');
+  show('arcade');
+  arcadeUI.render();
+  startAttract();
+}
+
+/** Selección local para jugar la Locura del día. */
+function playMadness() {
+  playKind = 'locura';
+  const l = diario.todayMadness();
+  const rib = document.querySelector('.sel-locura');
+  rib.innerHTML = `<b>LOCURA DEL DÍA: ${l.nombre}</b> ${l.texto}`;
+  rib.style.setProperty('--lc', l.color);
+  rib.classList.remove('hidden');
+  select.resetRandom();
+  setState('select');
+  show('select');
+}
+
+/** Ruleta de luchadores: tú, uno de los que puedes usar; el rival, cualquier otro. */
+function rouletteCfgs() {
+  const mine = ROSTER.filter((c) => col.canPlay(c.id));
+  const me = mine[Math.floor(Math.random() * mine.length)];
+  const others = ROSTER.filter((c) => c !== me);
+  return [me, others[Math.floor(Math.random() * others.length)]];
+}
+
+function normalPlay() {
+  playKind = 'normal';
+  document.querySelector('.sel-locura').classList.add('hidden');
+}
+
+/** Un bloqueado en tu lado de la selección: probarlo con un anuncio o ir a la colección. */
+function offerTrial(i, side) {
+  const cfg = ROSTER[i];
+  const free = col.rotation().map((id) => ROSTER.find((c) => c.id === id)?.name).filter(Boolean);
+  const buttons = [];
+  if (canShowAd('probar')) {
+    buttons.push({
+      label: adLabel('PROBAR 1 COMBATE'),
+      cls: 'btn-ad',
+      fn: async () => {
+        if (!(await showAd('probar'))) return;
+        col.grantTrial(cfg.id);
+        select.sides[side].buttons[i].click();
+        toast(`¡${cfg.name} listo para un combate!`);
+      },
+    });
+  }
+  if (!online) buttons.push({ label: 'VER EN LUCHADORES', fn: () => openFighters(i) });
+  ask({
+    title: `${cfg.name} ESTÁ BLOQUEADO`,
+    html: `<p>Consíguelo con ${col.FICHAS_PERSONAJE} fichas de cofre o ${col.PRECIO_PERSONAJE.toLocaleString('es-ES')} monedas.</p><p>Gratis hoy: <b>${free.join(', ')}</b>.</p>`,
+    buttons,
+  });
+}
+
+function openFighters(i = select.picks[0]) {
+  setState('fighters');
+  show('fighters');
+  fightersUI.open(i);
+}
+
 function toTitle() {
+  recordQuit();
+  series = null;
+  arcade.endRun();
   leaveOnline();
   flowToken++;
   paused = false;
@@ -395,6 +629,7 @@ const click = (id, fn) =>
   });
 
 click('btn-play', () => {
+  normalPlay();
   select.resetRandom();
   setState('select');
   show('select');
@@ -411,10 +646,76 @@ click('btn-back', () => {
 });
 click('btn-fight', () => {
   if (online) return online.toggleReady();
-  choice = select.choice;
+  choice = { ...select.choice, kind: playKind };
+  // marcado un bloqueado cuya prueba ya se gastó
+  if (!col.canPlay(choice.cfgs[0].id)) return offerTrial(ROSTER.indexOf(choice.cfgs[0]), 0);
+  if (playKind === 'locura') {
+    const { mods } = diario.todayMadness();
+    choice.mods = mods;
+    if (mods.mirror) choice.cfgs[1] = choice.cfgs[0];
+  }
   startMatch();
 });
-click('btn-rematch', () => (online ? online.rematch() : startMatch()));
+click('btn-rematch', () => {
+  if (online) return online.rematch();
+  if (!choice) return;
+  // la prueba de un bloqueado ya se ha gastado: a elegir otra vez
+  if (!col.canPlay(choice.cfgs[0].id)) {
+    flowToken++;
+    setState('select');
+    show('select');
+    startAttract();
+    return toast(`La prueba de ${choice.cfgs[0].name} ha terminado`);
+  }
+  startMatch();
+});
+click('btn-arc-next', () => (arcade.current() && $('btn-arc-next').textContent === 'REPETIR' ? startArcadeMatch() : openArcade()));
+click('btn-arc-continue', async () => {
+  if (!(await showAd('continuar')) || !arcade.useContinue()) return;
+  startArcadeMatch();
+});
+click('btn-arcade', () => {
+  arcadeUI.openNew(ROSTER[select.picks[0]]);
+  playKind = 'arcade';
+  setState('arcade');
+  show('arcade');
+});
+click('btn-arcade-fight', startArcadeMatch);
+click('btn-arcade-back', () => {
+  arcade.endRun();
+  toTitle();
+});
+click('btn-fighters', () => openFighters());
+click('btn-fighters-back', () => {
+  setState('title');
+  show('title');
+});
+click('btn-daily', () => {
+  daily.render();
+  setState('daily');
+  show('daily');
+});
+click('btn-road', () => {
+  road.tab = esc.pendingRoad() || !esc.pendingPass() ? 'camino' : 'pase';
+  road.render();
+  setState('road');
+  show('road');
+});
+click('btn-shop', () => {
+  shop.render();
+  setState('shop');
+  show('shop');
+});
+for (const id of ['btn-road-back', 'btn-shop-back']) {
+  click(id, () => {
+    setState('title');
+    show('title');
+  });
+}
+click('btn-daily-back', () => {
+  setState('title');
+  show('title');
+});
 click('btn-change', () => {
   if (online) return online.change();
   flowToken++;
@@ -423,6 +724,15 @@ click('btn-change', () => {
   startAttract();
 });
 click('btn-menu', toTitle);
+click('btn-stats', () => {
+  stats.render();
+  setState('stats');
+  show('stats');
+});
+click('btn-stats-back', () => {
+  setState('title');
+  show('title');
+});
 click('btn-online', () => openOnline());
 click('btn-search', startSearch);
 click('btn-create', () => startOnline());
@@ -460,6 +770,7 @@ click('btn-full', async () => {
 // al cerrar o salir de la página se abandona la partida; si el navegador la recupera, se avisa
 let leftByPagehide = false;
 window.addEventListener('pagehide', () => {
+  recordQuit();
   leftByPagehide = !!(online || search);
   leaveOnline();
 });
@@ -520,6 +831,10 @@ function frame(now) {
     if (isTouch) touch.setCharge(match.fighters[online?.side ?? 0].energy / 100);
   } else if (state === 'select') {
     select.tick(dt);
+  } else if (state === 'title') {
+    chestRow.update(); // temporizadores de los cofres (solo repinta si cambia algo)
+  } else if (state === 'fighters') {
+    fightersUI.tick(dt);
   }
   setText($('btn-pause'), online ? '✕' : 'II');
   onlineTexts();
@@ -561,6 +876,6 @@ if (invited) {
 }
 
 // Acceso para depuración desde la consola
-window.HF = { get match() { return match; }, get online() { return online; }, get intro() { return intro; }, ROSTER };
+window.HF = { get match() { return match; }, get online() { return online; }, get intro() { return intro; }, ROSTER, progreso };
 // tipografías de los rótulos de entrada, en segundo plano
 setTimeout(preloadEntranceFonts, 1500);
