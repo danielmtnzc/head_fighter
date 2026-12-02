@@ -190,7 +190,7 @@ Clave `hf.progreso` de `localStorage`, JSON con versión `v` (formato en `docs/c
 
 | Fase | Contenido | Hecho cuando |
 |---|---|---|
-| 1. Progreso (hecha, rama `fase1-progreso`) | `progreso.js` (guardado versionado), `ads.js` (proveedor simulado), estadísticas, rachas, marcador de la serie, monedas y su panel, «x2» y «Salvar racha» | Se ganan y guardan monedas y estadísticas al recargar, también con `localStorage` bloqueado; el abandono cuenta; online no cambia (`sim.mjs` y `red-sim.mjs` sin tocar) |
+| 1. Progreso (hecha, rama `progreso`) | `progreso.js` (guardado versionado), `ads.js` (proveedor simulado), estadísticas, rachas, marcador de la serie, monedas y su panel, «x2» y «Salvar racha» | Se ganan y guardan monedas y estadísticas al recargar, también con `localStorage` bloqueado; el abandono cuenta; online no cambia (`sim.mjs` y `red-sim.mjs` sin tocar) |
 | 2a. Colección (hecha) | Hub de inicio, cofres, fichas, bloqueo con rotación y prueba (apagado en la beta), atuendos, nivel y maestría | Ciclo completo combate → cofre → desbloqueo con los precios de arriba. Pendiente: atuendos visibles para el rival online (cambio de protocolo, decidido dejarlo para más adelante) |
 | 2b. Arcade (hecha) | 8 rivales, El Buitre, continuar con anuncio | Se puede acabar y da un cofre épico la primera vez |
 | 2c. Diario (hecha) | Retos diarios, Locura del día (9 reglas, local), ruleta, tienda con ofertas del día, accesorios y entradas alternativas | Cambian a medianoche sin servidor; `sim.mjs` con el mismo hash |
