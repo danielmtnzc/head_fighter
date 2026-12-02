@@ -3,7 +3,7 @@ export const PROTO = 1; // versión del protocolo; la sala y el rival deben tene
 // Versión de las reglas del combate: súbela si un cambio de código altera la simulación (o la
 // duración de un remate). Va dentro del hash de la plantilla, así que no se empareja a quien tenga
 // otra y no hay que tocar el Worker.
-export const RULES = 4;
+export const RULES = 5;
 
 // Worker publicado (`npm run deploy` en worker/).
 const PRODUCTION_URL = 'wss://head-fighter-salas.headfighter.workers.dev';
