@@ -35,6 +35,7 @@ import { RoadScreen } from './ui/road.js';
 import { ShopScreen } from './ui/shop.js';
 import { canSpin } from './ui/wheel.js';
 import { renderRoadChip } from './ui/stats.js';
+import { Hero, pickHero } from './ui/hero.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -53,12 +54,13 @@ const lobby = new Lobby((code) => {
 }, ROSTER, () => select.picks[0]);
 const stats = new StatsScreen(ROSTER);
 const rewards = new RewardPanel();
-const chestRow = new ChestRow(document.querySelector('.chests'), () => refreshHub());
+const chestRow = new ChestRow(document.querySelector('.chests'), () => refreshHub(), $('btn-chests'));
 const fightersUI = new FightersScreen(ROSTER, () => refreshHub());
 const daily = new DailyScreen(() => playMadness(), () => refreshHub());
 const arcadeUI = new ArcadeScreen(ROSTER);
 const road = new RoadScreen(() => refreshHub());
 const shop = new ShopScreen(() => refreshHub());
+const hero = new Hero($('btn-hero'));
 const screens = ['title', 'select', 'online', 'result', 'pause', 'stats', 'fighters', 'daily', 'arcade', 'road', 'shop'];
 // tu luchador en local lleva su atuendo; los bloqueados (sin la beta) se ofrecen a prueba
 select.look = (cfg) => col.withOutfit(cfg);
@@ -108,6 +110,7 @@ resize();
 
 function show(name) {
   for (const s of screens) $(`screen-${s}`).classList.toggle('hidden', s !== name);
+  $('chest-sheet').classList.add('hidden');
   if (name === 'title') refreshHub();
 }
 
@@ -117,8 +120,8 @@ function refreshHub() {
   chestRow.sig = '';
   chestRow.update();
   renderRoadChip();
-  $('btn-daily').querySelector('.dot').classList.toggle('hidden', !(diario.pendingClaims() || diario.madnessProgress().listo || canSpin()));
-}
+  hero.set(pickHero(ROSTER, ROSTER[select.picks[0]]));
+  $('btn-daily').querySelector('.dot').classList.toggle('hidden', !(diario.pendingClaims() || diario.madnessProgress().listo || canSpin()));}
 
 function setState(s) {
   state = s;
@@ -445,6 +448,7 @@ function recordResult(result) {
     perfecta: outcome === 'victoria' && result.reason !== 'abandono' && me.hp >= (match.mods?.hp ? Math.round(me.maxHp * match.mods.hp) : me.maxHp),
     arcade: kind === 'arcade',
     jefe: kind === 'arcade' && arcade.isBoss(),
+    vuelta: kind === 'arcade' ? arcade.vuelta() : 0,
     locura: kind === 'locura',
   };
   const premio = progreso.recordMatch(c);
@@ -471,6 +475,7 @@ function showResult(result) {
   const sub = $('screen-result').querySelector('.res-sub');
   for (const id of ['btn-rematch', 'btn-change']) $(id).classList.remove('hidden');
   for (const id of ['btn-arc-next', 'btn-arc-continue']) $(id).classList.add('hidden');
+  delete $('btn-arc-next').dataset.vuelta;
   $('btn-rematch').disabled = false;
   $('btn-rematch').textContent = 'REVANCHA';
   if (result.winner < 0) {
@@ -511,11 +516,19 @@ function arcadeStep(result, title, sub) {
     next.textContent = arcade.isBoss() ? '¡A POR EL JEFE! ▶' : 'SIGUIENTE ▶';
     next.classList.remove('hidden');
   } else if (r.campeon) {
-    title.textContent = '¡CAMPEÓN!';
+    title.textContent = r.vuelta > 1 ? `¡VUELTA ${r.vuelta} SUPERADA!` : '¡CAMPEÓN!';
     title.style.color = 'var(--yellow)';
-    sub.textContent = `Has tumbado a El Buitre · +${r.premio.monedas} monedas`;
+    sub.textContent = `Has tumbado a El Buitre · +${r.premio.monedas} monedas${r.primera && r.vuelta > 1 ? ' · ¡récord!' : ''}`;
     const token = flowToken;
     setTimeout(() => token === flowToken && openChest(col.openPrize(r.premio.cofre), () => renderWallet()), 900);
+    // ascensión: seguir directamente con la vuelta siguiente, con el mismo luchador
+    if (r.otra) {
+      const me = run.me;
+      next.textContent = `VUELTA ${r.otra} ▶`;
+      next.dataset.vuelta = r.otra;
+      next.dataset.me = me.id;
+      next.classList.remove('hidden');
+    }
     arcade.endRun();
   } else if (r.perdido) {
     sub.textContent = `Caíste en el rival ${run.idx + 1}/${run.ladder.length}`;
@@ -527,7 +540,8 @@ function startArcadeMatch() {
   const run = arcade.current();
   if (!run) return toTitle();
   playKind = 'arcade';
-  choice = { mode: 'cpu', level: arcade.level(), cfgs: [run.me, arcade.rival()], kind: 'arcade' };
+  // algunas vueltas de la ascensión llevan una Locura (solo local)
+  choice = { mode: 'cpu', level: arcade.level(), cfgs: [run.me, arcade.rival()], kind: 'arcade', mods: arcade.locura()?.mods || null };
   startMatch();
 }
 
@@ -669,7 +683,17 @@ click('btn-rematch', () => {
   }
   startMatch();
 });
-click('btn-arc-next', () => (arcade.current() && $('btn-arc-next').textContent === 'REPETIR' ? startArcadeMatch() : openArcade()));
+click('btn-arc-next', () => {
+  const b = $('btn-arc-next');
+  if (b.dataset.vuelta) {
+    // vuelta siguiente de la ascensión, con el mismo luchador
+    arcade.startRun(ROSTER.find((c) => c.id === b.dataset.me) || ROSTER[select.picks[0]], Number(b.dataset.vuelta));
+    playKind = 'arcade';
+    return openArcade();
+  }
+  if (arcade.current() && b.textContent === 'REPETIR') startArcadeMatch();
+  else openArcade();
+});
 click('btn-arc-continue', async () => {
   if (!(await showAd('continuar')) || !arcade.useContinue()) return;
   startArcadeMatch();
@@ -686,6 +710,12 @@ click('btn-arcade-back', () => {
   toTitle();
 });
 click('btn-fighters', () => openFighters());
+// tu luchador del inicio: celebra y abre su ficha en Luchadores
+click('btn-hero', () => {
+  hero.celebrate();
+  const i = ROSTER.indexOf(hero.cfg);
+  setTimeout(() => state === 'title' && openFighters(i >= 0 ? i : undefined), 350);
+});
 click('btn-fighters-back', () => {
   setState('title');
   show('title');
@@ -701,11 +731,21 @@ click('btn-road', () => {
   setState('road');
   show('road');
 });
-click('btn-shop', () => {
+const openShop = () => {
   shop.render();
   setState('shop');
   show('shop');
+};
+click('btn-shop', openShop);
+click('btn-coins', openShop);
+// hoja de cofres del inicio
+const chestSheet = $('chest-sheet');
+click('btn-chests', () => {
+  chestRow.sig = '';
+  chestRow.update();
+  chestSheet.classList.remove('hidden');
 });
+for (const b of chestSheet.querySelectorAll('.sheet-bg, .sheet-x')) b.addEventListener('click', () => chestSheet.classList.add('hidden'));
 for (const id of ['btn-road-back', 'btn-shop-back']) {
   click(id, () => {
     setState('title');
@@ -833,6 +873,7 @@ function frame(now) {
     select.tick(dt);
   } else if (state === 'title') {
     chestRow.update(); // temporizadores de los cofres (solo repinta si cambia algo)
+    hero.tick(dt);
   } else if (state === 'fighters') {
     fightersUI.tick(dt);
   }

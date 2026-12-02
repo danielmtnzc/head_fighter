@@ -11,6 +11,7 @@ const ROOM = 232;
 const heightOf = ({ head, body }) => (88 + 40 * (head.size || 1) + ((body.legs || 1) - 1) * 21) * (body.scale || 1);
 const fmt = (n) => n.toLocaleString('es-ES');
 const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z"/></svg>';
+const HOME_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 11.5h3V21h5.5v-6h4v6h5.5v-9.5h3z"/></svg>';
 
 export class FightersScreen {
   constructor(roster, onChange) {
@@ -26,7 +27,7 @@ export class FightersScreen {
       const b = document.createElement('button');
       b.className = 'fg-tile';
       b.style.setProperty('--pc', cfg.color);
-      b.innerHTML = `<canvas width="160" height="160"></canvas><span class="fg-lv"></span><span class="fg-lock">${LOCK_SVG}</span><span class="fg-free">GRATIS HOY</span>`;
+      b.innerHTML = `<canvas width="160" height="160"></canvas><span class="fg-lv"></span><span class="fg-lock">${LOCK_SVG}</span><span class="fg-free">GRATIS HOY</span><span class="fg-home-b">${HOME_SVG}</span>`;
       b.addEventListener('click', () => {
         sfx.select();
         this.select(i);
@@ -54,6 +55,7 @@ export class FightersScreen {
       b.classList.toggle('free', !col.isUnlocked(id) && rot.includes(id));
       b.classList.toggle('m-silver', lv >= 3 && lv < 7);
       b.classList.toggle('m-gold', lv >= 7);
+      b.classList.toggle('home', progreso.get().inicio === id); // el elegido para el inicio
       b.querySelector('.fg-lv').textContent = lv;
       const c = b.firstChild.getContext('2d');
       c.setTransform(1, 0, 0, 1, 0, 0);
@@ -81,7 +83,8 @@ export class FightersScreen {
     this.detail.innerHTML = `
       <canvas class="fg-preview" width="504" height="576"></canvas>
       <div class="fg-info">
-        <div class="fg-name">${cfg.name}</div>
+        <div class="fg-top"><div class="fg-name">${cfg.name}</div>
+          <button class="fg-home ${d.inicio === id ? 'on' : ''}" data-act="home" ${unlocked ? '' : 'disabled'}>${HOME_SVG}<span>${d.inicio === id ? 'EN EL INICIO' : 'PONER EN EL INICIO'}</span></button></div>
         <div class="fg-tag">${cfg.tagline || ''}</div>
         <div class="fg-mastery"><span class="fg-badge">${m.nivel}</span><div><b>MAESTRÍA ${m.nivel}${m.max ? ' · MÁX.' : ''}</b>
           <i><em style="width:${Math.round(m.k * 100)}%"></em></i>
@@ -130,7 +133,12 @@ export class FightersScreen {
     if (!b) return;
     const cfg = this.roster[this.sel];
     sfx.select();
-    if (b.dataset.act === 'acc' || b.dataset.act === 'ent') {
+    if (b.dataset.act === 'home') {
+      // elegir quién sale en el inicio; tocarlo otra vez vuelve al automático (el más usado)
+      const on = progreso.get().inicio === cfg.id;
+      progreso.mutate((d) => (d.inicio = on ? '' : cfg.id));
+      toast(on ? 'En el inicio saldrá tu luchador más usado' : `¡${cfg.name} sale en el inicio!`, on ? undefined : 'gold');
+    } else if (b.dataset.act === 'acc' || b.dataset.act === 'ent') {
       const r = col.buyOrEquipExtra(b.dataset.act, cfg.id, b.dataset.id);
       if (r === 'monedas') return toast('Te faltan monedas', 'bad');
       if (r === 'origen') return toast('Se gana en el camino de trofeos o en la temporada');

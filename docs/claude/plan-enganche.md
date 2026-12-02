@@ -99,6 +99,53 @@ En online se elige entre los propios; el rival puede llevar cualquiera (el proto
 
 **Jefe del arcade (decisión): El Buitre**, el que da nombre a La Quinta. Personaje ficticio (no es ningún amigo, así que no hace falta su permiso) hecho a partir de Tanque: más grande, 230 de vida, pegada 1,25, de negro y oro, con gafas y corona en la escalera. Solo existe en el arcade (`BOSS` en `src/arcade.js`).
 
+**Ascensión del arcade (hecha, solo local).**
+- **Vueltas:** al completar el arcade se abre la vuelta 2, y cada vuelta superada abre la siguiente, sin fin (el número se corta en 999 solo por sanidad del guardado). La vuelta 1 es el arcade de siempre, con su épico la primera vez.
+- **Guardado:** el récord va en `arcade.vueltaMax` (progreso v4).
+- **Elegir vuelta:** se puede empezar en cualquiera de las abiertas. En la pantalla del arcade: ⏮ a la 1, ◀ ▶ de una en una y ⏭ a la más alta. Al ganar al jefe se sigue con la siguiente.
+- **Sin cambios en el motor:** se endurece con copias de la configuración de los rivales (misma id) y con `mods` de `Match` que ya existen. No cambian ni `RULES` ni el hash de `sim.mjs`.
+- **Dónde están los valores:** `dureza()`, `locuraDe()` y `premioVuelta()` de `src/arcade.js`. k = vuelta − 1.
+
+**Curva y muro.** Hasta la 10 la dureza crece en línea recta; desde la 11 se multiplica cada vuelta.
+
+| Tramo (lo dice la pantalla) | Vueltas | Cómo crece |
+|---|---|---|
+| ASUMIBLE | 2–5 | Lineal: vida +10 % por vuelta (jefe +15 %), pegada +6 % (jefe +8 %) |
+| DURA | 6–10 | La misma subida lineal |
+| EL MURO | 11–15 | Sobre lo de la 10, ×1,18 de vida y ×1,12 de pegada por vuelta |
+| IMPOSIBLE | 16 en adelante | Sigue multiplicando hasta los topes |
+
+- **Topes**, para que nada se desborde: vida ×12 (jefe ×15) y pegada ×6 (jefe ×7). Se alcanzan hacia las vueltas 22–23; desde ahí la dureza ya no sube, aunque la vuelta siga contando para el récord.
+- **IA:** la CPU va en difícil desde la vuelta 2. La IA solo tiene 3 niveles y no se fuerza más allá, así que no se rompe.
+- **Muro evidente y no un bug:** a partir de la 16 un rival aguanta 7 veces más y pega casi 4 veces más fuerte. Se ve en la pantalla (tramo en rojo y los multiplicadores).
+
+| | V2 | V4 | V7 | V10 | V12 | V15 | V18 | V20 |
+|---|---|---|---|---|---|---|---|---|
+| Vida de los rivales | ×1,1 | ×1,3 | ×1,6 | ×1,9 | ×2,65 | ×4,35 | ×7,1 | ×9,9 |
+| Pegada de los rivales | ×1,06 | ×1,18 | ×1,36 | ×1,54 | ×1,93 | ×2,71 | ×3,8 | ×4,8 |
+| Vida / pegada del jefe | ×1,15 / ×1,08 | ×1,45 / ×1,24 | ×1,9 / ×1,48 | ×2,35 / ×1,72 | ×3,3 / ×2,2 | ×5,4 / ×3 | ×8,8 / ×4,3 | ×12,3 / ×5,3 |
+| Trofeos al ganar | ×1,1 | ×1,3 | ×1,6 | ×1,9 | ×2 | ×2 | ×2 | ×2 |
+| Locura de esa vuelta | — | — | — | — | Suelo de hielo | Lluvia de jamones | Turbo | — |
+
+La pegada extra solo cuenta en los golpes básicos; los especiales no suben. Las derrotas siguen restando 10 trofeos.
+
+**Premios por vencer al jefe:**
+- Primera vez en esa vuelta: cofre de oro en las vueltas 2–3 y épico desde la 4, más 100 + 50·k monedas, con tope de 600 desde la 11.
+- Vuelta repetida: cofre de oro y 50 + 15·k monedas, con tope de 200.
+- Trofeos: +10 % por vuelta, con tope ×2 desde la 11.
+- El épico solo sale la primera vez de cada vuelta. El muro corta en la práctica hacia la vuelta 15–18: unos 12–15 épicos en total.
+
+**Locuras por vuelta**, cada 3 vueltas (3, 6, 9, 12…), por turno: Cabezones XXL → Gravedad lunar → Especial infinito → Suelo de hielo → Lluvia de jamones → Turbo.
+- Solo entran las simétricas.
+- Se quedan fuera Espejo y Ruleta (cambian de luchador) y Muerte súbita (con la pegada extra sería un golpe y fuera).
+- Especial infinito y los jamones (que curan en proporción a la vida de cada uno) dan un respiro, porque los especiales no suben con la pegada.
+- Se ven en el selector como una etiqueta de color.
+
+Criterio general:
+- Repetir una vuelta da poco más que el arcade normal.
+- Las 2 continuaciones con anuncio se mantienen en todas las vueltas.
+- Las vueltas 2–10 se pueden ganar en difícil; el muro llega desde la 11.
+
 Locuras hechas (`mods` de `Match`, ver `combate.md`): Gravedad lunar, Turbo (x1,3), Especial infinito, Muerte súbita (un tercio de vida) y Espejo (los dos con el mismo). También hechas: Suelo de hielo, Lluvia de jamones (curan o cargan energía), Cabezones XXL (solo imagen) y Ruleta de luchadores (al azar en cada combate). Si cambian la simulación deben salir de `world.rng` y de opciones de `Match`; online solo cuando el modificador viaje en la propuesta `empezar`, subiendo `RULES` y pasando `tools/sim.mjs` y `tools/red-sim.mjs`.
 
 ## Puntos de anuncio
@@ -123,14 +170,14 @@ Nunca: anuncios al abrir, entre combates, en mitad de una partida online o sin q
 
 Detalle de lo construido en `interfaz.md`.
 
-| Pantalla | Hecho (fases 1–2c) | Pendiente |
+| Pantalla | Hecho (fases 1–2d y rediseño) | Pendiente |
 |---|---|---|
-| Inicio (`screen-title`) | Ficha con nivel, XP, monedas, racha y trofeo; JUGAR · ARCADE · ONLINE; abajo LUCHADORES, regalo + 3–4 huecos de cofre y HOY (con aviso) | Tu luchador grande en el centro, ruleta diaria |
+| Inicio (`screen-title`) | Limpio, con la demostración de fondo: cabecera mínima (nivel y XP, trofeos, monedas, ajustes), logotipo pequeño, losetas a los lados (LUCHADORES y TIENDA; HOY y COFRES con aviso) y abajo ARCADE · JUGAR · ONLINE. Los huecos de cofre van en una hoja que sube desde abajo. En el centro, tu luchador grande (el elegido en Luchadores o el más usado) delante de la demostración | — |
 | Resultado | Dos tarjetas laterales (no tapan al ganador): monedas, desglose, XP, cofre, nivel, maestría, retos; racha, «x2» y «Salvar racha»; marcador de la serie; botones del arcade | Cofre que vuela al hueco |
 | Estadísticas | Resumen, local por dificultad, online, tus luchadores | Pestaña Perfil (fase 4) |
-| Luchadores | Colección con candados, maestría, fichas, compra, atuendos, accesorios y entradas | Accesorios dibujados nuevos |
+| Luchadores | Colección con candados, maestría, fichas, compra, atuendos, accesorios, entradas y «PONER EN EL INICIO» | Accesorios dibujados nuevos |
 | Hoy | Evento de hoy, ruleta, Locura del día, 3 retos, cofre de remates | — |
-| Arcade | Escalera con El Buitre | Final con escena propia del jefe |
+| Arcade | Escalera con El Buitre; ascensión sin fin (curva con muro desde la 11, Locura cada 3 vueltas) con selector de vuelta, récord y «VUELTA n+1 ▶» | Final con escena propia del jefe |
 | Selección | Candados, «GRATIS» y «Probar» (con `?bloqueo=1`), cinta de la Locura | — |
 | Tienda | Ofertas del día (rotan con la fecha) y monedas gratis con anuncio | Más tipos de oferta |
 | Trofeos | Camino con arenas y pase de temporada | — |
@@ -157,7 +204,7 @@ Música y vibración pueden entrar en cualquier hueco.
 
 1. Probar en móvil reales (cofres, Luchadores, Hoy, arcade, trofeos, tienda) y ajustar precios, tiempos y trofeos con lo que digan los amigos.
 2. Fase 3, en su propia rama: es la única que cambia la simulación y el equilibrio de todos. Orden: mejor de 3 (en local por flujo, varias `Match` seguidas; online exige que la serie viaje en el protocolo) → bloqueo (mantener atrás, menos daño y empuje; un agarre lo rompe) → combos cortos (revisar la invulnerabilidad `hitstun + 0,14 s`) → locuras online (los `mods` en la propuesta `empezar`). Cada paso con `RULES` subido, `tools/sim.mjs` y `tools/red-sim.mjs`.
-3. Pendientes de la fase 2: que el rival online vea tu atuendo, accesorio y entrada (cambio de protocolo, aplazado); accesorios dibujados nuevos (corona, gorro de Navidad) en `heads.js`; tu luchador grande en el inicio; escena propia del final del arcade.
+3. Pendientes de la fase 2: que el rival online vea tu atuendo, accesorio y entrada (cambio de protocolo, aplazado); accesorios dibujados nuevos (corona, gorro de Navidad) en `heads.js`; escena propia del final del arcade.
 
 Decisiones tomadas el 2026-12-02: beta con todo abierto; economía de la tabla tal cual (el x2 también duplica el +50 diario); abandonar en local rompe la racha; atuendos genéricos primero y solo locales; jefe: El Buitre.
 

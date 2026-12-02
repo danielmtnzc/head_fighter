@@ -14,19 +14,19 @@ const LEVELS = ['FÁCIL', 'NORMAL', 'DIFÍCIL'];
 const fmt = (n) => n.toLocaleString('es-ES');
 const pct = (w, p) => (p ? `${Math.round((100 * w) / p)} %` : '—');
 
-/** Ficha del título: monedas y racha (la mayor de local y online). */
+/** Cabecera del título: ficha (nivel, XP, racha: la mayor de local y online) y monedas aparte. */
 export function renderWallet(el = document.getElementById('btn-stats')) {
   const d = progreso.get();
   if (!el.dataset.built) {
     el.dataset.built = '1';
-    el.innerHTML = `<span class="w-level"><b></b></span><span class="w-xp"><i><em></em></i><small></small></span>
-      <span class="w-coins"><i class="coin"></i><b></b></span>
-      <span class="w-streak">${FLAME_SVG}<b></b></span><span class="w-trophy">${CHART_SVG}</span>`;
+    el.innerHTML = `<span class="w-level"><b></b></span><span class="w-xp"><span class="w-row"><small class="w-name">NIVEL</small><span class="w-streak">${FLAME_SVG}<b></b></span></span><i><em></em></i><small class="w-num"></small></span>
+      <span class="w-trophy">${CHART_SVG}</span>`;
   }
   el.querySelector('.w-level b').textContent = d.nivel;
   el.querySelector('.w-xp em').style.width = `${Math.min(100, (100 * d.xp) / xpNeeded(d.nivel))}%`;
-  el.querySelector('.w-xp small').textContent = `${d.xp}/${xpNeeded(d.nivel)} XP`;
-  el.querySelector('.w-coins b').textContent = fmt(d.monedas);
+  el.querySelector('.w-num').textContent = `${d.xp}/${xpNeeded(d.nivel)} XP`;
+  const coins = document.querySelector('#btn-coins b');
+  if (coins) coins.textContent = fmt(d.monedas);
   const streak = Math.max(d.racha.local.actual, d.racha.online.actual);
   el.querySelector('.w-streak').classList.toggle('hidden', streak < 2);
   el.querySelector('.w-streak b').textContent = streak;

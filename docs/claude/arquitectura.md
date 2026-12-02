@@ -12,7 +12,7 @@ src/progreso.js               progreso guardado en el dispositivo (único módul
 src/ads.js                    anuncios con recompensa: puntos, topes diarios y proveedor (ahora simulado)
 src/coleccion.js              bloqueo (BETA_TODO_ABIERTO), rotación, prueba, atuendos, nivel, maestría y cofres
 src/diario.js                 retos diarios y Locura del día (reglas locas, solo local)
-src/arcade.js                 escalera del arcade y el jefe (El Buitre)
+src/arcade.js                 escalera del arcade, el jefe (El Buitre) y la ascensión (vueltas sin fin, con Locuras)
 src/escalera.js               trofeos, camino con arenas, temporadas, eventos con calendario y nivel del bot
 src/tienda.js                 ofertas del día, ruleta y entrega de premios del camino y del pase
 src/engine/lluvia.js          Lluvia de jamones (locura local)
@@ -40,7 +40,7 @@ src/stages/                   escenarios (uno por archivo), sorteo (index.js) y 
 src/ui/hud.js, select.js      HUD y pantalla de selección
 src/ui/lobby.js               pantalla online (crear o unirse a una sala)
 src/ui/stats.js, rewards.js   ficha del título y pantalla de estadísticas; panel de premio del resultado
-src/ui/chests.js, fighters.js, daily.js, arcadeScreen.js, modal.js, road.js, shop.js, wheel.js
+src/ui/chests.js, fighters.js, daily.js, arcadeScreen.js, modal.js, road.js, shop.js, wheel.js, hero.js
                               cofres (dibujo, huecos, apertura), Luchadores, Hoy, Arcade, ventana de aviso y toast,
                               Trofeos (camino y temporada), Tienda y ruleta
 src/net/                      modo online (ver online.md): rng.js (azar con semilla), checksum.js (hash del estado),
@@ -71,6 +71,7 @@ tools/                        pruebas: determinismo (harness.js, sim.mjs, determ
 - Los demás módulos cambian el progreso con `progreso.mutate(fn)` (guarda al final). Tras `recordMatch`, `main.js` llama a `coleccion.afterMatch` (XP, maestría, cofre) y `diario.afterMatch` (retos, Locura), que añaden campos al premio para el panel; todo cae dentro de la misma instantánea, así que la corrección online lo deshace entero.
 - Atuendos, accesorios y entradas: `coleccion.withOutfit(cfg)` devuelve una copia con los colores de `body`, un `extra` más en `head.art` y otra `entrance` (misma `id` y estadísticas). Solo para tu lado en local (combate, selección, colección); online no.
 - v3 añade `trofeos`, `trofeosMax`, `camino` (tramos cobrados), `temporada` (`id`, `puntos`, `cobrados`; se pone a cero al cambiar de temporada), `accesorio` y `entrada` (id → puesto) y, en `dia`, `ruleta` y `tienda`. Los accesorios y entradas comprados se apuntan en `compras` como `acc:<id>` y `ent:<id>` (de la cuenta, valen para todos).
+- v4 añade `arcade.vueltaMax` (vuelta de la ascensión más alta completada, sin tope; la migración pone 1 a quien ya había completado el arcade) e `inicio` (id del luchador elegido para el inicio; '' = automático).
 - Trofeos: `escalera.applyTrophies` corre dentro de `coleccion.afterMatch` (misma instantánea). Escenario de los combates locales y contra el bot: `escalera.arenaStage()` (solo arenas abiertas); la demostración del menú y online con persona, como antes. Temporadas y eventos se calculan con la fecha (`season()`, `todayEvent()`), sin servidor.
 - Al cargar, `normalize` rellena lo que falte con los valores por defecto y sanea números; un formato nuevo sube `VERSION` y añade su función a `MIGRATIONS`. Si `localStorage` falla, todo sigue en memoria (`isPersistent()`); un guardado de una versión futura no se sobrescribe.
 - `main.js` registra cada combate propio al mostrar el resultado (`recordResult`): local solo contra la CPU, online siempre (bot incluido); no cuentan `?remate` ni `?entrada`. Salir de un combate empezado (menú de pausa, «Salir», cerrar la página) cuenta como derrota por abandono, sin monedas (`recordQuit`). Si el resultado online cambia después (el anfitrión corrige al invitado), se restaura la instantánea previa y se registra de nuevo.

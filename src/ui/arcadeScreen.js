@@ -13,20 +13,52 @@ export class ArcadeScreen {
     this.root = document.getElementById('screen-arcade');
     this.ladder = this.root.querySelector('.ar-ladder');
     this.picks = this.root.querySelector('.ar-picks');
+    this.asc = this.root.querySelector('.ar-asc');
     this.picks.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-i]');
       if (!b) return;
       sfx.select();
-      arcade.startRun(this.roster[Number(b.dataset.i)]);
+      arcade.startRun(this.roster[Number(b.dataset.i)], arcade.vuelta());
+      this.render();
+    });
+    // ascensión: elegir vuelta antes del primer combate
+    this.asc.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-v]');
+      if (!b || b.disabled) return;
+      sfx.select();
+      const run = arcade.current();
+      arcade.startRun(run.me, Number(b.dataset.v));
       this.render();
     });
   }
 
-  /** Empieza una escalera nueva con este luchador (si se puede usar) y la enseña. */
+  /** Empieza una escalera nueva con este luchador (si se puede usar), en la vuelta más alta abierta, y la enseña. */
   openNew(cfg) {
     const me = cfg && col.canPlay(cfg.id) ? cfg : this.roster.find((c) => col.canPlay(c.id));
-    arcade.startRun(me);
+    arcade.startRun(me, arcade.vueltaAbierta());
     this.render();
+  }
+
+  /**
+   * Selector de vuelta (solo antes del primer combate y con la 2.ª abierta): ⏮ a la 1, ◀ ▶ de una en
+   * una y ⏭ a la más alta abierta. Debajo, el tramo de la curva, lo que endurece y la Locura si la hay.
+   */
+  renderAscension(run) {
+    const open = arcade.vueltaAbierta();
+    const v = run.vuelta;
+    const choosing = run.idx === 0 && open > 1;
+    const h = arcade.dureza(v);
+    const x = (n) => `×${n.toFixed(n < 10 ? 2 : 1).replace(/\.?0+$/, '').replace('.', ',')}`;
+    const tramo = arcade.tramo(v);
+    const info = v > 1 ? `<small>Rivales: vida ${x(h.vida)} · pegada ${x(h.pegada)} · CPU difícil · trofeos ${x(h.trofeos)}</small>` : '<small>El arcade de siempre</small>';
+    const loc = h.locura ? `<i class="asc-loc" style="--lc:${h.locura.color}">${h.locura.nombre}</i>` : '';
+    const btn = (to, label, aria, off) => `<button data-v="${to}" aria-label="${aria}" ${off ? 'disabled' : ''}>${label}</button>`;
+    this.asc.classList.toggle('hidden', !(choosing || v > 1));
+    this.asc.classList.toggle('locked', !choosing);
+    this.asc.dataset.tramo = tramo;
+    this.asc.innerHTML = `${choosing ? btn(1, '⏮', 'Primera vuelta', v <= 1) + btn(v - 1, '◀', 'Vuelta anterior', v <= 1) : ''}
+      <div class="asc-mid"><b>VUELTA ${v} <em>${tramo}</em>${loc}</b>${info}</div>
+      ${choosing ? btn(v + 1, '▶', 'Vuelta siguiente', v >= open) + btn(open, '⏭', 'Vuelta más alta', v >= open) : ''}`;
   }
 
   render() {
@@ -37,7 +69,12 @@ export class ArcadeScreen {
     this.root.querySelector('.ar-title').innerHTML = boss
       ? '<span class="ar-boss-title">¡EL JEFE!</span>'
       : `RIVAL <b>${run.idx + 1}</b>/${run.ladder.length} · ${LEVELS[arcade.level()]}`;
-    this.root.querySelector('.ar-best').textContent = d.arcade.completado ? '★ Arcade completado' : d.arcade.mejor ? `Tu récord: rival ${d.arcade.mejor}` : 'Primera vez: cofre épico al vencer al jefe';
+    const vmax = d.arcade.vueltaMax || 0;
+    const best = !d.arcade.completado
+      ? d.arcade.mejor ? `Tu récord: rival ${d.arcade.mejor}` : 'Primera vez: cofre épico al vencer al jefe'
+      : run.vuelta > vmax ? `Vuelta nueva: ${run.vuelta >= 4 ? 'cofre épico' : 'cofre de oro'} y ${arcade.premioVuelta(run.vuelta, true).monedas} monedas` : `★ Récord: vuelta ${vmax}`;
+    this.root.querySelector('.ar-best').textContent = best;
+    this.renderAscension(run);
     this.ladder.innerHTML = run.ladder
       .map((c, i) => {
         const cls = i < run.idx ? 'beaten' : i === run.idx ? 'now' : 'next';

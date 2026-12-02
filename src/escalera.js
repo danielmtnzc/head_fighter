@@ -10,7 +10,7 @@ import { BETA_TODO_ABIERTO } from './coleccion.js';
 export const TROFEOS = {
   local: { victoria: [8, 15, 22], derrota: [4, 8, 12] },
   online: { victoria: 30, derrota: 20 },
-  arcade: { victoria: 15, jefe: 40, derrota: 10 },
+  arcade: { victoria: 15, jefe: 40, derrota: 10, vuelta: 0.1 }, // ascensión: +10 % de trofeos al ganar por cada vuelta por encima de la 1.ª (tope ×2, desde la vuelta 11)
 };
 
 /**
@@ -81,6 +81,7 @@ export function applyTrophies(d, c, premio) {
   if (c.arcade) delta = c.resultado === 'victoria' ? (c.jefe ? TROFEOS.arcade.jefe : TROFEOS.arcade.victoria) : c.resultado === 'derrota' ? -TROFEOS.arcade.derrota : 0;
   else if (c.modo === 'online') delta = c.resultado === 'victoria' ? TROFEOS.online.victoria : c.resultado === 'derrota' ? -TROFEOS.online.derrota : 0;
   else delta = c.resultado === 'victoria' ? TROFEOS.local.victoria[lv] : c.resultado === 'derrota' ? -TROFEOS.local.derrota[lv] : 0;
+  if (c.arcade && delta > 0 && c.vuelta > 1) delta = Math.round(delta * (1 + TROFEOS.arcade.vuelta * (Math.min(11, c.vuelta) - 1)));
   if (delta > 0 && ev.trofeos && ev.aplica(c)) delta = Math.round(delta * ev.trofeos);
   const before = d.trofeos;
   const beforeArenas = arenas().length;

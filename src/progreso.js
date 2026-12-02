@@ -4,7 +4,7 @@
 // Plan y economía: docs/claude/plan-enganche.md.
 
 const KEY = 'hf.progreso';
-export const VERSION = 3;
+export const VERSION = 4;
 
 /** Monedas por combate. Ver la tabla de docs/claude/plan-enganche.md. */
 export const REWARDS = {
@@ -43,7 +43,7 @@ function blank() {
     compras: {}, // 'id:atuendo' → 1
     equipado: {}, // id → atuendo puesto
     cofres: { huecos: [0, 1, 2, 3].map(() => ({ tipo: '', abre: 0 })), ciclo: 0, gratis: 0, remates: 0 },
-    arcade: { mejor: 0, completado: false, partidas: 0 },
+    arcade: { mejor: 0, completado: false, partidas: 0, vueltaMax: 0 }, // vueltaMax: la vuelta (ascensión) más alta completada
     // v3: escalera de trofeos, temporada y personalización (src/escalera.js, src/coleccion.js)
     trofeos: 0,
     trofeosMax: 0,
@@ -51,6 +51,8 @@ function blank() {
     temporada: { id: '', puntos: 0, cobrados: 0 }, // pase de la temporada en curso (niveles ya cobrados)
     accesorio: {}, // id → accesorio puesto
     entrada: {}, // id → entrada puesta (clave de ENTRANCES)
+    // v4: ascensión del arcade (arcade.vueltaMax) y luchador del inicio
+    inicio: '', // id del luchador elegido para el inicio ('' = el más usado)
   };
 }
 
@@ -111,6 +113,8 @@ function fill(def, src) {
 const MIGRATIONS = {
   1: (d) => ({ ...d, v: 2 }), // v2 solo añade campos: los pone `fill` con sus valores por defecto
   2: (d) => ({ ...d, v: 3 }), // v3 también
+  // v4: ascensión del arcade y luchador del inicio; quien ya lo había completado tiene hecha la vuelta 1
+  3: (d) => ({ ...d, v: 4, arcade: { ...(d.arcade || {}), vueltaMax: d.arcade?.completado === true ? 1 : 0 } }),
 };
 
 let persist = true; // false si localStorage no funciona (o el guardado es de una versión futura): se sigue en memoria
@@ -136,6 +140,7 @@ function normalize(raw) {
   out.equipado = dyn(data.equipado, idStr);
   out.accesorio = dyn(data.accesorio, idStr);
   out.entrada = dyn(data.entrada, idStr);
+  out.inicio = idStr(data.inicio) || '';
   out.dia.tienda = dyn(data.dia?.tienda, (n) => (n ? 1 : 0));
   out.dia.retos = Array.isArray(data.dia?.retos)
     ? data.dia.retos.slice(0, 3).filter((r) => isObj(r) && typeof r.id === 'string').map((r) => ({ id: r.id.slice(0, 40), n: count(r.n), cobrado: r.cobrado === true }))

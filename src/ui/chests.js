@@ -28,8 +28,10 @@ export function fmtTime(ms) {
 
 // ------------------------------------------------------------ fila del inicio
 export class ChestRow {
-  constructor(el, onChange) {
+  /** @param btn botón del inicio que resume los cofres (icono, estado y aviso); opcional */
+  constructor(el, onChange, btn = null) {
     this.el = el;
+    this.btn = btn;
     this.onChange = onChange;
     this.sig = '';
     el.addEventListener('click', (e) => {
@@ -53,11 +55,29 @@ export class ChestRow {
       if (i >= n) return `<button class="slot locked" data-slot="${i}"><span class="slot-lock">NIVEL ${col.NIVEL_HUECO_4}</span></button>`;
       if (s.estado === 'vacio') return `<button class="slot empty" data-slot="${i}"><span>HUECO LIBRE</span></button>`;
       const label = { cerrado: 'TOCA PARA ABRIR', abriendo: fmtTime(s.left), listo: '¡ABRIR!' }[s.estado];
-      return `<button class="slot ${s.estado} t-${s.tipo}" data-slot="${i}">${chestHTML(s.tipo, 4.2)}<span>${label}</span><small>${NOMBRE[s.tipo]}</small></button>`;
+      return `<button class="slot ${s.estado} t-${s.tipo}" data-slot="${i}">${chestHTML(s.tipo, 5.4)}<span>${label}</span><small>${NOMBRE[s.tipo]}</small></button>`;
     };
     this.el.innerHTML =
-      `<button class="slot free ${free ? '' : 'listo'}" data-slot="free">${chestHTML('madera', 4.2)}<span>${free ? fmtTime(free) : '¡GRATIS!'}</span><small>REGALO</small></button>` +
+      `<button class="slot free ${free ? '' : 'listo'}" data-slot="free">${chestHTML('madera', 5.4)}<span>${free ? fmtTime(free) : '¡GRATIS!'}</span><small>REGALO</small></button>` +
       states.map(slot).join('');
+    if (this.btn) this.summary(free, states.slice(0, n));
+  }
+
+  /** Botón del inicio: el mejor cofre que hay, qué le pasa y cuántos se pueden abrir ya. */
+  summary(free, states) {
+    const RANK = ['madera', 'plata', 'oro', 'epico'];
+    const ready = states.filter((s) => s.estado === 'listo').length + (free ? 0 : 1);
+    const opening = states.find((s) => s.estado === 'abriendo');
+    const full = states.filter((s) => s.estado !== 'vacio');
+    const best = full.map((s) => s.tipo).sort((a, b) => RANK.indexOf(b) - RANK.indexOf(a))[0] || 'madera';
+    const tipo = states.find((s) => s.estado === 'listo')?.tipo || (free ? opening?.tipo || best : 'madera');
+    const label = ready ? '¡ABRIR!' : opening ? fmtTime(opening.left) : `${full.length}/${states.length}`;
+    this.btn.querySelector('.rail-ico').innerHTML = chestHTML(tipo, 4.4);
+    this.btn.querySelector('.rail-lbl').textContent = label;
+    this.btn.classList.toggle('ready', ready > 0);
+    const dot = this.btn.querySelector('.dot');
+    dot.textContent = ready > 1 ? ready : '';
+    dot.classList.toggle('hidden', !ready);
   }
 
   tap(which) {
