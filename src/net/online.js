@@ -192,7 +192,8 @@ export class OnlineGame {
 
   joined(code, side) {
     if (this.closed) return;
-    if (!this.matchmade) this.on.code?.(code);
+    // el código solo se muestra a quien crea la sala: el invitado ya lo tiene y vería como si la hubiera creado
+    if (!this.matchmade && side === 0) this.on.code?.(code);
     this.side = side;
     if (this.peer) return;
     this.pick = this.pickFor?.(side) ?? 0;
