@@ -86,15 +86,14 @@
     <!-- Tu luchador, grande en el centro (src/ui/hero.js); al tocarlo, a Luchadores -->
     <button id="btn-hero" class="hub-hero"><canvas width="504" height="576"></canvas><span class="hero-name"></span></button>
     <div class="logo"><span class="l1">HEAD</span><span class="l2">FIGHTER</span></div>
-    <!-- Cabecera: nivel (abre estadísticas) y trofeos a la izquierda; monedas y ajustes a la derecha -->
+    <!-- Cabecera: nivel (abre estadísticas) y trofeos a la izquierda; monedas y ajustes a la derecha (sonido, idioma, perfil y privacidad dentro) -->
     <div class="hub-top">
       <button id="btn-stats" class="wallet" aria-label="Tu nivel y estadísticas"></button>
       <button id="btn-road" class="road-chip" aria-label="Trofeos y temporada"></button>
     </div>
     <div class="corner">
       <button id="btn-coins" class="coin-pill" aria-label="Monedas: abrir la tienda"><i class="coin"></i><b>0</b><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z"/></svg></span></button>
-      <button id="btn-full" class="btn-mini" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
-      <button id="btn-mute" class="btn-mini" aria-label="Sonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M3 9h4l5-4.5v15L7 15H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+      <button id="btn-settings" class="btn-mini" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.3 2.5h3.4l.5 2.7 1.7.7 2.3-1.6 2.4 2.4-1.6 2.3.7 1.7 2.7.5v3.4l-2.7.5-.7 1.7 1.6 2.3-2.4 2.4-2.3-1.6-1.7.7-.5 2.7h-3.4l-.5-2.7-1.7-.7-2.3 1.6-2.4-2.4 1.6-2.3-.7-1.7-2.7-.5v-3.4l2.7-.5.7-1.7-1.6-2.3 2.4-2.4 2.3 1.6 1.7-.7z"/></svg></button>
     </div>
     <!-- Accesos laterales: iconos con aviso -->
     <nav class="hub-rail left" aria-label="Colección">
@@ -236,6 +235,44 @@
       <button id="btn-rematch" class="btn-big">REVANCHA</button>
       <button id="btn-change" class="btn-small">CAMBIAR LUCHADORES</button>
       <button id="btn-menu" class="btn-small">MENÚ</button>
+    </div>
+  </section>
+
+  <!-- Ajustes: opciones del dispositivo y acceso al perfil y a la privacidad -->
+  <section id="screen-settings" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-settings-back" class="btn-small">◀ VOLVER</button>
+      <h2>AJUSTES</h2>
+    </div>
+    <div class="aj-body">
+      <div class="aj-card">
+        <div class="aj-row"><span>SONIDO</span><button id="btn-mute" class="aj-switch" role="switch" aria-label="Sonido"></button></div>
+        <div class="aj-row" id="row-full"><span>PANTALLA COMPLETA</span><button id="btn-full" class="aj-switch" role="switch" aria-label="Pantalla completa"></button></div>
+        <div class="aj-row"><span>IDIOMA</span><div class="diff"><button class="on" aria-pressed="true">ESPAÑOL</button><button disabled>ENGLISH<small>PRONTO</small></button></div></div>
+      </div>
+      <div class="aj-links">
+        <button id="btn-profile" class="aj-link"><b>MI PERFIL</b><small>Tus números y tus luchadores más usados</small></button>
+        <button id="btn-privacy" class="aj-link"><b>PRIVACIDAD</b><small>Qué se guarda y qué se envía</small></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacidad: si cambia lo que se guarda o se envía, hay que actualizar este texto -->
+  <section id="screen-privacy" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-privacy-back" class="btn-small">◀ VOLVER</button>
+      <h2>PRIVACIDAD</h2>
+    </div>
+    <div class="pv-body">
+      <h3>EN TU DISPOSITIVO</h3>
+      <p>Tu progreso (monedas, trofeos, luchadores, estadísticas y ajustes) se guarda solo en este navegador. No hay cuentas y no te pedimos nombre, correo ni ningún otro dato personal. Si borras los datos del navegador, se pierde.</p>
+      <h3>AL JUGAR ONLINE</h3>
+      <p>El juego se conecta a un servidor de Cloudflare para buscar rival o abrir la sala. El servidor usa tu dirección IP para conectarte y para frenar abusos. La partida va directa entre los dos dispositivos siempre que se puede, así que tu rival podría llegar a ver tu dirección IP.</p>
+      <p>Algunas partidas pueden enfrentarte a rivales controlados por el juego.</p>
+      <h3>SERVICIOS DE OTROS</h3>
+      <p>La página se sirve desde GitHub Pages y las tipografías desde Google Fonts. Como cualquier web, reciben tu dirección IP al cargar.</p>
+      <h3>ANUNCIOS Y SEGUIMIENTO</h3>
+      <p>Ahora mismo los anuncios son de prueba y no hay herramientas de seguimiento ni de analítica.</p>
     </div>
   </section>
 

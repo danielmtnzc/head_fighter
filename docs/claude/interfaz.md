@@ -4,7 +4,7 @@
 
 - `#screen-title` (inicio, clase `hub`): pantalla limpia sobre el combate de demostración, que se ve entero (solo se oscurecen la franja de arriba y la de abajo). Todo va en capas con `position: absolute`, con el centro libre:
   - Cabecera, a la izquierda (`.hub-top`): ficha del jugador (`#btn-stats.wallet`: insignia hexagonal con el nivel, barra de XP, racha con llama desde 2 e icono de gráfica; abre las estadísticas; `renderWallet` en `src/ui/stats.js`) y trofeos (`#btn-road.road-chip`: copa, trofeos, arena más alta y aviso con los premios por cobrar; `renderRoadChip`).
-  - Cabecera, a la derecha (`.corner`): monedas (`#btn-coins.coin-pill`, con «+» verde; abre la tienda; lo rellena `renderWallet`), pantalla completa y sonido (iconos SVG; sin sonido, raya roja).
+  - Cabecera, a la derecha (`.corner`): monedas (`#btn-coins.coin-pill`, con «+» verde; abre la tienda; lo rellena `renderWallet`), y el engranaje (`#btn-settings`; abre AJUSTES).
   - Logotipo pequeño arriba en el centro. En pantallas poco apaisadas (≤ 16:10, tableta) baja bajo la cabecera y crece algo.
   - Losetas laterales (`.hub-rail`, `.rail-btn`: loseta de color con relieve, icono y nombre debajo; aviso rojo `.dot`). A la izquierda, LUCHADORES (azul) y TIENDA (rosa); a la derecha, HOY (amarillo; aviso si hay algo por cobrar o tirada de ruleta) y COFRES (morado, `#btn-chests`).
   - COFRES (`ChestRow.summary` en `src/ui/chests.js`) muestra el mejor cofre y su estado: «¡ABRIR!» con aviso y meneo si hay alguno listo (el regalo cuenta), el tiempo del que se abre o «llenos/huecos».
@@ -22,6 +22,8 @@
   - tarjetas con un brillo arriba.
   
   Bloque «Pantallas secundarias» al final de `css/style.css`. En el canvas no se ha añadido nada.
+- `#screen-settings` «AJUSTES»: interruptores de sonido (se guarda en `progreso.ajustes`) y pantalla completa (la fila se oculta en iPhone), idioma (solo español; ENGLISH desactivado con «PRONTO», aún sin sistema de traducciones) y accesos a MI PERFIL (la pantalla de estadísticas; VOLVER regresa a Ajustes) y PRIVACIDAD.
+- `#screen-privacy`: texto fijo en `index.html` sobre lo que se guarda y se envía; actualizarlo si eso cambia (cuentas, analítica, anuncios reales). Es informativo, no una política legal.
 - `#screen-road` «Trofeos» (`src/ui/road.js`), dos pestañas: CAMINO (fila deslizable de tramos con la línea dorada hasta tus trofeos; cobrados con ✓, el siguiente alcanzado con «¡COBRAR!»; récord y suelo arriba) y TEMPORADA (nombre y color del tema, días que quedan, nivel del pase 1–20 con barra y la cuadrícula de premios).
 - `#screen-shop` «Tienda» (`src/ui/shop.js`): cuatro ofertas del día (atuendo −30 %, accesorio −25 %, cofre al momento, fichas) con etiqueta de descuento y «VENDIDO», más «40 monedas gratis» con anuncio; abajo del título, cuánto falta para las nuevas.
 - Ruleta (`.wheel-open`, `src/ui/wheel.js`): rueda de 8 casillas con conic-gradient y puntero; la tirada gratis del día y otra con anuncio. Se abre desde la tarjeta RULETA de HOY. Tocar un cofre: empezar a abrirlo (de uno en uno), «abrir ya» o «−30 min» con anuncio, o abrirlo si está listo.

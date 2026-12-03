@@ -10,7 +10,7 @@ import { ask, toast, adLabel } from './modal.js';
 const NOMBRE = { madera: 'MADERA', plata: 'PLATA', oro: 'ORO', epico: 'ÉPICO' };
 const ATUENDO_NOMBRE = (id) => col.ATUENDOS.find((a) => a.id === id)?.nombre ?? id;
 
-// Cofre en tres cuartos (viewBox 100×86): frente de x=8 a 76, costado hasta 93; la tapa es medio barril.
+// Cofre en tres cuartos (viewBox recortado al dibujo, 94×74): frente de x=8 a 76, costado hasta 93; la tapa es medio barril.
 // Los colores salen de las variables --w* (cuerpo) y --m* (herrajes) de cada tipo en style.css.
 const LID = 'M8 45C8 27 12 18 20 15H88C80 18 76 27 76 45Z';
 const END = 'M76 45C76 27 80 18 88 15C92 17 93 25 93 37Z';
@@ -32,7 +32,7 @@ export const chestHTML = (tipo, size = 6) => {
   const l = `url(#${id}l)`;
   const m = `url(#${id}m)`;
   const gem = tipo === 'oro' || tipo === 'epico';
-  return `<div class="chest c-${tipo}" style="--s:${size}rem" aria-hidden="true"><svg viewBox="0 0 100 86">
+  return `<div class="chest c-${tipo}" style="--s:${size}rem" aria-hidden="true"><svg viewBox="5 12 94 74">
 <defs>${grad('w', [[0, '--w1'], [1, '--w2']])}${grad('l', [[0, '--w2'], [0.35, '--w0'], [1, '--w2']])}${grad('m', [[0, '--m0'], [0.45, '--m1'], [0.55, '--m2'], [1, '--m1']], 1, 1)}</defs>
 <ellipse cx="52" cy="80" rx="46" ry="5" fill="#0006"/>
 <path class="inside" d="M8 45L25 37H93L76 45Z"/>
@@ -101,10 +101,10 @@ export class ChestRow {
       if (i >= n) return `<button class="slot locked" data-slot="${i}"><span class="slot-lock">NIVEL ${col.NIVEL_HUECO_4}</span></button>`;
       if (s.estado === 'vacio') return `<button class="slot empty" data-slot="${i}"><span>HUECO LIBRE</span></button>`;
       const label = { cerrado: 'TOCA PARA ABRIR', abriendo: fmtTime(s.left), listo: '¡ABRIR!' }[s.estado];
-      return `<button class="slot ${s.estado} t-${s.tipo}" data-slot="${i}">${chestHTML(s.tipo, 5.4)}<span>${label}</span><small>${NOMBRE[s.tipo]}</small></button>`;
+      return `<button class="slot ${s.estado} t-${s.tipo}" data-slot="${i}">${chestHTML(s.tipo, 9)}<span>${label}</span><small>${NOMBRE[s.tipo]}</small></button>`;
     };
     this.el.innerHTML =
-      `<button class="slot free ${free ? '' : 'listo'}" data-slot="free">${chestHTML('madera', 5.4)}<span>${free ? fmtTime(free) : '¡GRATIS!'}</span><small>REGALO</small></button>` +
+      `<button class="slot free ${free ? '' : 'listo'}" data-slot="free">${chestHTML('madera', 9)}<span>${free ? fmtTime(free) : '¡GRATIS!'}</span><small>REGALO</small></button>` +
       states.map(slot).join('');
     if (this.btn) this.summary(free, states.slice(0, n));
   }

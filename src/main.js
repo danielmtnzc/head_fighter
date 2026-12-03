@@ -61,7 +61,7 @@ const arcadeUI = new ArcadeScreen(ROSTER);
 const road = new RoadScreen(() => refreshHub());
 const shop = new ShopScreen(() => refreshHub());
 const hero = new Hero($('btn-hero'));
-const screens = ['title', 'select', 'online', 'result', 'pause', 'stats', 'fighters', 'daily', 'arcade', 'road', 'shop'];
+const screens = ['title', 'select', 'online', 'result', 'pause', 'stats', 'fighters', 'daily', 'arcade', 'road', 'shop', 'settings', 'privacy'];
 // tu luchador en local lleva su atuendo; los bloqueados (sin la beta) se ofrecen a prueba
 select.look = (cfg) => col.withOutfit(cfg);
 select.setLocks({
@@ -75,7 +75,7 @@ const debug = params.has('debug');
 const forced = STAGES.find((s) => s.id === params.get('fondo'));
 
 let isTouch = window.matchMedia('(pointer: coarse)').matches;
-let state = 'title'; // title | select | online | vs | fight | result | stats
+let state = 'title'; // title | select | online | vs | fight | result | stats | settings | privacy
 let online = null; // partida online en curso (OnlineGame, o BotGame contra el bot)
 let search = null; // búsqueda de rival en curso
 let outdated = false; // la cola ha rechazado esta versión del juego
@@ -764,15 +764,24 @@ click('btn-change', () => {
   startAttract();
 });
 click('btn-menu', toTitle);
-click('btn-stats', () => {
+// las estadísticas se abren desde el inicio o desde Ajustes (MI PERFIL): VOLVER regresa al origen
+let statsFrom = 'title';
+function openScreen(name) {
+  setState(name);
+  show(name);
+}
+function openStats(from) {
+  statsFrom = from;
   stats.render();
-  setState('stats');
-  show('stats');
-});
-click('btn-stats-back', () => {
-  setState('title');
-  show('title');
-});
+  openScreen('stats');
+}
+click('btn-stats', () => openStats('title'));
+click('btn-stats-back', () => openScreen(statsFrom));
+click('btn-settings', () => openScreen('settings'));
+click('btn-settings-back', () => openScreen('title'));
+click('btn-profile', () => openStats('settings'));
+click('btn-privacy', () => openScreen('privacy'));
+click('btn-privacy-back', () => openScreen('settings'));
 click('btn-online', () => openOnline());
 click('btn-search', startSearch);
 click('btn-create', () => startOnline());
@@ -789,12 +798,21 @@ click('btn-online-back', () => {
 click('btn-pause', () => togglePause());
 click('btn-resume', () => togglePause(false));
 click('btn-quit', toTitle);
+/** Interruptor de Ajustes: encendido o apagado. */
+function setSwitch(id, on) {
+  $(id).setAttribute('aria-checked', String(on));
+}
+setMuted(progreso.get().ajustes.silencio);
+setSwitch('btn-mute', !isMuted());
 click('btn-mute', () => {
   setMuted(!isMuted());
-  $('btn-mute').classList.toggle('off', isMuted());
+  progreso.mutate((d) => (d.ajustes.silencio = isMuted()));
+  setSwitch('btn-mute', !isMuted());
 });
-// iPhone no permite pantalla completa en páginas web: se oculta el botón
-$('btn-full').classList.toggle('hidden', !document.documentElement.requestFullscreen);
+// iPhone no permite pantalla completa en páginas web: se oculta la fila
+$('row-full').classList.toggle('hidden', !document.documentElement.requestFullscreen);
+setSwitch('btn-full', false);
+document.addEventListener('fullscreenchange', () => setSwitch('btn-full', !!document.fullscreenElement));
 click('btn-full', async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();

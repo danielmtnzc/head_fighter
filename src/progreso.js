@@ -53,6 +53,7 @@ function blank() {
     entrada: {}, // id → entrada puesta (clave de ENTRANCES)
     // v4: ascensión del arcade (arcade.vueltaMax) y luchador del inicio
     inicio: '', // id del luchador elegido para el inicio ('' = el más usado)
+    ajustes: { silencio: false }, // opciones del dispositivo (pantalla AJUSTES)
   };
 }
 
