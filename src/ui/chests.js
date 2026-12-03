@@ -1,18 +1,64 @@
-// Cofres: dibujo (CSS), fila de huecos del inicio y apertura con premios.
+// Cofres: dibujo (SVG), fila de huecos del inicio y apertura con premios.
 import * as col from '../coleccion.js';
 import * as progreso from '../progreso.js';
 import { canShowAd, showAd } from '../ads.js';
 import { getCharacter } from '../characters/roster.js';
 import { drawHead } from '../characters/heads.js';
-import { sfx } from '../engine/audio.js';
+import { sfx, tone, noise } from '../engine/audio.js';
 import { ask, toast, adLabel } from './modal.js';
 
 const NOMBRE = { madera: 'MADERA', plata: 'PLATA', oro: 'ORO', epico: 'ÉPICO' };
 const ATUENDO_NOMBRE = (id) => col.ATUENDOS.find((a) => a.id === id)?.nombre ?? id;
 
-/** Cofre dibujado con CSS (`size` en rem). */
-export const chestHTML = (tipo, size = 6) =>
-  `<div class="chest c-${tipo}" style="--s:${size}rem" aria-hidden="true"><i class="box"></i><i class="lid"></i><i class="band"></i><i class="lock"></i></div>`;
+// Cofre en tres cuartos (viewBox 100×86): frente de x=8 a 76, costado hasta 93; la tapa es medio barril.
+// Los colores salen de las variables --w* (cuerpo) y --m* (herrajes) de cada tipo en style.css.
+const LID = 'M8 45C8 27 12 18 20 15H88C80 18 76 27 76 45Z';
+const END = 'M76 45C76 27 80 18 88 15C92 17 93 25 93 37Z';
+const lidBand = (x) => `M${x} 45C${x} 27 ${x + 4} 18 ${x + 12} 15h8C${x + 12} 18 ${x + 8} 27 ${x + 8} 45Z`;
+const rivets = (pts) => pts.map(([x, y]) => `<circle class="rivet" cx="${x}" cy="${y}" r="1.5"/><circle class="shine" cx="${x - 0.4}" cy="${y - 0.4}" r=".5"/>`).join('');
+// montón de monedas que asoma al abrir
+const COINS = [[24, 43], [35, 40], [47, 41], [59, 39], [71, 41], [80, 39], [30, 44], [42, 44], [54, 43], [66, 44], [41, 36], [53, 35], [65, 36]]
+  .sort((a, b) => a[1] - b[1])
+  .map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="7" ry="3.6"/><path class="shine" d="M${x - 4} ${y - 1}q4-2.5 8 0q-4-1-8 0Z"/>`)
+  .join('');
+let uid = 0; // los degradados necesitan un id distinto en cada cofre de la página
+
+/** Cofre dibujado en SVG (`size` en rem). */
+export const chestHTML = (tipo, size = 6) => {
+  const id = `cf${++uid}`;
+  const grad = (name, stops, x2 = 0, y2 = 1) =>
+    `<linearGradient id="${id}${name}" x2="${x2}" y2="${y2}">${stops.map(([o, c]) => `<stop offset="${o}" style="stop-color:var(${c})"/>`).join('')}</linearGradient>`;
+  const w = `url(#${id}w)`;
+  const l = `url(#${id}l)`;
+  const m = `url(#${id}m)`;
+  const gem = tipo === 'oro' || tipo === 'epico';
+  return `<div class="chest c-${tipo}" style="--s:${size}rem" aria-hidden="true"><svg viewBox="0 0 100 86">
+<defs>${grad('w', [[0, '--w1'], [1, '--w2']])}${grad('l', [[0, '--w2'], [0.35, '--w0'], [1, '--w2']])}${grad('m', [[0, '--m0'], [0.45, '--m1'], [0.55, '--m2'], [1, '--m1']], 1, 1)}</defs>
+<ellipse cx="52" cy="80" rx="46" ry="5" fill="#0006"/>
+<path class="inside" d="M8 45L25 37H93L76 45Z"/>
+<g class="hoard">${COINS}</g>
+<g class="body">
+<path fill="${w}" d="M8 45H76V80H8Z"/><path fill="${w}" d="M76 45L93 37V70L76 80Z"/><path fill="#0006" d="M76 45L93 37V70L76 80Z"/>
+<path class="seam" d="M8 57H76L93 48M8 68H76L93 59"/>
+<path class="grain" d="M25 52q8-2 15 0M45 63q9 2 14-1M23 73q7-1 12 1M80 54l9-5M79 70l10-6"/>
+<path fill="${m}" d="M15 45h8v35h-8zM61 45h8v35h-8z"/>
+<path fill="${m}" d="M8 74H76L93 64V70L76 80H8Z"/>
+<path fill="${m}" d="M8 45H76L93 37V43L76 51H8Z"/>
+${rivets([[19, 57], [19, 68], [65, 57], [65, 68], [11, 48], [73, 48], [11, 77], [73, 77], [89, 42], [89, 69]])}
+</g>
+<g class="lid">
+<path fill="${l}" d="${LID}"/><path fill="${w}" d="${END}"/><path fill="#0006" d="${END}"/>
+<path class="seam" d="M9.5 33H77.5M13 22H81"/>
+<path class="grain" d="M27 28q8-2 15 0M44 39q9 2 14-1M39 19q6-1 11 0"/>
+<path fill="${m}" d="${lidBand(15)}"/><path fill="${m}" d="${lidBand(56)}"/>
+<path fill="${m}" d="M8 40H76V45H8Z"/><path fill="${m}" d="M76 40C79 38 85 34 93 32V37L76 45Z"/>
+${rivets([[19.5, 33], [23, 22], [60.5, 33], [64, 22]])}
+</g>
+<g class="lock"><path fill="${m}" d="M33 43h18v13q0 6-9 9q-9-3-9-9Z"/>
+<path class="keyhole" d="M42 49a2.8 2.8 0 0 1 1.5 5.2L45 60h-6l1.500-5.800A2.8 2.8 0 0 1 42 49Z"/>
+${gem ? '<path class="gem" d="M42 39l5 5-5 5-5-5Z"/><path class="shine" d="M42 40.500l2 2.500h-3.500Z"/>' : `<path fill="${m}" d="M37 40h10v6H37Z"/>`}</g>
+</svg></div>`;
+};
 
 /** «1 h 20 min», «12 min», «45 s». */
 export function fmtTime(ms) {
@@ -118,14 +164,32 @@ function contentsHint(tipo) {
 }
 
 // ------------------------------------------------------------ apertura
-/** Pantalla de apertura: toca el cofre, salta la tapa y salen los premios uno a uno. */
+// Fases (clases de `.chest-open`): charging (tiembla y se le escapa la luz) → opened (estalla) →
+// looting (se encoge y salen las tarjetas) → done. Los tiempos van en ms y deben cuadrar con style.css.
+const CARGA = { madera: 900, plata: 1100, oro: 1300, epico: 1600 };
+const MONEDAS = { madera: 14, plata: 20, oro: 28, epico: 38 };
+const ESTALLIDO = 850; // del estallido a la primera tarjeta
+const ENTRE_CARTAS = 260;
+const GRACIA = 250; // para que un doble toque al abrir no se salte la animación
+
+/** Monedas y chispas que salen disparadas del cofre. */
+function burstHTML(tipo) {
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  return Array.from({ length: MONEDAS[tipo] }, (_, i) => {
+    const kind = i % 3 ? 'co-coin' : 'co-spark';
+    return `<i class="${kind}" style="--x:${rnd(-17, 17).toFixed(1)}rem;--y:${rnd(-18, -6).toFixed(1)}rem;--r:${Math.round(rnd(-540, 540))}deg;--d:${Math.round(rnd(0, 180))}ms;--t:${Math.round(rnd(800, 1200))}ms"></i>`;
+  }).join('');
+}
+
+/** Pantalla de apertura: toca el cofre, estalla y salen los premios uno a uno. Un toque la salta. */
 export function openChest(r, done) {
   if (!r) return;
   const el = document.createElement('section');
   el.className = `chest-open t-${r.tipo}`;
   el.innerHTML = `<div class="co-rays"></div><h3>${col.COFRES[r.tipo].nombre.toUpperCase()}</h3>
-    <button class="co-chest" aria-label="Abrir cofre">${chestHTML(r.tipo, 15)}</button>
-    <p class="co-hint">TOCA PARA ABRIR</p><div class="co-loot"></div><button class="btn-big co-ok hidden">¡GENIAL!</button>`;
+    <button class="co-chest" aria-label="Abrir cofre"><span class="co-glow"></span>${chestHTML(r.tipo, 15)}<span class="co-fx"></span></button>
+    <p class="co-hint">TOCA PARA ABRIR</p><div class="co-loot"></div><button class="btn-big co-ok hidden">¡GENIAL!</button>
+    <button class="btn-small co-skip hidden">SALTAR ▸▸</button><div class="co-flash"></div>`;
   document.body.appendChild(el);
   const loot = el.querySelector('.co-loot');
   const cards = [`<div class="loot coins"><i class="coin"></i><b>+${r.monedas}</b><span>MONEDAS</span></div>`];
@@ -142,21 +206,84 @@ export function openChest(r, done) {
     const cfg = getCharacter(r.atuendo.id);
     cards.push(`<div class="loot outfit" style="--pc:${cfg.color}"><canvas width="140" height="140" data-id="${cfg.id}"></canvas><b>ATUENDO</b><span>${ATUENDO_NOMBRE(r.atuendo.atuendo)}</span><small>${cfg.name}</small></div>`);
   }
-  let opened = false;
-  const reveal = () => {
-    if (opened) return;
-    opened = true;
-    sfx.special?.();
+  el.style.setProperty('--carga', `${CARGA[r.tipo]}ms`);
+  const $ = (q) => el.querySelector(q);
+  const timers = [];
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  let start = 0; // momento del toque que abre (0 = sin abrir)
+  let finished = false;
+
+  const burst = () => {
     el.classList.add('opened');
-    loot.innerHTML = cards.map((c, i) => c.replace('class="loot', `style="animation-delay:${0.35 + i * 0.22}s" class="loot`)).join('');
+    $('.co-fx').innerHTML = burstHTML(r.tipo);
+    sfx.boom();
+    sfx.special();
+    for (let i = 0; i < 6; i++) later(90 + i * 70, () => sfx.coin());
+  };
+
+  const showCards = () => {
+    el.classList.add('looting');
+    loot.innerHTML = cards.join('');
     loot.querySelectorAll('canvas').forEach((cv) => {
       const c = cv.getContext('2d');
       c.translate(70, 78);
       drawHead(c, getCharacter(cv.dataset.id), 48, 'win', 0, 1);
     });
-    setTimeout(() => el.querySelector('.co-ok').classList.remove('hidden'), 400 + cards.length * 220);
   };
-  el.querySelector('.co-chest').addEventListener('click', reveal);
+
+  const finish = () => {
+    finished = true;
+    el.classList.add('done');
+    $('.co-skip').classList.add('hidden');
+    $('.co-ok').classList.remove('hidden');
+    $('.co-ok').focus();
+  };
+
+  const skip = () => {
+    if (!start || finished || performance.now() - start < GRACIA) return;
+    timers.forEach(clearTimeout);
+    el.classList.add('skipped', 'opened');
+    $('.co-fx').innerHTML = '';
+    showCards();
+    sfx.coin();
+    finish();
+  };
+
+  const reveal = () => {
+    if (start) return;
+    start = performance.now();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      start -= GRACIA;
+      return skip();
+    }
+    el.classList.add('charging');
+    $('.co-skip').classList.remove('hidden');
+    $('.co-skip').focus();
+    // redoble: golpes cada vez más seguidos y más agudos
+    const carga = CARGA[r.tipo];
+    for (let t = 0, paso = 220; t < carga - 60; t += paso, paso = Math.max(70, paso * 0.82)) {
+      later(t, () => {
+        tone({ type: 'triangle', f: 180 + (t / carga) * 520, dur: 0.07, vol: 0.14 });
+        noise({ dur: 0.05, vol: 0.12, freq: 900 });
+      });
+    }
+    later(carga, burst);
+    later(carga + ESTALLIDO, () => {
+      showCards();
+      cards.forEach((_, i) => {
+        const card = loot.children[i];
+        card.style.animationDelay = `${i * ENTRE_CARTAS}ms`;
+        later(i * ENTRE_CARTAS + 120, () => sfx.coin());
+      });
+      later(cards.length * ENTRE_CARTAS + 300, finish);
+    });
+  };
+
+  // el primer toque sobre el cofre abre; cualquier toque posterior salta
+  el.addEventListener('click', (e) => {
+    if (start) skip();
+    else if (e.target.closest('.co-chest')) reveal();
+  });
   el.querySelector('.co-ok').addEventListener('click', () => {
     sfx.select();
     el.remove();

@@ -1,6 +1,6 @@
 # Head Fighter
 
-Juego web 2D de peleas uno contra uno: estética de cabezones (cabeza enorme, cuerpo pequeño) y mecánicas de lucha arcade. Los personajes serán los amigos del autor, con su foto como cabeza y un golpe especial propio. HTML5 Canvas + JavaScript en módulos ES, sin dependencias ni build. El único backend es el servidor de salas del modo online (`worker/`, Cloudflare).
+Juego web 2D de peleas uno contra uno: estética de cabezones (cabeza enorme, cuerpo pequeño) y mecánicas de lucha arcade. Nació como web para un grupo de amigos (los personajes son ellos, con su foto como cabeza y un golpe especial propio), pero **el objetivo ahora es publicarlo como app abierta a todo el mundo y que pueda crecer mucho**: decidir pensando en jugadores desconocidos, privacidad, trampas y escala. HTML5 Canvas + JavaScript en módulos ES, sin dependencias ni build. El único backend es el servidor de salas del modo online (`worker/`, Cloudflare).
 
 Idioma del proyecto: español (textos, comentarios y documentación).
 
@@ -16,7 +16,7 @@ Si el usuario pide «crear nuevo personaje», seguir docs/claude/monigotes.md: p
 - docs/claude/combate.md — ataques básicos, impactos, invulnerabilidad, energía, IA y valores de equilibrio.
 - docs/claude/interfaz.md — pantallas, HUD, controles táctiles y de teclado, escenario.
 - docs/claude/online.md — modo online: piezas, protocolo, reglas al cambiar el juego, desconexiones, servidor publicado y pendientes.
-- docs/claude/mejoras.md — análisis de qué añadir para que el juego enganche (ideas, fases propuestas, restricciones y preguntas para los amigos que lo prueben).
+- docs/claude/mejoras.md — análisis de qué añadir para que el juego enganche (ideas, fases propuestas, restricciones y preguntas para quienes lo prueben).
 - docs/claude/plan-enganche.md — plan de progresión y monetización con anuncios con recompensa: bucle, economía, cofres, desbloqueos, modos, puntos de anuncio, rediseño y fases con su estado.
 - docs/claude/soluciones.md — registro de bugs difíciles ya resueltos.
 - docs/online.md y docs/online-plan.md — investigación y plan previos del modo online (históricos; manda docs/claude/online.md).

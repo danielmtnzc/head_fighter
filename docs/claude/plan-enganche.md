@@ -7,7 +7,7 @@ Plan del 2026-12-02 para que el juego enganche y pueda monetizarse más adelante
 «Piques entre colegas en 90 segundos.» Cada combate da algo (monedas, racha, marcador de revancha) y siempre hay una meta a la vista (el cofre que se abre, el personaje que falta, la racha que no se quiere perder). Referencias: Clash Royale (cofres con tiempo, ciclo de recompensas), Brawl Stars (desbloqueo por progreso, eventos rotativos), juegos de lucha casuales (remates, entradas, atuendos).
 
 Principios:
-- **Justo en online**: nada que se compre o se desbloquee da ventaja en el combate. Las mejoras son de colección y estética; las estadísticas de los personajes no cambian. Así el pique entre amigos sigue siendo de habilidad y la simulación online no cambia.
+- **Justo en online**: nada que se compre o se desbloquee da ventaja en el combate. Las mejoras son de colección y estética; las estadísticas de los personajes no cambian. Así el pique entre jugadores sigue siendo de habilidad y la simulación online no cambia.
 - **Anuncios solo si el jugador quiere**: siempre a cambio de algo, con un límite diario, y nunca entre combates ni al abrir la app.
 - **Sin servidor hasta la fase 4**: todo se guarda en el dispositivo (`src/progreso.js`). Se puede perder (la web es la beta) y eso se acepta.
 

@@ -38,7 +38,7 @@ Música, vibración en Android (iPhone no la permite en web) y frases de pique e
 
 ### Más adelante
 
-Perfiles, ranking y liga entre amigos. Probablemente lo que más vicie en el grupo, pero antes hay que resolver lo anotado en `online.md`: la IP visible entre jugadores sin TURN y que el anfitrión decida el resultado sin control.
+Perfiles, ranking y ligas para una app pública. Probablemente lo que más enganche, pero antes hay que resolver lo anotado en `online.md`: la IP visible entre jugadores sin TURN y que el anfitrión decida el resultado sin control.
 
 ## A debatir al llegar a la fase 4 (app pública)
 

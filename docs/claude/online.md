@@ -34,7 +34,7 @@ Los protocolos de mensajes están descritos en la cabecera de cada archivo (sala
 3. Antes del primer combate, si no se conecta en 10 s, el rival calla 10 s, sale de la app 30 s o se va: `on.fallback` y sigue `BotGame` con lo ya elegido, sin mostrar error. Después rigen las reglas de abajo.
 4. Contra el bot se enseña «¡Rival encontrado!» 1-3 s. Con una versión antigua se juega contra bot y el menú online pide recargar.
 
-Entre desconocidos, sin TURN cada uno puede ver la IP pública del otro, y el anfitrión decide el resultado sin control: resolver ambas cosas antes de perfiles o ranking.
+El juego va a ser una app pública. Entre desconocidos, sin TURN cada uno puede ver la IP pública del otro, y el anfitrión decide el resultado sin control: resolver ambas cosas antes de perfiles o ranking.
 
 ## Reglas al cambiar el juego
 

@@ -10,6 +10,17 @@ import * as esc from '../escalera.js';
 import * as tienda from '../tienda.js';
 import { openWheel, canSpin } from './wheel.js';
 
+// Icono grande de cada Locura (solo imagen).
+const ICONOS = { lunar: '🌙', turbo: '⚡', energia: '🔋', subita: '💀', espejo: '🪞', hielo: '🧊', jamones: '🍖', cabezones: '🎈', ruleta: '🎲' };
+
+/** Tiempo hasta la medianoche del móvil, que es cuando cambia el día (ver `today` en progreso.js). */
+function untilTomorrow() {
+  const now = new Date();
+  const s = Math.max(0, Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 1000));
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+}
+
 export class DailyScreen {
   /** @param onPlayMadness abre la selección para jugar la Locura */
   constructor(onPlayMadness, onChange) {
@@ -22,17 +33,33 @@ export class DailyScreen {
     });
   }
 
+  /** Cuenta atrás de la cabecera. Se para sola al salir de la pantalla y repinta si cambia el día. */
+  tick() {
+    clearTimeout(this.timer);
+    if (this.day !== progreso.today()) return this.refresh();
+    this.root.querySelector('.dy-reset').innerHTML = `<small>NUEVOS RETOS EN</small><b>${untilTomorrow()}</b>`;
+    this.timer = setTimeout(() => {
+      if (!this.root.classList.contains('hidden')) this.tick();
+    }, 1000);
+  }
+
   render() {
+    this.day = progreso.today();
     const l = diario.todayMadness();
     const lp = diario.madnessProgress();
     const rem = progreso.get().cofres.remates;
     this.root.querySelector('.dy-madness').style.setProperty('--lc', l.color);
     this.root.querySelector('.dy-madness').innerHTML = `
+      <i class="dy-rays" aria-hidden="true"></i>
+      <span class="dy-icon" aria-hidden="true">${ICONOS[l.id] ?? '🤪'}</span>
       <span class="dy-kicker">LOCURA DEL DÍA</span>
       <div class="dy-mad-name">${l.nombre}</div>
       <p>${l.texto}</p>
-      <div class="dy-pips">${Array.from({ length: diario.LOCURA_VICTORIAS }, (_, i) => `<i class="${i < lp.victorias ? 'on' : ''}"></i>`).join('')}
-        <span>${lp.cobrado ? '¡Cofre cobrado!' : `${diario.LOCURA_VICTORIAS} victorias = cofre de oro`}</span></div>
+      <div class="dy-goal">
+        <div class="dy-pips">${Array.from({ length: diario.LOCURA_VICTORIAS }, (_, i) => `<i class="${i < lp.victorias ? 'on' : ''}">${i < lp.victorias ? '★' : i + 1}</i>`).join('')}
+          ${chestHTML('oro', 3.6)}</div>
+        <span>${lp.cobrado ? '¡Cofre cobrado!' : `${diario.LOCURA_VICTORIAS} victorias = cofre de oro`}</span>
+      </div>
       ${lp.listo ? '<button class="btn-big" data-act="madness-claim">¡COFRE DE ORO!</button>' : '<button class="btn-big" data-act="madness">¡A LA LOCURA!</button>'}`;
     this.root.querySelector('.dy-list').innerHTML = diario
       .todayChallenges()
@@ -58,6 +85,7 @@ export class DailyScreen {
       <i class="dy-bar"><em style="width:${Math.min(100, (100 * rem) / col.REMATES_COFRE)}%"></em></i>
       <small>${Math.min(rem, col.REMATES_COFRE)}/${col.REMATES_COFRE} remates</small></div>
       ${rem >= col.REMATES_COFRE ? '<button class="btn-big" data-act="finisher">¡ABRIR!</button>' : ''}`;
+    this.tick();
   }
 
   async action(act, i) {
