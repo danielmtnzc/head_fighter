@@ -1015,6 +1015,10 @@ export function drawShadow(ctx, f) {
   }
 }
 
+// Lienzo lógico en el que cabe cualquier luchador celebrando (salta y abre los brazos, con
+// cualquier atuendo). Los pies van a 14 del borde inferior. El CSS usa estas mismas medidas.
+export const POSE_BOX = { w: 352, h: 350 };
+
 /** Dibuja un personaje posando (menús, retratos de cuerpo entero). */
 export function drawFighterPreview(ctx, f, x, y, scale = 1) {
   ctx.save();

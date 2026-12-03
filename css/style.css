@@ -579,7 +579,8 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
   content: ''; position: absolute; inset: 4% -30% 8%; z-index: -1; border-radius: 50%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--pc) 55%, transparent), color-mix(in srgb, var(--pc) 18%, transparent) 60%, transparent);
 }
-.hub-hero canvas { display: block; width: 100%; height: 100%; }
+/* el lienzo (POSE_BOX, 352x350) sobresale del botón (252x288) para que al celebrar no se corte */
+.hub-hero canvas { display: block; position: absolute; bottom: 0; left: -19.84%; width: 139.68%; height: 121.53%; pointer-events: none; }
 .hub-hero:active canvas { scale: .97; }
 .hero-name {
   position: absolute; left: 84%; bottom: 7rem; padding: .3rem .9rem .1rem; border-radius: .7rem; white-space: nowrap; rotate: -4deg;
@@ -879,7 +880,7 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
   --c: var(--yellow); min-height: 0; display: flex; gap: .6rem; padding: .6rem .8rem; border-radius: 1rem; border: .28rem solid var(--ink);
   background: linear-gradient(160deg, color-mix(in srgb, var(--c) 32%, #1b0b33), #1b0b33 70%); box-shadow: 0 .45rem 0 #0009, inset 0 0 0 .14rem #fff2;
 }
-.fg-preview { flex: none; height: 100%; max-height: 24rem; width: auto; aspect-ratio: 7 / 8; align-self: center; }
+.fg-preview { flex: none; height: 100%; max-height: 24rem; width: auto; aspect-ratio: 352 / 350; margin: 0 -1.5rem; pointer-events: none; align-self: center; }
 .fg-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .45rem; overflow-y: auto; }
 .fg-info, .fg-info * { touch-action: pan-y; }
 .fg-name { font-size: 3.4rem; line-height: .95; color: var(--c); -webkit-text-stroke: .45rem var(--ink); paint-order: stroke fill; }

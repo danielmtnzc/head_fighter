@@ -3,10 +3,9 @@
 import * as col from '../coleccion.js';
 import * as progreso from '../progreso.js';
 import { Fighter } from '../characters/fighter.js';
-import { drawFighterPreview } from '../characters/fighterRenderer.js';
+import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
 
-const W = 252; // tamaño lógico del canvas (se dibuja a 2x)
-const H = 288;
+const { w: W, h: H } = POSE_BOX; // tamaño lógico del canvas (se dibuja a 2x)
 const ROOM = 236; // alto disponible para el luchador
 const heightOf = ({ head, body }) => (88 + 40 * (head.size || 1) + ((body.legs || 1) - 1) * 21) * (body.scale || 1);
 
@@ -31,6 +30,8 @@ export class Hero {
   constructor(el) {
     this.el = el;
     this.canvas = el.querySelector('canvas');
+    this.canvas.width = W * 2;
+    this.canvas.height = H * 2;
     this.ctx = this.canvas.getContext('2d');
     this.name = el.querySelector('.hero-name');
     this.look = null;

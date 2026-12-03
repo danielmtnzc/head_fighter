@@ -2,7 +2,7 @@
 import * as col from '../coleccion.js';
 import * as progreso from '../progreso.js';
 import { Fighter } from '../characters/fighter.js';
-import { drawFighterPreview } from '../characters/fighterRenderer.js';
+import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
 import { drawHead } from '../characters/heads.js';
 import { sfx } from '../engine/audio.js';
 import { toast } from './modal.js';
@@ -81,7 +81,7 @@ export class FightersScreen {
     const stats = d.personajes[id];
     this.detail.style.setProperty('--c', cfg.color);
     this.detail.innerHTML = `
-      <canvas class="fg-preview" width="504" height="576"></canvas>
+      <canvas class="fg-preview" width="${POSE_BOX.w * 2}" height="${POSE_BOX.h * 2}"></canvas>
       <div class="fg-info">
         <div class="fg-top"><div class="fg-name">${cfg.name}</div>
           <button class="fg-home ${d.inicio === id ? 'on' : ''}" data-act="home" ${unlocked ? '' : 'disabled'}>${HOME_SVG}<span>${d.inicio === id ? 'EN EL INICIO' : 'PONER EN EL INICIO'}</span></button></div>
@@ -168,9 +168,9 @@ export class FightersScreen {
     if (!f || !cv) return;
     const c = cv.getContext('2d');
     c.setTransform(2, 0, 0, 2, 0, 0);
-    c.clearRect(0, 0, 252, 288);
+    c.clearRect(0, 0, POSE_BOX.w, POSE_BOX.h);
     f.animT += dt;
     f.animate(dt);
-    drawFighterPreview(c, f, 126, 270, Math.min(1.6, ROOM / heightOf(f.cfg)));
+    drawFighterPreview(c, f, POSE_BOX.w / 2, POSE_BOX.h - 14, Math.min(1.6, ROOM / heightOf(f.cfg)));
   }
 }
