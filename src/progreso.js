@@ -43,7 +43,7 @@ function blank() {
     compras: {}, // 'id:atuendo' → 1
     equipado: {}, // id → atuendo puesto
     cofres: { huecos: [0, 1, 2, 3].map(() => ({ tipo: '', abre: 0 })), ciclo: 0, gratis: 0, remates: 0 },
-    arcade: { mejor: 0, completado: false, partidas: 0, vueltaMax: 0 }, // vueltaMax: la vuelta (ascensión) más alta completada
+    arcade: { mejor: 0, completado: false, partidas: 0, vueltaMax: 0, escalera: null }, // vueltaMax: la vuelta (ascensión) más alta completada; escalera: la que está a medias
     // v3: escalera de trofeos, temporada y personalización (src/escalera.js, src/coleccion.js)
     trofeos: 0,
     trofeosMax: 0,
@@ -142,6 +142,7 @@ function normalize(raw) {
   out.accesorio = dyn(data.accesorio, idStr);
   out.entrada = dyn(data.entrada, idStr);
   out.inicio = idStr(data.inicio) || '';
+  out.arcade.escalera = ladder(data.arcade?.escalera, idStr);
   out.dia.tienda = dyn(data.dia?.tienda, (n) => (n ? 1 : 0));
   out.dia.retos = Array.isArray(data.dia?.retos)
     ? data.dia.retos.slice(0, 3).filter((r) => isObj(r) && typeof r.id === 'string').map((r) => ({ id: r.id.slice(0, 40), n: count(r.n), cobrado: r.cobrado === true }))
@@ -150,6 +151,14 @@ function normalize(raw) {
   out.semilla ||= 1 + Math.floor(Math.random() * 2 ** 30);
   out.v = VERSION;
   return out;
+}
+
+/** Escalera del arcade a medias (src/arcade.js), o null si falta o no cuadra. */
+function ladder(e, idStr) {
+  if (!isObj(e) || !idStr(e.me) || !Array.isArray(e.rivales) || e.rivales.length !== 9 || !e.rivales.every(idStr)) return null;
+  const idx = count(e.idx);
+  if (idx >= e.rivales.length) return null;
+  return { me: e.me, rivales: [...e.rivales], idx, continues: count(e.continues), vuelta: count(e.vuelta) || 1, caido: e.caido === true };
 }
 
 function read() {

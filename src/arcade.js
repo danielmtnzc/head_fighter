@@ -1,5 +1,6 @@
 // Modo arcade: 8 rivales de dificultad creciente y El Buitre, el jefe. Solo local.
-// La escalera vive en memoria; en el progreso se guarda el mejor puesto y si se ha completado.
+// La escalera se guarda en el progreso desde el primer combate, así que se puede salir y seguir luego.
+// También se guardan el mejor puesto y si se ha completado.
 import { ROSTER } from './characters/roster.js';
 import tanque from './characters/defs/tanque.js';
 import * as progreso from './progreso.js';
@@ -97,7 +98,7 @@ function harden(cfg, vuelta, boss) {
   };
 }
 
-let run = null; // { me, ladder: [cfg], idx, continues, vuelta }
+let run = null; // { me, ladder: [cfg], idx, continues, vuelta, caido }
 
 export const current = () => run;
 
@@ -106,8 +107,54 @@ export function startRun(me, vuelta = 1) {
   const v = Math.max(1, Math.min(vueltaAbierta(), vuelta | 0));
   const others = ROSTER.filter((c) => c.id !== me.id).sort(() => Math.random() - 0.5).slice(0, 8);
   run = { me, ladder: [...others.map((c) => harden(c, v, false)), harden(BOSS, v, true)], idx: 0, continues: CONTINUES, over: false, won: false, vuelta: v };
-  progreso.mutate((d) => d.arcade.partidas++);
+  progreso.mutate((d) => {
+    d.arcade.partidas++;
+    d.arcade.escalera = null;
+  });
   return run;
+}
+
+/** ¿Hay una escalera a medias? Hasta el primer combate no se guarda (aún se puede cambiar). */
+export const saved = () => !!progreso.get().arcade.escalera;
+
+function save() {
+  progreso.mutate((d) => {
+    d.arcade.escalera = { me: run.me.id, rivales: run.ladder.map((c) => c.id), idx: run.idx, continues: run.continues, vuelta: run.vuelta, caido: run.caido };
+  });
+}
+
+/** Recupera la escalera guardada. null si no hay o si ya no se puede rehacer. */
+export function resume() {
+  const e = progreso.get().arcade.escalera;
+  if (!e) return null;
+  const find = (id) => (id === BOSS.id ? BOSS : ROSTER.find((c) => c.id === id));
+  const me = find(e.me);
+  const rivals = e.rivales.map(find);
+  // personaje que ya no existe, o caído sin continuaciones: se descarta
+  if (!me || rivals.includes(undefined) || (e.caido && !e.continues)) {
+    endRun();
+    return null;
+  }
+  run = { me, ladder: rivals.map((c) => harden(c, e.vuelta, c === BOSS)), idx: e.idx, continues: e.continues, vuelta: e.vuelta, caido: e.caido };
+  return run;
+}
+
+/**
+ * Empieza un combate de la escalera. Queda apuntado como perdido hasta que haya resultado: salir o
+ * cerrar el juego a medias cuenta como derrota.
+ */
+export function fight() {
+  if (!run || run.caido) return false;
+  run.caido = true;
+  save();
+  return true;
+}
+
+/** Empate: se repite el combate sin penalización. */
+export function draw() {
+  if (!run) return;
+  run.caido = false;
+  save();
 }
 
 export const rival = () => run?.ladder[run.idx];
@@ -123,11 +170,18 @@ export const locura = () => (run ? locuraDe(run.vuelta) : null);
  */
 export function result(win) {
   if (!run) return null;
-  if (!win) return { perdido: true, puedeSeguir: run.continues > 0 };
+  if (!win) {
+    const puedeSeguir = run.continues > 0;
+    // sin continuaciones se acabó la escalera: no queda nada que guardar
+    if (!puedeSeguir) progreso.mutate((d) => (d.arcade.escalera = null));
+    return { perdido: true, puedeSeguir };
+  }
+  run.caido = false;
   const reached = run.idx + 1;
   progreso.mutate((d) => (d.arcade.mejor = Math.max(d.arcade.mejor, reached)));
   if (run.idx < run.ladder.length - 1) {
     run.idx++;
+    save();
     return { siguiente: true };
   }
   run.over = run.won = true;
@@ -137,6 +191,7 @@ export function result(win) {
   const premio = premioVuelta(v, first);
   progreso.mutate((d) => {
     d.arcade.completado = true;
+    d.arcade.escalera = null;
     d.arcade.vueltaMax = Math.max(d.arcade.vueltaMax || 0, v);
     d.monedas += premio.monedas;
     d.monedasTotal += premio.monedas;
@@ -148,9 +203,13 @@ export function result(win) {
 export function useContinue() {
   if (!run || run.continues <= 0) return false;
   run.continues--;
+  run.caido = false;
+  save();
   return true;
 }
 
+/** Descarta la escalera, también la guardada. */
 export function endRun() {
   run = null;
+  progreso.mutate((d) => (d.arcade.escalera = null));
 }

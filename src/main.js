@@ -506,6 +506,7 @@ function arcadeStep(result, title, sub) {
   const run = arcade.current();
   if (!run) return;
   if (result.winner < 0) {
+    arcade.draw();
     next.textContent = 'REPETIR';
     next.classList.remove('hidden');
     return;
@@ -539,6 +540,7 @@ function arcadeStep(result, title, sub) {
 function startArcadeMatch() {
   const run = arcade.current();
   if (!run) return toTitle();
+  if (!arcade.fight()) return openArcade();
   playKind = 'arcade';
   // algunas vueltas de la ascensión llevan una Locura (solo local)
   choice = { mode: 'cpu', level: arcade.level(), cfgs: [run.me, arcade.rival()], kind: 'arcade', mods: arcade.locura()?.mods || null };
@@ -613,7 +615,6 @@ function openFighters(i = select.picks[0]) {
 function toTitle() {
   recordQuit();
   series = null;
-  arcade.endRun();
   leaveOnline();
   flowToken++;
   paused = false;
@@ -699,16 +700,34 @@ click('btn-arc-continue', async () => {
   startArcadeMatch();
 });
 click('btn-arcade', () => {
-  arcadeUI.openNew(ROSTER[select.picks[0]]);
+  if (arcade.resume()) arcadeUI.render();
+  else arcadeUI.openNew(ROSTER[select.picks[0]]);
   playKind = 'arcade';
   setState('arcade');
   show('arcade');
 });
-click('btn-arcade-fight', startArcadeMatch);
-click('btn-arcade-back', () => {
-  arcade.endRun();
-  toTitle();
+click('btn-arcade-fight', async () => {
+  // tras una derrota (o salir a medias) solo se sigue con una continuación
+  if (arcade.current()?.caido && (!(await showAd('continuar')) || !arcade.useContinue())) return;
+  startArcadeMatch();
 });
+click('btn-arcade-reset', () => {
+  ask({
+    title: '¿EMPEZAR DE CERO?',
+    html: '<p>Perderás la escalera que tienes a medias.</p>',
+    buttons: [
+      {
+        label: 'EMPEZAR DE CERO',
+        fn: () => {
+          const { me } = arcade.current();
+          arcade.endRun();
+          arcadeUI.openNew(me);
+        },
+      },
+    ],
+  });
+});
+click('btn-arcade-back', toTitle);
 click('btn-fighters', () => openFighters());
 // tu luchador del inicio: celebra y abre su ficha en Luchadores
 click('btn-hero', () => {

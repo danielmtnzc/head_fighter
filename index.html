@@ -144,6 +144,14 @@
 
   <!-- Selección de personaje -->
   <section id="screen-select" class="screen hidden">
+    <button id="btn-back" class="btn-small btn-back">◀ VOLVER</button>
+    <div class="sel-actions">
+      <p class="sel-status" role="status"></p>
+      <div class="diff">
+        <button data-level="0">FÁCIL</button><button data-level="1" class="on">NORMAL</button><button data-level="2">DIFÍCIL</button>
+      </div>
+      <button id="btn-fight" class="btn-big">¡A PELEAR!</button>
+    </div>
     <!-- Oculto hasta que haya juego online: 2 jugadores en un móvil no tiene sentido -->
     <div class="modes hidden">
       <button data-mode="cpu" class="on">1 JUGADOR vs CPU</button>
@@ -153,14 +161,6 @@
     <div class="sel-row">
       <div class="sel-side" data-side="0"></div>
       <div class="sel-side" data-side="1"></div>
-    </div>
-    <div class="sel-actions">
-      <button id="btn-back" class="btn-small">◀ VOLVER</button>
-      <p class="sel-status" role="status"></p>
-      <div class="diff">
-        <button data-level="0">FÁCIL</button><button data-level="1" class="on">NORMAL</button><button data-level="2">DIFÍCIL</button>
-      </div>
-      <button id="btn-fight" class="btn-big">¡A PELEAR!</button>
     </div>
   </section>
 
@@ -205,7 +205,7 @@
       </div>
     </div>
     <p class="on-status" role="status"></p>
-    <button id="btn-online-back" class="btn-small">◀ VOLVER</button>
+    <button id="btn-online-back" class="btn-small btn-back">◀ VOLVER</button>
   </section>
 
   <!-- Final de partida -->
@@ -241,7 +241,7 @@
   <!-- Ajustes: opciones del dispositivo y acceso al perfil y a la privacidad -->
   <section id="screen-settings" class="screen hidden">
     <div class="st-head">
-      <button id="btn-settings-back" class="btn-small">◀ VOLVER</button>
+      <button id="btn-settings-back" class="btn-small btn-back">◀ VOLVER</button>
       <h2>AJUSTES</h2>
     </div>
     <div class="aj-body">
@@ -260,7 +260,7 @@
   <!-- Privacidad: si cambia lo que se guarda o se envía, hay que actualizar este texto -->
   <section id="screen-privacy" class="screen hidden">
     <div class="st-head">
-      <button id="btn-privacy-back" class="btn-small">◀ VOLVER</button>
+      <button id="btn-privacy-back" class="btn-small btn-back">◀ VOLVER</button>
       <h2>PRIVACIDAD</h2>
     </div>
     <div class="pv-body">
@@ -279,7 +279,7 @@
   <!-- Estadísticas guardadas en el dispositivo (src/ui/stats.js) -->
   <section id="screen-stats" class="screen hidden">
     <div class="st-head">
-      <button id="btn-stats-back" class="btn-small">◀ VOLVER</button>
+      <button id="btn-stats-back" class="btn-small btn-back">◀ VOLVER</button>
       <h2>TUS NÚMEROS</h2>
       <div class="st-wallet"></div>
     </div>
@@ -292,7 +292,7 @@
   <!-- Luchadores: colección, maestría y atuendos (src/ui/fighters.js) -->
   <section id="screen-fighters" class="screen hidden">
     <div class="st-head">
-      <button id="btn-fighters-back" class="btn-small">◀ VOLVER</button>
+      <button id="btn-fighters-back" class="btn-small btn-back">◀ VOLVER</button>
       <h2>LUCHADORES</h2>
       <div class="st-wallet fg-wallet"></div>
     </div>
@@ -305,7 +305,7 @@
   <!-- Hoy: Locura del día, retos y cofre de remates (src/ui/daily.js) -->
   <section id="screen-daily" class="screen hidden">
     <div class="st-head">
-      <button id="btn-daily-back" class="btn-small">◀ VOLVER</button>
+      <button id="btn-daily-back" class="btn-small btn-back">◀ VOLVER</button>
       <h2>HOY</h2>
       <div class="dy-reset"></div>
     </div>
@@ -318,7 +318,7 @@
   <!-- Trofeos: camino y pase de temporada (src/ui/road.js) -->
   <section id="screen-road" class="screen hidden">
     <div class="st-head">
-      <button id="btn-road-back" class="btn-small">◀ VOLVER</button>
+      <button id="btn-road-back" class="btn-small btn-back">◀ VOLVER</button>
       <div class="rd-tabs"><button data-act="tab" data-tab="camino">CAMINO</button><button data-act="tab" data-tab="pase">TEMPORADA</button></div>
       <div class="rd-now"></div>
     </div>
@@ -328,7 +328,7 @@
   <!-- Tienda: ofertas del día (src/ui/shop.js) -->
   <section id="screen-shop" class="screen hidden">
     <div class="st-head">
-      <button id="btn-shop-back" class="btn-small">◀ VOLVER</button>
+      <button id="btn-shop-back" class="btn-small btn-back">◀ VOLVER</button>
       <h2>TIENDA</h2>
       <div class="st-wallet sh-wallet"></div>
     </div>
@@ -339,7 +339,7 @@
   <!-- Arcade: escalera de rivales (src/ui/arcadeScreen.js) -->
   <section id="screen-arcade" class="screen hidden">
     <div class="st-head">
-      <button id="btn-arcade-back" class="btn-small">◀ SALIR</button>
+      <button id="btn-arcade-back" class="btn-small btn-back">◀ VOLVER</button>
       <h2 class="ar-title"></h2>
       <p class="ar-best"></p>
     </div>
@@ -349,6 +349,7 @@
       <p class="ar-me"></p>
       <!-- Ascensión: vuelta elegida y cuánto se endurece (src/ui/arcadeScreen.js) -->
       <div class="ar-asc hidden"></div>
+      <button id="btn-arcade-reset" class="btn-small hidden">EMPEZAR DE CERO</button>
       <button id="btn-arcade-fight" class="btn-big">¡A PELEAR!</button>
     </div>
   </section>

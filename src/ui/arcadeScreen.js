@@ -4,6 +4,8 @@ import * as col from '../coleccion.js';
 import * as progreso from '../progreso.js';
 import { drawHead } from '../characters/heads.js';
 import { sfx } from '../engine/audio.js';
+import { adLabel } from './modal.js';
+import { canShowAd } from '../ads.js';
 
 const LEVELS = ['FÁCIL', 'NORMAL', 'DIFÍCIL'];
 
@@ -46,7 +48,7 @@ export class ArcadeScreen {
   renderAscension(run) {
     const open = arcade.vueltaAbierta();
     const v = run.vuelta;
-    const choosing = run.idx === 0 && open > 1;
+    const choosing = !arcade.saved() && open > 1;
     const h = arcade.dureza(v);
     const x = (n) => `×${n.toFixed(n < 10 ? 2 : 1).replace(/\.?0+$/, '').replace('.', ',')}`;
     const tramo = arcade.tramo(v);
@@ -89,7 +91,7 @@ export class ArcadeScreen {
       drawHead(c, run.ladder[i], i === run.ladder.length - 1 ? 74 : 66, i < run.idx ? 'ko' : i === run.idx ? 'attack' : 'idle', 0, 1);
     });
     // antes del primer combate se puede cambiar de luchador
-    const choosing = run.idx === 0;
+    const choosing = !arcade.saved();
     this.picks.classList.toggle('hidden', !choosing);
     if (choosing) {
       this.picks.innerHTML = this.roster
@@ -102,6 +104,12 @@ export class ArcadeScreen {
         drawHead(c, this.roster[Number(cv.parentElement.dataset.i)], 30, cv.parentElement.classList.contains('on') ? 'win' : 'idle', 0, 1);
       });
     }
+    // escalera a medias: se puede descartar; si caíste, seguir pide anuncio
+    this.root.querySelector('#btn-arcade-reset').classList.toggle('hidden', !arcade.saved());
+    const fight = this.root.querySelector('#btn-arcade-fight');
+    fight.className = run.caido ? 'btn-ad' : 'btn-big';
+    fight.classList.toggle('hidden', run.caido && !canShowAd('continuar'));
+    fight.innerHTML = run.caido ? adLabel('SEGUIR') : '¡A PELEAR!';
     this.root.querySelector('.ar-me').innerHTML = `TÚ: <b style="color:${run.me.color}">${run.me.name}</b>${run.continues < arcade.CONTINUES ? ` · ${run.continues} continuación${run.continues === 1 ? '' : 'es'}` : ''}`;
   }
 }

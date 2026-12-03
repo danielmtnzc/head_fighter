@@ -207,7 +207,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 /* Selección: ocupa toda la pantalla; pensada para el móvil en horizontal */
 #screen-select {
   background: #160a35ee; gap: .9rem; align-items: stretch; justify-content: stretch;
-  padding: .8rem calc(.9rem + env(safe-area-inset-right)) calc(1.2rem + env(safe-area-inset-bottom)) calc(.9rem + env(safe-area-inset-left));
+  padding: calc(1rem + env(safe-area-inset-top)) calc(.9rem + env(safe-area-inset-right)) calc(1.2rem + env(safe-area-inset-bottom)) calc(.9rem + env(safe-area-inset-left));
 }
 h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--ink); paint-order: stroke fill; line-height: 1; }
 .modes, .diff { display: flex; gap: .6rem; align-items: center; justify-content: center; }
@@ -278,9 +278,10 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 .sel-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .diff { flex: 1; }
 .diff button { flex: 1; max-width: 13rem; }
-.sel-actions .btn-small, .sel-actions .btn-big { height: 5rem; line-height: 1; white-space: nowrap; }
-.sel-actions .btn-small { font-size: 1.9rem; padding: .3rem 1.4rem .1rem; }
-.sel-actions .btn-big { font-size: 2.8rem; padding: .3rem 1.8rem .1rem; margin-right: .4rem; }
+/* barra de arriba: deja a la izquierda el hueco del botón de volver */
+.sel-actions { min-height: 4.4rem; padding-left: 13rem; }
+.sel-actions .diff button { height: 4.4rem; }
+.sel-actions .btn-big { height: 4.4rem; line-height: 1; white-space: nowrap; font-size: 2.8rem; padding: .3rem 1.8rem .1rem; margin-right: .4rem; }
 
 /* Deslizamientos y «pop» (pantalla online y resultado) */
 @keyframes slideL { from { transform: translateX(-100%); } }
@@ -493,7 +494,9 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 /* Estadísticas */
 #screen-stats { background: #160a35f2; gap: .7rem; justify-content: flex-start; padding-top: calc(1rem + env(safe-area-inset-top)); }
 .st-head { align-self: stretch; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
-.st-head .btn-small { justify-self: start; font-size: 1.8rem; padding: .6rem 1.3rem .4rem; }
+/* la primera columna queda para el botón de volver, que va colocado aparte */
+.st-head > h2, .st-head > .rd-tabs { grid-column: 2; grid-row: 1; }
+.st-head > :last-child:not(h2) { grid-column: 3; grid-row: 1; }
 .st-wallet { justify-self: end; display: flex; align-items: center; gap: .5rem; font-size: 3rem; line-height: 1; }
 .st-wallet b { font-weight: 400; color: var(--yellow); -webkit-text-stroke: .4rem var(--ink); paint-order: stroke fill; padding-top: .3rem; }
 .st-cards { align-self: stretch; display: grid; grid-template-columns: repeat(6, 1fr); gap: .7rem; }
@@ -593,10 +596,10 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 }
 .hub .title-actions .btn-big { display: flex; align-items: center; justify-content: center; gap: .6rem; line-height: 1; white-space: nowrap; }
 .hub #btn-arcade {
-  position: relative; overflow: hidden; display: grid; grid-template-columns: auto auto; place-content: center; align-items: center; gap: .25rem .6rem; min-width: 21rem; height: 7.6rem; padding: .5rem 2.6rem .3rem; font-size: 4.2rem;
+  position: relative; overflow: hidden; display: grid; grid-template-columns: auto auto; place-content: center; align-items: center; gap: .25rem .9rem; min-width: 21rem; height: 7.6rem; padding: .5rem 2.6rem .3rem; font-size: 4.2rem;
   animation: playpulse .8s ease-in-out infinite alternate;
 }
-#btn-arcade small { grid-column: 1 / -1; font-size: 1.25rem; letter-spacing: .14em; -webkit-text-stroke: .2rem var(--ink); }
+#btn-arcade small { grid-column: 2; font-size: 1.25rem; letter-spacing: .14em; -webkit-text-stroke: .2rem var(--ink); }
 /* destello que cruza ARCADE cada pocos segundos (solo CSS) */
 #btn-arcade::after {
   content: ''; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 30%; pointer-events: none;
@@ -608,7 +611,7 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 #btn-arcade {
   color: #fff; background: linear-gradient(#ff9ec0, var(--red) 45%, #b3123a); -webkit-text-stroke: .35rem var(--ink); paint-order: stroke fill;
 }
-#btn-arcade svg { width: 2.6rem; height: 2.4rem; flex: none; fill: var(--yellow); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+#btn-arcade svg { grid-row: 1 / span 2; width: 5.6rem; height: 5.6rem; fill: var(--yellow); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
 .hub #btn-play svg { fill: var(--red); stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
 .hub #btn-online { background: linear-gradient(#e2feff, var(--cyan) 45%, #1fb6e0); }
 
@@ -1141,8 +1144,12 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
     repeating-linear-gradient(-45deg, #ffffff07 0 1.4rem, transparent 1.4rem 2.8rem),
     radial-gradient(120% 90% at 50% -10%, #3b1c70f2 0, #1a0b3cf5 55%, #0d0624fa 100%);
 }
-.st-head { padding-bottom: .5rem; border-bottom: .15rem solid #ffffff14; }
-.st-head .btn-small { height: 4.4rem; display: flex; align-items: center; gap: .3rem; font-size: 1.8rem; padding: .3rem 1.3rem 0; }
+.st-head { min-height: 5.05rem; padding-bottom: .5rem; border-bottom: .15rem solid #ffffff14; }
+/* Volver: el mismo sitio y tamaño en todas las pantallas (arriba a la izquierda) */
+.btn-small.btn-back {
+  position: absolute; z-index: 2; top: calc(1rem + env(safe-area-inset-top)); left: calc(1.5rem + env(safe-area-inset-left));
+  width: 11.5rem; height: 4.4rem; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 1.8rem; padding: .3rem 0 0;
+}
 /* título con dos trazos dorados a los lados */
 .st-head h2 { position: relative; padding: 0 1.4rem; }
 .st-head h2::before, .st-head h2::after {
