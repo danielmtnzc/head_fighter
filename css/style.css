@@ -278,8 +278,10 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 .sel-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .diff { flex: 1; }
 .diff button { flex: 1; max-width: 13rem; }
-/* barra de abajo: deja a la izquierda el hueco del botón de volver */
-.sel-actions { min-height: 4.4rem; padding-left: 13rem; }
+/* barra de abajo: dificultad centrada en la pantalla; los lados iguales (hueco de volver y ¡A PELEAR!) */
+.sel-actions { min-height: 4.4rem; display: grid; grid-template-columns: minmax(18.5rem, 1fr) minmax(0, 38rem) minmax(18.5rem, 1fr); }
+.sel-actions > .sel-status, .sel-actions > .diff { grid-area: 1 / 2; }
+.sel-actions > .btn-big { grid-area: 1 / 3; justify-self: end; }
 .sel-actions .diff button { height: 4.4rem; }
 .sel-actions .btn-big { height: 4.4rem; line-height: 1; white-space: nowrap; font-size: 2.8rem; padding: .3rem 1.8rem .1rem; margin-right: .4rem; }
 
@@ -313,21 +315,38 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 .on-card h3 { font-size: 2.6rem; font-weight: 400; line-height: 1; color: var(--c); -webkit-text-stroke: .4rem var(--ink); paint-order: stroke fill; }
 .on-card p { font-family: system-ui, sans-serif; letter-spacing: 0; font-size: 1.4rem; text-align: center; color: #d9caf5; }
 .on-card .btn-big { font-size: 2.6rem; line-height: 1; padding: .7rem 1.8rem .5rem; white-space: nowrap; }
-.on-card.friend .btn-big { background: linear-gradient(#e2feff, var(--cyan) 45%, #1fb6e0); }
-/* «Buscar partida»: tu luchador contra un «?» */
-.on-preview { display: flex; align-items: center; justify-content: center; gap: 1.6rem; }
-.on-preview canvas { width: 11rem; height: 10.9rem; }
-.on-preview b { font-weight: 400; font-size: 5rem; line-height: 1; color: #fff; -webkit-text-stroke: .7rem var(--ink); paint-order: stroke fill; }
-.find .btn-small { font-size: 1.5rem; padding: .4rem 1rem .3rem; }
-.on-go {
-  align-self: stretch; display: flex; flex-direction: column; align-items: center; padding: .7rem 0 .5rem; color: var(--ink);
-  background: linear-gradient(#fff3a8, var(--yellow) 45%, #f5a623); border: .35rem solid var(--ink); border-radius: 1rem;
-  box-shadow: 0 .5rem 0 var(--ink), 0 0 2.4rem #ffd23f88; font: inherit; cursor: pointer; animation: findpulse .7s ease-in-out infinite alternate;
+/* crear y unirse, de distinto color para no confundirlos */
+#btn-create { background: linear-gradient(#d4ffe6, #4ee08f 45%, #1f9e5c); }
+#form-join .btn-big { background: linear-gradient(#e2feff, var(--cyan) 45%, #1fb6e0); }
+/* «Buscar partida»: un cartel de combate, tu luchador contra el que toque */
+.on-card.find { padding: 0; gap: 0; overflow: hidden; }
+.on-arena { position: relative; isolation: isolate; align-self: stretch; flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 18rem; }
+.on-arena::before {
+  content: ''; position: absolute; z-index: -1; inset: 0;
+  background: linear-gradient(105deg, color-mix(in srgb, var(--pc, var(--yellow)) 75%, #160a35) 0 49.4%, #fff 49.4% 50.6%, #2a1655 50.6%);
 }
-.on-go:active { translate: 0 .35rem; box-shadow: 0 .15rem 0 var(--ink); }
-.find-title { font-size: 3.4rem; line-height: 1; white-space: nowrap; }
-.find-sub { font-family: system-ui, sans-serif; font-weight: 700; letter-spacing: 0; font-size: 1.4rem; }
-@keyframes findpulse { to { filter: brightness(1.12); scale: 1.02; } }
+.on-arena::after {
+  content: ''; position: absolute; z-index: -1; inset: 0;
+  background: repeating-linear-gradient(105deg, transparent 0 1.4rem, #ffffff14 1.4rem 2.8rem);
+}
+.on-side { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .3rem; padding: .6rem 0 .8rem; font: inherit; color: #fff; }
+.on-side canvas { width: 14rem; height: 13.9rem; filter: drop-shadow(0 .5rem .3rem #0008); }
+.on-side .shadow { width: 12rem; height: 13.9rem; fill: #0b0520; filter: drop-shadow(0 0 .8rem var(--cyan)); animation: onbreathe .9s ease-in-out infinite alternate; }
+.on-side .shadow text { fill: var(--cyan); font-size: 48px; text-anchor: middle; }
+.on-name { font-size: 2.4rem; line-height: 1; color: #fff; -webkit-text-stroke: .45rem var(--ink); paint-order: stroke fill; }
+button.on-side { cursor: pointer; }
+.on-swap { position: absolute; top: .8rem; left: .8rem; font-size: 1.4rem; line-height: 1; padding: .4rem .8rem .2rem; background: var(--ink); border: .18rem solid #ffffff80; border-radius: 2rem; }
+.on-arena-vs {
+  position: absolute; left: 50%; top: 45%; translate: -50% -50%; rotate: -8deg; font-weight: 400; font-size: 6rem; line-height: 1;
+  color: var(--yellow); -webkit-text-stroke: .8rem var(--ink); paint-order: stroke fill; pointer-events: none;
+}
+.on-go {
+  align-self: stretch; padding: 1rem 0 .7rem; color: var(--ink); background: linear-gradient(#fff3a8, var(--yellow) 45%, #f5a623);
+  border: 0; border-top: .35rem solid var(--ink); font: inherit; cursor: pointer; animation: findpulse .7s ease-in-out infinite alternate;
+}
+.on-go:active { filter: brightness(.9); }
+.find-title { font-size: 3.8rem; line-height: 1; white-space: nowrap; }
+@keyframes findpulse { to { filter: brightness(1.14); } }
 #form-join { display: flex; flex-direction: column; align-items: center; gap: .6rem; align-self: stretch; border-top: .2rem solid #ffffff26; padding-top: .6rem; }
 .on-entry .btn-small { padding-inline: 1.1rem; }
 .on-entry { display: flex; gap: .6rem; align-items: center; justify-content: center; }
@@ -406,9 +425,28 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 [data-mode="found"] .on-title, [data-mode="met"] .on-title { color: var(--yellow); animation: vspop .5s cubic-bezier(.2, 1.8, .4, 1) both; }
 @keyframes flash { from { filter: brightness(3.5); scale: 1.12; } }
 @media (prefers-reduced-motion: reduce) { .on-duel::before, .on-go { animation: none; } }
-.on-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; max-width: 52rem; max-height: 50vh; overflow-y: auto; }
-.on-grid button { width: 9rem; padding: .3rem; font: inherit; color: #fff; background: #22103f; border: .25rem solid var(--pc); border-radius: .8rem; cursor: pointer; }
-.on-grid button.on { background: var(--pc); }
+/* Elegir luchador sin salir: el elegido a la izquierda, la plantilla deslizable a la derecha */
+.on-picker {
+  position: absolute; z-index: 5; inset: 0; display: flex; gap: 1.4rem; background: #160a35;
+  padding: calc(1rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
+}
+.on-picker.hidden { display: none; }
+.on-chosen {
+  flex: 0 0 22rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; border-radius: 1.2rem;
+  border: .3rem solid var(--pc); background: linear-gradient(color-mix(in srgb, var(--pc) 55%, #160a35), #1b0b33);
+}
+.on-chosen canvas { width: 18rem; height: 17.9rem; }
+.on-chosen .on-name { font-size: 3.4rem; }
+.on-chosen .btn-big { font-size: 2.8rem; padding: .6rem 3rem .4rem; }
+.on-roster { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+.on-roster h3 { font-weight: 400; font-size: 3rem; line-height: 1; color: var(--yellow); -webkit-text-stroke: .45rem var(--ink); paint-order: stroke fill; }
+.on-grid {
+  align-self: stretch; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); align-content: start; gap: .6rem; padding: .2rem;
+}
+.on-grid, .on-grid * { touch-action: pan-y; }
+.on-grid button { display: flex; flex-direction: column; align-items: center; padding: .3rem; font: inherit; font-size: 1.5rem; color: #fff; background: color-mix(in srgb, var(--pc) 22%, #1b0b33); border: .25rem solid #0008; border-radius: .8rem; cursor: pointer; }
+.on-grid button.on { border-color: #fff; background: color-mix(in srgb, var(--pc) 70%, #1b0b33); box-shadow: 0 0 1rem var(--pc); }
 .on-grid canvas { display: block; width: 100%; }
 .sel-status { display: none; flex: 1; text-align: center; font-size: 2rem; color: var(--cyan); }
 #screen-select.online .sel-status { display: block; }
@@ -1024,9 +1062,10 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 /* vista previa de una entrada */
 .ent-preview { position: fixed; inset: 0; z-index: 60; background: #0d0624; }
 .ent-preview canvas { width: 100%; height: 100%; display: block; }
-.ent-bar { position: absolute; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: .8rem; padding: .5rem .8rem; border-radius: 1rem; background: #000b; white-space: nowrap; }
-.ent-bar b { font-weight: 400; font-size: 1.6rem; color: #fff; }
-.ent-bar .btn-big { font-size: 1.8rem; padding: .4rem 1rem .25rem; }
+.ent-name { position: absolute; left: 50%; top: calc(1rem + env(safe-area-inset-top)); translate: -50% 0; padding: .5rem 1.2rem .3rem; border-radius: 1rem; background: #000b; font-weight: 400; font-size: 2rem; line-height: 1; color: #fff; white-space: nowrap; }
+.ent-bar { position: absolute; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom)); translate: -50% 0; display: flex; gap: 1.6rem; white-space: nowrap; }
+.ent-bar .btn-big { width: 17rem; height: 5.4rem; display: flex; align-items: center; justify-content: center; font-size: 2.6rem; padding: .3rem 0 0; }
+.ent-bar .btn-big.ent-again { color: var(--ink); background: linear-gradient(#e2feff, var(--cyan) 50%, #1fb6e0); }
 
 /* personalizar: pestañas, lista y barra de compra */
 .fg-custom { min-height: 0; display: flex; flex-direction: column; gap: .5rem; }
@@ -1095,22 +1134,29 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 .dy-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding-bottom: .4rem; }
 .dy-list, .dy-list * { touch-action: pan-y; }
 .dy-card, .dy-finisher { display: flex; align-items: center; gap: .7rem; padding: .35rem .8rem; border-radius: 1rem; background: linear-gradient(#3a1b63, #22103f); border: .25rem solid var(--ink); box-shadow: 0 .35rem 0 #0009; }
-.dy-card { --rc: var(--yellow); flex-direction: column; justify-content: space-between; gap: .25rem; min-height: 0; padding: .4rem .45rem; text-align: center; background: linear-gradient(color-mix(in srgb, var(--rc) 55%, #22103f), #22103f 65%); }
+.dy-card { --rc: var(--yellow); flex-direction: column; gap: .35rem; min-height: 0; padding: .35rem .4rem .45rem; text-align: center; overflow: hidden; border-color: color-mix(in srgb, var(--rc) 70%, var(--ink)); background: linear-gradient(color-mix(in srgb, var(--rc) 70%, #22103f), color-mix(in srgb, var(--rc) 22%, #1b0b33) 55%, #170a2e); }
 .dy-card.ready, .dy-finisher.ready { border-color: var(--yellow); box-shadow: 0 0 1.2rem #ffd23f66; }
 .dy-card.done { opacity: .6; }
-/* en pantallas bajas el icono es lo primero que encoge */
-.dy-type { flex: 0 1 3.8rem; min-height: 2.4rem; width: 3.8rem; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; line-height: 1; border-radius: 50%; background: #0007; border: .22rem solid var(--rc); }
-.dy-name { flex: 1 0 auto; display: flex; align-items: center; font-weight: 400; font-size: 1.4rem; line-height: 1.05; color: #fff; }
+/* el dibujo se queda con todo el alto libre y el icono crece con él */
+.dy-art { flex: 1; min-height: 0; align-self: stretch; position: relative; isolation: isolate; container-type: size; display: flex; align-items: flex-end; justify-content: center; }
+.dy-art > span { font-size: min(62cqh, 62cqw); line-height: 1.1; filter: drop-shadow(0 .3rem 0 #0008); }
+.dy-halo { position: absolute; z-index: -1; left: 50%; top: 60%; width: 16rem; height: 16rem; translate: -50% -50%; border-radius: 50%; background: repeating-conic-gradient(#ffffff26 0 10deg, transparent 10deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 20%, transparent); mask: radial-gradient(closest-side, #000 20%, transparent); }
+.dy-card.ready .dy-halo { animation: spinrays 10s linear infinite; }
+.dy-name { flex: none; align-self: stretch; height: 3.1rem; display: flex; align-items: center; justify-content: center; font-weight: 400; font-size: 1.45rem; line-height: 1.05; color: #fff; -webkit-text-stroke: .28rem var(--ink); paint-order: stroke fill; }
 .dy-finisher > div:not(.chest) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .3rem; }
 .dy-finisher b { font-weight: 400; font-size: 1.55rem; line-height: 1; color: #fff; }
-.dy-finisher small, .dy-pay small { font-family: system-ui, sans-serif; font-weight: 700; letter-spacing: 0; font-size: 1rem; color: #d9caf5; }
+.dy-finisher small { font-family: system-ui, sans-serif; font-weight: 700; letter-spacing: 0; font-size: 1rem; color: #d9caf5; }
 .dy-bar { display: block; position: relative; height: .7rem; background: #0009; border-radius: .35rem; overflow: hidden; }
 .dy-bar em { display: block; height: 100%; background: linear-gradient(90deg, #2fbf71, #9dff5c); }
-.dy-card .dy-bar { flex: none; align-self: stretch; height: 1.4rem; border-radius: .7rem; }
+.dy-card .dy-bar { flex: none; align-self: stretch; height: 1.4rem; border-radius: .7rem; border: .15rem solid var(--ink); }
+/* una muesca por cada paso del reto */
+.dy-card .dy-bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--meta) - .12rem), #ffffff40 calc(100% / var(--meta) - .12rem) calc(100% / var(--meta))); }
+.dy-card .dy-bar small { z-index: 1; }
 .dy-bar small { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-family: system-ui, sans-serif; font-weight: 800; font-size: .95rem; line-height: 1; color: #fff; text-shadow: 0 0 .25rem #000, 0 0 .25rem #000; }
-/* en la carta: premio en una línea y abajo el botón (anuncio o cobro) */
-.dy-pay { flex: none; display: flex; align-items: baseline; gap: .5rem; line-height: 1; }
-.dy-pay b { display: flex; align-items: center; gap: .25rem; font-weight: 400; font-size: 1.8rem; color: var(--yellow); }
+/* premio flotando en lo alto del dibujo */
+.dy-pay { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; line-height: 1; }
+.dy-pay b { display: flex; align-items: center; gap: .25rem; padding: .2rem .55rem .1rem .25rem; border-radius: 2rem; background: #000b; font-weight: 400; font-size: 1.6rem; color: var(--yellow); }
+.dy-pay small { font-family: system-ui, sans-serif; font-weight: 800; letter-spacing: 0; font-size: .85rem; color: #fff; text-shadow: 0 0 .3rem #000; }
 .dy-foot { flex: none; align-self: stretch; min-height: 3.4rem; display: flex; align-items: center; justify-content: center; }
 .dy-foot > button { width: 100%; }
 .btn-ad.dy-reroll { justify-content: center; column-gap: .35rem; padding: .3rem .25rem .25rem; font-size: 1.45rem; }
@@ -1385,13 +1431,19 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 .dy-event { --ec: var(--yellow); align-self: stretch; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .1rem .6rem; padding: .3rem .7rem .2rem; border-radius: .8rem; border: .2rem solid var(--ec); background: #1b0b33; }
 .dy-event b { font-weight: 400; font-size: 1.4rem; line-height: 1; color: var(--ec); }
 .dy-event small { font-family: system-ui, sans-serif; font-weight: 700; letter-spacing: 0; font-size: .95rem; color: #e6dbff; }
-.dy-wheel { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: .6rem; padding: .35rem .6rem; border-radius: 1rem; border: .25rem solid var(--ink); background: linear-gradient(#3a1b63, #22103f); color: #fff; }
-.dy-wheel > span:last-child { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; }
-.dy-wheel.ready { border-color: var(--yellow); box-shadow: 0 0 1.2rem #ffd23f66; }
-.dy-wheel b { font-weight: 400; font-size: 1.7rem; line-height: 1; }
-.dy-wheel small { font-family: system-ui, sans-serif; font-weight: 700; letter-spacing: 0; font-size: .9rem; color: #d9caf5; }
-.dy-wheel-ico { flex: none; width: 2.8rem; height: 2.8rem; border-radius: 50%; border: .2rem solid var(--ink); background: conic-gradient(#ffd23f 0 25%, #ff3d5a 0 50%, #7df9ff 0 75%, #2fbf71 0); }
-.dy-wheel.ready .dy-wheel-ico { animation: spinrays 3s linear infinite; }
+.dy-wheel { flex: 1; min-width: 0; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: flex-end; padding: 0 .6rem 0 0; border-radius: 1rem; border: .25rem solid var(--ink); background: linear-gradient(120deg, #7a2bd0, #35135f 60%, #22103f); box-shadow: 0 .35rem 0 #0009, inset 0 .15rem 0 #ffffff33; color: #fff; }
+.dy-wheel.ready { border-color: var(--yellow); box-shadow: 0 .35rem 0 #0009, 0 0 1.2rem #ffd23f88; }
+/* rueda grande que asoma por la izquierda, con su puntero */
+.dy-wheel-art { position: absolute; left: -1.5rem; top: 50%; width: 6.2rem; height: 6.2rem; translate: 0 -50%; }
+.dy-wheel-art i { display: block; width: 100%; height: 100%; border-radius: 50%; border: .3rem solid var(--ink); box-shadow: inset 0 0 0 .2rem #fff9; }
+.dy-wheel-art::before { content: ''; position: absolute; z-index: 1; left: 50%; top: 50%; width: 1.5rem; height: 1.5rem; translate: -50% -50%; border-radius: 50%; border: .2rem solid var(--ink); background: radial-gradient(circle at 35% 30%, #fff3a8, var(--yellow) 60%, #e09a12); }
+.dy-wheel-art::after { content: ''; position: absolute; z-index: 1; right: -.5rem; top: 50%; translate: 0 -50%; border: .6rem solid transparent; border-right: 1.1rem solid var(--red); border-left: 0; filter: drop-shadow(0 .15rem 0 var(--ink)); }
+.dy-wheel.ready .dy-wheel-art i { animation: spinrays 4s linear infinite; }
+.dy-wheel-txt { display: flex; flex-direction: column; align-items: center; gap: .15rem; }
+.dy-wheel b { font-weight: 400; font-size: 1.8rem; line-height: 1; -webkit-text-stroke: .3rem var(--ink); paint-order: stroke fill; }
+.dy-wheel small { font-family: system-ui, sans-serif; font-weight: 800; letter-spacing: 0; font-size: .72rem; white-space: nowrap; padding: .12rem .35rem; border-radius: 1rem; background: #0009; color: #d9caf5; }
+.dy-wheel.ready small { background: var(--yellow); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .dy-wheel.ready .dy-wheel-art i, .dy-card.ready .dy-halo { animation: none; } }
 
 /* Ruleta */
 .wheel-open { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: radial-gradient(circle, #3a1b63 0, #0b0420 70%); animation: fadein .25s both; }

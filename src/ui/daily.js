@@ -88,15 +88,16 @@ export class DailyScreen {
                 ? `<button class="btn-ad dy-reroll" data-act="reroll" data-i="${i}">${adLabel('CAMBIAR')}</button>`
                 : '';
         return `<div class="dy-card ${r.hecho ? 'ready' : ''} ${r.cobrado ? 'done' : ''}" style="--rc:${color}">
-          <span class="dy-type" aria-hidden="true">${icono}</span>
+          <div class="dy-art"><i class="dy-halo" aria-hidden="true"></i><span aria-hidden="true">${icono}</span>
+            <div class="dy-pay"><b><i class="coin"></i>${r.def.monedas}</b><small>+${diario.XP_RETO} XP</small></div></div>
           <b class="dy-name">${r.def.texto}</b>
-          <i class="dy-bar"><em style="width:${(100 * n) / meta}%"></em><small>${n}/${meta}</small></i>
-          <div class="dy-pay"><b><i class="coin"></i> ${r.def.monedas}</b><small>${diario.XP_RETO} XP</small></div>
+          <i class="dy-bar" style="--meta:${meta}"><em style="width:${(100 * n) / meta}%"></em><small>${n}/${meta}</small></i>
           <div class="dy-foot">${foot}</div></div>`;
       })
       .join('');
+    const paso = 360 / tienda.RULETA.length;
     this.root.querySelector('.dy-extra').innerHTML =
-      `<button class="dy-wheel ${canSpin() ? 'ready' : ''}" data-act="wheel"><span class="dy-wheel-ico"></span><span><b>RULETA</b><small>${tienda.freeSpin() ? '¡Tirada gratis!' : canSpin() ? 'Otra con anuncio' : 'Mañana más'}</small></span></button>`;
+      `<button class="dy-wheel ${canSpin() ? 'ready' : ''}" data-act="wheel"><span class="dy-wheel-art" aria-hidden="true"><i style="background:conic-gradient(${tienda.RULETA.map((c, i) => `${c.color} ${i * paso}deg ${(i + 1) * paso}deg`).join(', ')})"></i></span><span class="dy-wheel-txt"><b>RULETA</b><small>${tienda.freeSpin() ? '¡GRATIS!' : canSpin() ? '▶ CON ANUNCIO' : 'MAÑANA MÁS'}</small></span></button>`;
     const full = rem >= col.REMATES_COFRE;
     const quedan = col.REMATES_COFRE - rem;
     const fin = this.root.querySelector('.dy-finisher');

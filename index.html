@@ -182,11 +182,20 @@
     <div class="on-stats"></div>
     <div class="on-menu">
       <div class="on-card find">
-        <div class="on-preview"><canvas></canvas><b aria-hidden="true">VS ?</b></div>
-        <button id="btn-me" class="btn-small">CAMBIAR LUCHADOR</button>
+        <div class="on-arena">
+          <button id="btn-me" class="on-side me" aria-label="Cambiar luchador">
+            <canvas></canvas>
+            <span class="on-name"></span>
+            <span class="on-swap">⇄ CAMBIAR</span>
+          </button>
+          <b class="on-arena-vs" aria-hidden="true">VS</b>
+          <div class="on-side foe" aria-hidden="true">
+            <svg class="shadow" viewBox="0 0 100 130" aria-hidden="true"><circle cx="50" cy="42" r="38"/><path d="M30 80h40l10 26-10 4-4-10 4 28H56l-6-18-6 18H30l4-28-4 10-10-4z"/><text x="50" y="58">?</text></svg>
+            <span class="on-name">AL AZAR</span>
+          </div>
+        </div>
         <button id="btn-search" class="on-go">
           <span class="find-title">BUSCAR PARTIDA</span>
-          <span class="find-sub">Pelea contra un rival al azar</span>
         </button>
       </div>
       <div class="on-card friend">
@@ -234,6 +243,17 @@
       <button id="btn-retry" class="btn-big">PROBAR OTRO CÓDIGO</button>
     </div>
     <p class="on-status" role="status"></p>
+    <div class="on-picker hidden" role="dialog" aria-label="Elige tu luchador">
+      <div class="on-chosen">
+        <canvas></canvas>
+        <span class="on-name"></span>
+        <button id="btn-picked" class="btn-big">LISTO</button>
+      </div>
+      <div class="on-roster">
+        <h3>TU LUCHADOR</h3>
+        <div class="on-grid"></div>
+      </div>
+    </div>
     <button id="btn-online-back" class="btn-small btn-back">◀ VOLVER</button>
   </section>
 

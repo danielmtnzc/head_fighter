@@ -6,7 +6,6 @@ import { Fighter } from '../characters/fighter.js';
 import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
 import { initAudio, sfx } from '../engine/audio.js';
 import * as progreso from '../progreso.js';
-import { ask, close } from './modal.js';
 
 const REEL_SPEED = 7; // cabezas por segundo de la ruleta del rival
 const BRAKE_S = 0.8; // lo que tarda en frenar al encontrar rival
@@ -85,7 +84,13 @@ export class Lobby {
     this.statusEl = $('.on-status');
     this.input = $('#room-input');
     this.backEl = $('#btn-online-back');
-    this.menuStand = new Stand($('.find canvas'));
+    this.menuStand = new Stand($('#btn-me canvas'));
+    this.menuName = $('#btn-me .on-name');
+    this.findEl = $('.find');
+    this.picker = $('.on-picker');
+    this.grid = $('.on-grid');
+    this.chosenStand = new Stand($('.on-chosen canvas'));
+    this.chosenName = $('.on-chosen .on-name');
     this.panels = [...this.root.querySelectorAll('.on-fighter')].map((el) => ({
       el,
       stand: new Stand(el.querySelector('.stand')),
@@ -107,6 +112,7 @@ export class Lobby {
     click($('#btn-share'), () => this.share());
     click($('#btn-copy'), () => this.copy(this.code, 'Código copiado'));
     click($('#btn-me'), () => this.pickFighter());
+    click($('#btn-picked'), () => this.closePicker());
     click($('#btn-accept'), () => this.onJoin(this.code));
     click($('#btn-decline'), () => this.menu());
     click($('#btn-retry'), () => {
@@ -160,8 +166,11 @@ export class Lobby {
   }
 
   paintMenu() {
-    this.menuStand.set(this.roster[this.myPick()], 0);
+    const cfg = this.roster[this.myPick()];
+    this.menuStand.set(cfg, 0);
     this.menuStand.tick(0);
+    this.menuName.textContent = cfg.name;
+    this.findEl.style.setProperty('--pc', cfg.color);
   }
 
   /** Llegada desde un enlace: se ve el código antes de entrar. */
@@ -270,6 +279,7 @@ export class Lobby {
 
   /** Cada fotograma mientras la pantalla está a la vista. */
   tick(dt) {
+    if (!this.picker.classList.contains('hidden')) this.chosenStand.tick(dt);
     if (this.mode === 'menu') return this.menuStand.tick(dt);
     if (this.mode === 'invite' || this.mode === 'failed') return;
     const me = this.panels[this.mine];
@@ -317,14 +327,10 @@ export class Lobby {
 
   /** Elegir mi luchador sin salir de la pantalla. */
   pickFighter() {
-    const mine = this.myPick();
-    const el = ask({ title: 'TU LUCHADOR', cls: 'on-pick', html: '<div class="on-grid"></div>' });
-    this.picker = el;
-    const grid = el.querySelector('.on-grid');
-    this.roster.forEach((cfg, i) => {
-      if (!this.canPlay(cfg.id)) return;
+    this.grid.replaceChildren(...this.roster.flatMap((cfg, i) => {
+      if (!this.canPlay(cfg.id)) return [];
       const b = document.createElement('button');
-      b.className = i === mine ? 'on' : '';
+      b.dataset.i = i;
       b.style.setProperty('--pc', cfg.color);
       b.innerHTML = '<canvas width="192" height="192"></canvas><span></span>';
       b.querySelector('span').textContent = cfg.name;
@@ -334,16 +340,29 @@ export class Lobby {
       b.addEventListener('click', () => {
         sfx.select();
         this.setPick(i);
-        this.closePicker();
+        this.showChosen();
         if (this.mode === 'menu') this.paintMenu();
       });
-      grid.appendChild(b);
-    });
+      return [b];
+    }));
+    this.picker.classList.remove('hidden');
+    this.showChosen();
+    this.grid.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** El elegido, de cuerpo entero y marcado en la rejilla. */
+  showChosen() {
+    const mine = this.myPick();
+    const cfg = this.roster[mine];
+    this.chosenStand.set(cfg, 0);
+    this.chosenStand.tick(0);
+    this.chosenName.textContent = cfg.name;
+    this.picker.style.setProperty('--pc', cfg.color);
+    for (const b of this.grid.children) b.classList.toggle('on', Number(b.dataset.i) === mine);
   }
 
   closePicker() {
-    if (this.picker?.isConnected) close();
-    this.picker = null;
+    this.picker.classList.add('hidden');
   }
 
   /** Envía el código y el enlace por la app que se elija; si no se puede, los copia. */
