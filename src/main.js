@@ -59,7 +59,10 @@ const fightersUI = new FightersScreen(ROSTER, () => refreshHub());
 const daily = new DailyScreen(() => playMadness(), () => refreshHub());
 const arcadeUI = new ArcadeScreen(ROSTER);
 const road = new RoadScreen(() => refreshHub());
-const shop = new ShopScreen(() => refreshHub());
+const shop = new ShopScreen(() => refreshHub(), {
+  arcade: () => $('btn-arcade').click(),
+  daily: () => $('btn-daily').click(),
+});
 const hero = new Hero($('btn-hero'));
 const screens = ['title', 'select', 'online', 'result', 'pause', 'stats', 'fighters', 'daily', 'arcade', 'road', 'shop', 'settings', 'privacy'];
 // tu luchador en local lleva su atuendo; los bloqueados (sin la beta) se ofrecen a prueba
@@ -206,7 +209,7 @@ function startMatch() {
   paused = false;
   const { mode, level } = choice;
   const mods = choice.mods || {};
-  // Ruleta de luchadores: cada combate (revancha incluida) se sortean los dos
+  // Luchadores al azar: cada combate (revancha incluida) se sortean los dos
   if (mods.roulette) choice.cfgs = rouletteCfgs();
   // tu luchador con su atuendo, accesorio y entrada (solo imagen: misma id y estadísticas)
   let cfgs = choice.cfgs.map((c, i) => (i === 0 && mode === 'cpu' ? col.withOutfit(c) : c));
@@ -568,7 +571,7 @@ function playMadness() {
   show('select');
 }
 
-/** Ruleta de luchadores: tú, uno de los que puedes usar; el rival, cualquier otro. */
+/** Luchadores al azar: tú, uno de los que puedes usar; el rival, cualquier otro. */
 function rouletteCfgs() {
   const mine = ROSTER.filter((c) => col.canPlay(c.id));
   const me = mine[Math.floor(Math.random() * mine.length)];
@@ -760,8 +763,7 @@ click('btn-coins', openShop);
 // hoja de cofres del inicio
 const chestSheet = $('chest-sheet');
 click('btn-chests', () => {
-  chestRow.sig = '';
-  chestRow.update();
+  chestRow.reset();
   chestSheet.classList.remove('hidden');
 });
 for (const b of chestSheet.querySelectorAll('.sheet-bg, .sheet-x')) b.addEventListener('click', () => chestSheet.classList.add('hidden'));
@@ -913,6 +915,8 @@ function frame(now) {
     hero.tick(dt);
   } else if (state === 'fighters') {
     fightersUI.tick(dt);
+  } else if (state === 'shop') {
+    shop.tick(dt);
   }
   setText($('btn-pause'), online ? '✕' : 'II');
   onlineTexts();

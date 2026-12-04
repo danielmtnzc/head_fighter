@@ -17,14 +17,22 @@ export function offers() {
   // atuendo con descuento para un personaje tuyo que no lo tenga
   const outfits = [];
   for (const c of mine) for (const a of col.ATUENDOS) if (a.precio && !col.hasOutfit(c.id, a.id)) outfits.push([c, a]);
-  if (outfits.length) {
-    const [c, a] = pick(outfits, rnd);
+  // lo ya comprado hoy se sigue enseñando (vendido), no se cambia por otro artículo
+  const sold = d.dia.vendido || {};
+  const r1 = rnd();
+  const [soldChar, soldOutfit] = (sold.atuendo || '').split(':');
+  const bought = [ROSTER.find((c) => c.id === soldChar), col.ATUENDOS.find((a) => a.id === soldOutfit)];
+  const outfit = bought[0] && bought[1] ? bought : outfits[Math.floor(r1 * outfits.length)];
+  if (outfit) {
+    const [c, a] = outfit;
     out.push({ id: 'atuendo', tipo: 'atuendo', titulo: `${a.nombre}`, sub: `para ${c.name}`, char: c.id, atuendo: a.id, precio: Math.round(a.precio * 0.7), antes: a.precio });
   }
   // accesorio con descuento
   const accs = col.ACCESORIOS.filter((a) => a.precio && !col.hasAccessory(a.id));
-  if (accs.length) {
-    const a = pick(accs, rnd);
+  const r2 = rnd();
+  const acc = col.ACCESORIOS.find((a) => a.id === sold.accesorio) || accs[Math.floor(r2 * accs.length)];
+  if (acc) {
+    const a = acc;
     out.push({ id: 'accesorio', tipo: 'accesorio', titulo: a.nombre, sub: 'accesorio', accesorio: a.id, precio: Math.round(a.precio * 0.75), antes: a.precio });
   }
   // cofre
@@ -44,6 +52,8 @@ export function buyOffer(id) {
   return progreso.mutate((d) => {
     d.monedas -= o.precio;
     d.dia.tienda[o.id] = 1;
+    if (o.tipo === 'atuendo') (d.dia.vendido ||= {})[o.id] = `${o.char}:${o.atuendo}`;
+    if (o.tipo === 'accesorio') (d.dia.vendido ||= {})[o.id] = o.accesorio;
     if (o.tipo === 'atuendo') {
       d.compras[`${o.char}:${o.atuendo}`] = 1;
       d.equipado[o.char] = o.atuendo;

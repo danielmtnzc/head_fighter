@@ -42,7 +42,7 @@ function blank() {
     desbloqueados: {}, // id → 1 (además de los iniciales)
     compras: {}, // 'id:atuendo' → 1
     equipado: {}, // id → atuendo puesto
-    cofres: { huecos: [0, 1, 2, 3].map(() => ({ tipo: '', abre: 0 })), ciclo: 0, gratis: 0, remates: 0 },
+    cofres: { huecos: [0, 1, 2, 3].map(() => ({ tipo: '', abre: 0 })), ciclo: 0, gratis: 0, remates: 0, curso: { tipo: '', abre: 0 } }, // curso: el que se está abriendo, fuera de los huecos
     arcade: { mejor: 0, completado: false, partidas: 0, vueltaMax: 0, escalera: null }, // vueltaMax: la vuelta (ascensión) más alta completada; escalera: la que está a medias
     // v3: escalera de trofeos, temporada y personalización (src/escalera.js, src/coleccion.js)
     trofeos: 0,
@@ -68,6 +68,7 @@ function blankDay() {
     locura: { victorias: 0, cobrado: false },
     ruleta: 0, // tiradas de hoy
     tienda: {}, // ofertas compradas hoy
+    vendido: {}, // oferta comprada → qué artículo era (para seguir enseñándolo)
   };
 }
 
@@ -144,9 +145,18 @@ function normalize(raw) {
   out.inicio = idStr(data.inicio) || '';
   out.arcade.escalera = ladder(data.arcade?.escalera, idStr);
   out.dia.tienda = dyn(data.dia?.tienda, (n) => (n ? 1 : 0));
+  out.dia.vendido = dyn(data.dia?.vendido, (s) => (typeof s === 'string' && /^[\w:-]{1,65}$/.test(s) ? s : null));
   out.dia.retos = Array.isArray(data.dia?.retos)
     ? data.dia.retos.slice(0, 3).filter((r) => isObj(r) && typeof r.id === 'string').map((r) => ({ id: r.id.slice(0, 40), n: count(r.n), cobrado: r.cobrado === true }))
     : [];
+  // guardados anteriores: el que estaba en cuenta atrás seguía en su hueco
+  const { huecos, curso } = out.cofres;
+  const enMarcha = huecos.filter((h) => h.tipo && h.abre).sort((a, b) => b.abre - a.abre)[0];
+  if (!curso.tipo && enMarcha) {
+    Object.assign(curso, enMarcha);
+    Object.assign(enMarcha, { tipo: '', abre: 0 });
+  }
+  huecos.sort((a, b) => !a.tipo - !b.tipo); // seguidos desde el primero, en su orden
   out.nivel = Math.max(1, out.nivel);
   out.semilla ||= 1 + Math.floor(Math.random() * 2 ** 30);
   out.v = VERSION;

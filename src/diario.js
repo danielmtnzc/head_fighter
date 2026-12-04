@@ -83,7 +83,7 @@ export const LOCURAS = [
   { id: 'hielo', nombre: 'SUELO DE HIELO', texto: 'Pista helada: frenar cuesta y todo resbala.', color: '#bde0fe', mods: { ice: 0.12 } },
   { id: 'jamones', nombre: 'LLUVIA DE JAMONES', texto: 'Caen jamones que curan y botijos que cargan el especial.', color: '#ff7a6b', mods: { items: true } },
   { id: 'cabezones', nombre: 'CABEZONES XXL', texto: 'Cabezas mucho más gordas. Solo por las risas.', color: '#ffb15c', mods: { bigHeads: 1.6 } },
-  { id: 'ruleta', nombre: 'RULETA DE LUCHADORES', texto: 'Cada combate, luchadores al azar para los dos.', color: '#2fbf71', mods: { roulette: true } },
+  { id: 'ruleta', nombre: 'LUCHADORES AL AZAR', texto: 'Cada combate, luchadores al azar para los dos.', color: '#2fbf71', mods: { roulette: true } },
 ];
 export const LOCURA_VICTORIAS = 3;
 

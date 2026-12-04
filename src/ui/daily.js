@@ -13,6 +13,9 @@ import { openWheel, canSpin } from './wheel.js';
 // Icono grande de cada Locura (solo imagen).
 const ICONOS = { lunar: '🌙', turbo: '⚡', energia: '🔋', subita: '💀', espejo: '🪞', hielo: '🧊', jamones: '🍖', cabezones: '🎈', ruleta: '🎲' };
 
+// Icono de cada reto según su tipo; los de grupo comparten el mismo.
+const ICONOS_RETO = { ganar3: '⚔️', jugar5: '🥊', online2: '🌐', remate: '💥', perfecta: '🛡️', dificil: '🔥', arcade3: '🏆', locura: '🤪' };
+
 /** Tiempo hasta la medianoche del móvil, que es cuando cambia el día (ver `today` en progreso.js). */
 function untilTomorrow() {
   const now = new Date();
@@ -49,12 +52,14 @@ export class DailyScreen {
     const lp = diario.madnessProgress();
     const rem = progreso.get().cofres.remates;
     this.root.querySelector('.dy-madness').style.setProperty('--lc', l.color);
+    const ev = esc.todayEvent();
     this.root.querySelector('.dy-madness').innerHTML = `
       <i class="dy-rays" aria-hidden="true"></i>
       <span class="dy-icon" aria-hidden="true">${ICONOS[l.id] ?? '🤪'}</span>
       <span class="dy-kicker">LOCURA DEL DÍA</span>
       <div class="dy-mad-name">${l.nombre}</div>
       <p>${l.texto}</p>
+      ${ev ? `<div class="dy-event" style="--ec:${ev.color}"><b>${ev.nombre}</b><small>${ev.texto}</small></div>` : ''}
       <div class="dy-goal">
         <div class="dy-pips">${Array.from({ length: diario.LOCURA_VICTORIAS }, (_, i) => `<i class="${i < lp.victorias ? 'on' : ''}">${i < lp.victorias ? '★' : i + 1}</i>`).join('')}
           ${chestHTML('oro', 3.6)}</div>
@@ -65,23 +70,26 @@ export class DailyScreen {
       .todayChallenges()
       .map((r, i) => {
         const pct = Math.min(100, (100 * r.n) / r.def.meta);
-        const btn = r.cobrado
+        const meta = r.def.meta;
+        const n = Math.min(r.n, meta);
+        const premio = `<div class="dy-pay"><b><i class="coin"></i> ${r.def.monedas}</b><small>${diario.XP_RETO} XP</small></div>`;
+        const side = r.cobrado
           ? '<b class="dy-done">✓ HECHO</b>'
           : r.hecho
             ? `<button class="btn-big dy-claim" data-act="claim" data-i="${i}"><i class="coin"></i> +${r.def.monedas}</button>`
-            : canShowAd('reto')
-              ? `<button class="btn-ad mini" data-act="reroll" data-i="${i}">${adLabel('CAMBIAR')}</button>`
-              : '';
+            : premio +
+              (canShowAd('reto')
+                ? `<button class="dy-reroll" data-act="reroll" data-i="${i}" aria-label="Cambiar reto viendo un anuncio" title="Cambiar reto (ver anuncio)">↻<i class="ad-play" aria-hidden="true"></i></button>`
+                : '');
         return `<div class="dy-card ${r.hecho ? 'ready' : ''} ${r.cobrado ? 'done' : ''}">
-          <div class="dy-txt"><b>${r.def.texto}</b><span><i class="coin"></i> ${r.def.monedas} · ${diario.XP_RETO} XP</span>
-          <i class="dy-bar"><em style="width:${pct}%"></em></i><small>${Math.min(r.n, r.def.meta)}/${r.def.meta}</small></div>${btn}</div>`;
+          <span class="dy-type" aria-hidden="true">${ICONOS_RETO[r.id] ?? '👥'}</span>
+          <div class="dy-txt"><b>${r.def.texto}</b><i class="dy-bar"><em style="width:${(100 * n) / meta}%"></em><small>${n}/${meta}</small></i></div>${side}</div>`;
       })
       .join('');
-    const ev = esc.todayEvent();
     this.root.querySelector('.dy-extra').innerHTML =
-      `<div class="dy-event ${ev ? '' : 'none'}" style="--ec:${ev?.color ?? '#5a3d8a'}"><span class="dy-kicker">EVENTO DE HOY</span><b>${ev ? ev.nombre : 'Sin evento'}</b><small>${ev ? ev.texto : 'Martes online, miércoles de arcade y finde loco.'}</small></div>` +
-      `<button class="dy-wheel ${canSpin() ? 'ready' : ''}" data-act="wheel"><span class="dy-wheel-ico"></span><b>RULETA</b><small>${tienda.freeSpin() ? '¡Tirada gratis!' : canSpin() ? 'Otra con anuncio' : 'Mañana más'}</small></button>`;
-    this.root.querySelector('.dy-finisher').innerHTML = `${chestHTML('oro', 4.5)}<div><b>COFRE DE REMATES</b>
+      `<button class="dy-wheel ${canSpin() ? 'ready' : ''}" data-act="wheel"><span class="dy-wheel-ico"></span><span><b>RULETA</b><small>${tienda.freeSpin() ? '¡Tirada gratis!' : canSpin() ? 'Otra con anuncio' : 'Mañana más'}</small></span></button>`;
+    this.root.querySelector('.dy-finisher').classList.toggle('ready', rem >= col.REMATES_COFRE);
+    this.root.querySelector('.dy-finisher').innerHTML = `${chestHTML('oro', 3.6)}<div><b>COFRE DE REMATES</b>
       <i class="dy-bar"><em style="width:${Math.min(100, (100 * rem) / col.REMATES_COFRE)}%"></em></i>
       <small>${Math.min(rem, col.REMATES_COFRE)}/${col.REMATES_COFRE} remates</small></div>
       ${rem >= col.REMATES_COFRE ? '<button class="btn-big" data-act="finisher">¡ABRIR!</button>' : ''}`;

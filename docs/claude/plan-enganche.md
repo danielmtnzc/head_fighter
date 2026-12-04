@@ -58,7 +58,7 @@ Curva: una sesión de 15 min (~8 combates) da ~150–250 monedas, ~300 con la pr
 
 ### Cofres (fase 2)
 
-Hecho en la fase 2a (`COFRES` en `src/coleccion.js`). Al ganar se gana un cofre si hay hueco libre (3 huecos; 4 al nivel 5). Se abren de uno en uno. Con los huecos llenos no hay cofre: motivo para volver a abrirlos. Ciclo fijo de 20 cofres barajado por jugador (como Clash Royale) para que la mala suerte no dure.
+Hecho en la fase 2a (`COFRES` en `src/coleccion.js`). Al ganar se gana un cofre si hay hueco libre (3 huecos; 4 al nivel 5). Se abren de uno en uno, en un sitio aparte (`cofres.curso`): al empezar a abrirlo deja su hueco libre (los de detrás avanzan: siempre van seguidos), y no se puede empezar otro hasta recogerlo. Con los huecos llenos no hay cofre: motivo para volver a abrirlos. Ciclo fijo de 20 cofres barajado por jugador (como Clash Royale) para que la mala suerte no dure.
 
 | Cofre | En el ciclo | Apertura | Monedas | Fichas | Extra |
 |---|---|---|---|---|---|
@@ -146,7 +146,7 @@ Criterio general:
 - Las 2 continuaciones con anuncio se mantienen en todas las vueltas.
 - Las vueltas 2–10 se pueden ganar en difícil; el muro llega desde la 11.
 
-Locuras hechas (`mods` de `Match`, ver `combate.md`): Gravedad lunar, Turbo (x1,3), Especial infinito, Muerte súbita (un tercio de vida) y Espejo (los dos con el mismo). También hechas: Suelo de hielo, Lluvia de jamones (curan o cargan energía), Cabezones XXL (solo imagen) y Ruleta de luchadores (al azar en cada combate). Si cambian la simulación deben salir de `world.rng` y de opciones de `Match`; online solo cuando el modificador viaje en la propuesta `empezar`, subiendo `RULES` y pasando `tools/sim.mjs` y `tools/red-sim.mjs`.
+Locuras hechas (`mods` de `Match`, ver `combate.md`): Gravedad lunar, Turbo (x1,3), Especial infinito, Muerte súbita (un tercio de vida) y Espejo (los dos con el mismo). También hechas: Suelo de hielo, Lluvia de jamones (curan o cargan energía), Cabezones XXL (solo imagen) y Luchadores al azar (en cada combate). Si cambian la simulación deben salir de `world.rng` y de opciones de `Match`; online solo cuando el modificador viaje en la propuesta `empezar`, subiendo `RULES` y pasando `tools/sim.mjs` y `tools/red-sim.mjs`.
 
 ## Puntos de anuncio
 

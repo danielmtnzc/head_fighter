@@ -271,33 +271,47 @@ export const ACELERAR_MS = 30 * 60 * 1000;
 
 export const slotCount = () => (progreso.get().nivel >= NIVEL_HUECO_4 ? 4 : 3);
 
+/** `i` es un hueco (0–3) o 'curso': el sitio aparte del que se está abriendo, que deja libre su hueco. */
+const hueco = (d, i) => (i === 'curso' ? d.cofres.curso : d.cofres.huecos[i]);
+/** Vacía el sitio; en los huecos, los de detrás avanzan para que no queden agujeros en medio. */
+function vaciar(d, i) {
+  if (i === 'curso') return Object.assign(d.cofres.curso, { tipo: '', abre: 0 });
+  d.cofres.huecos.splice(i, 1);
+  d.cofres.huecos.push({ tipo: '', abre: 0 });
+}
+
 /** Estado de un hueco: vacio | cerrado | abriendo | listo, con lo que falta en ms. */
 export function slotState(i, now = Date.now()) {
-  const h = progreso.get().cofres.huecos[i];
+  const h = hueco(progreso.get(), i);
   if (!h?.tipo) return { estado: 'vacio' };
   if (!h.abre) return { estado: 'cerrado', tipo: h.tipo };
   const left = h.abre - now;
   return left > 0 ? { estado: 'abriendo', tipo: h.tipo, left } : { estado: 'listo', tipo: h.tipo };
 }
-export const unlocking = () => [0, 1, 2, 3].some((i) => slotState(i).estado === 'abriendo');
+/** El sitio de apertura está ocupado (abriéndose o listo sin recoger). */
+export const unlocking = () => slotState('curso').estado !== 'vacio';
 
 /** Empieza a abrir un cofre (uno cada vez, como en Clash Royale). */
 export function startUnlock(i) {
   if (slotState(i).estado !== 'cerrado' || unlocking()) return false;
-  progreso.mutate((d) => (d.cofres.huecos[i].abre = Date.now() + COFRES[d.cofres.huecos[i].tipo].seg * 1000));
+  progreso.mutate((d) => {
+    const { tipo } = d.cofres.huecos[i];
+    d.cofres.curso = { tipo, abre: Date.now() + COFRES[tipo].seg * 1000 };
+    vaciar(d, i);
+  });
   return true;
 }
 /** Anuncio «acelerar»: −30 min al que se está abriendo. */
 export function speedUp(i) {
   if (slotState(i).estado !== 'abriendo') return false;
-  progreso.mutate((d) => (d.cofres.huecos[i].abre -= ACELERAR_MS));
+  progreso.mutate((d) => (hueco(d, i).abre -= ACELERAR_MS));
   return true;
 }
 /** Anuncio «abrir ya». */
 export function openNow(i) {
   const s = slotState(i);
   if (s.estado !== 'cerrado' && s.estado !== 'abriendo') return false;
-  progreso.mutate((d) => (d.cofres.huecos[i].abre = 1));
+  progreso.mutate((d) => (hueco(d, i).abre = 1));
   return true;
 }
 
@@ -306,7 +320,7 @@ export function openSlot(i) {
   const s = slotState(i);
   if (s.estado !== 'listo') return null;
   return progreso.mutate((d) => {
-    d.cofres.huecos[i] = { tipo: '', abre: 0 };
+    vaciar(d, i);
     return roll(d, s.tipo);
   });
 }

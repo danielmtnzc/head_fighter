@@ -6,7 +6,7 @@ import { drawHead } from '../characters/heads.js';
 import { GROUPS, groupsOf, groupBadges } from '../characters/groups.js';
 import { sfx } from '../engine/audio.js';
 
-const STATS = [['VIDA', 'health', 180], ['VELOCIDAD', 'speed', 1.35], ['FUERZA', 'power', 1.3], ['SALTO', 'jump', 1.2]];
+export const STATS = [['VIDA', 'health', 180], ['VELOCIDAD', 'speed', 1.35], ['FUERZA', 'power', 1.3], ['SALTO', 'jump', 1.2]];
 
 // Alto que cabe en la vista previa, en píxeles del lienzo, sin contar el pelo
 const ROOM = 226;

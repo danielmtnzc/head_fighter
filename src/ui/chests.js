@@ -5,7 +5,7 @@ import { canShowAd, showAd } from '../ads.js';
 import { getCharacter } from '../characters/roster.js';
 import { drawHead } from '../characters/heads.js';
 import { sfx, tone, noise } from '../engine/audio.js';
-import { ask, toast, adLabel } from './modal.js';
+import { toast, adLabel } from './modal.js';
 
 const NOMBRE = { madera: 'MADERA', plata: 'PLATA', oro: 'ORO', epico: 'ÉPICO' };
 const ATUENDO_NOMBRE = (id) => col.ATUENDOS.find((a) => a.id === id)?.nombre ?? id;
@@ -80,12 +80,21 @@ export class ChestRow {
     this.btn = btn;
     this.onChange = onChange;
     this.sig = '';
+    this.sel = null; // hueco que se ve en el panel de detalle
     el.addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-slot]');
+      const b = e.target.closest('button[data-slot], button[data-act]');
       if (!b) return;
       sfx.select();
-      this.tap(b.dataset.slot);
+      if (b.dataset.act) this.act(b.dataset.act);
+      else this.tap(b.dataset.slot);
     });
+  }
+
+  /** Al abrir la hoja: vuelve a elegir sola el cofre más interesante. */
+  reset() {
+    this.sel = null;
+    this.sig = '';
+    this.update();
   }
 
   /** Repinta si algo ha cambiado (se llama cada fotograma con el inicio a la vista). */
@@ -94,30 +103,78 @@ export class ChestRow {
     const free = col.freeLeft(now);
     const n = col.slotCount();
     const states = [0, 1, 2, 3].map((i) => col.slotState(i, now));
-    const sig = JSON.stringify([Math.ceil(free / 1000), n, states.map((s) => [s.estado, s.tipo, Math.ceil((s.left || 0) / 1000)])]);
-    if (sig === this.sig) return;
-    this.sig = sig;
+    // a la izquierda: el que se está abriendo; si no hay, el que se haya tocado (o nada)
+    const curso = col.slotState('curso', now);
+    const busy = curso.estado !== 'vacio';
+    if (busy || (this.sel !== null && !states[this.sel].tipo)) this.sel = null;
+    const sig = JSON.stringify([!free, n, this.sel, curso.estado, curso.tipo, states.map((s) => [s.estado, s.tipo]), canShowAd('cofre_ya'), canShowAd('acelerar')]);
+    if (sig !== this.sig) {
+      this.sig = sig;
+      this.render(free, n, states, curso);
+      if (this.btn) this.summary(free, states.slice(0, n), curso);
+    }
+    this.tick(free, states, n, curso);
+  }
+
+  render(free, n, states, curso) {
+    const busy = curso.estado !== 'vacio';
     const slot = (s, i) => {
-      if (i >= n) return `<button class="slot locked" data-slot="${i}"><span class="slot-lock">NIVEL ${col.NIVEL_HUECO_4}</span></button>`;
-      if (s.estado === 'vacio') return `<button class="slot empty" data-slot="${i}"><span>HUECO LIBRE</span></button>`;
-      const label = { cerrado: 'TOCA PARA ABRIR', abriendo: fmtTime(s.left), listo: '¡ABRIR!' }[s.estado];
-      return `<button class="slot ${s.estado} t-${s.tipo}" data-slot="${i}">${chestHTML(s.tipo, 9)}<span>${label}</span><small>${NOMBRE[s.tipo]}</small></button>`;
+      if (i >= n) return `<button class="slot locked" data-slot="${i}"><i class="padlock" aria-hidden="true"></i><span>NIVEL ${col.NIVEL_HUECO_4}</span></button>`;
+      if (s.estado === 'vacio') return `<button class="slot empty" data-slot="${i}">${chestHTML('madera', 6)}<span>HUECO LIBRE</span></button>`;
+      const label = s.estado === 'listo' ? '¡ABRIR!' : busy ? 'EN COLA' : 'EMPEZAR';
+      return `<button class="slot ${s.estado} t-${s.tipo}${i === this.sel ? ' sel' : ''}" data-slot="${i}" aria-pressed="${i === this.sel}">${chestHTML(s.tipo, 6.8)}<span>${label}</span><small>${NOMBRE[s.tipo]}</small></button>`;
     };
+    const shown = busy ? curso : states[this.sel];
     this.el.innerHTML =
-      `<button class="slot free ${free ? '' : 'listo'}" data-slot="free">${chestHTML('madera', 9)}<span>${free ? fmtTime(free) : '¡GRATIS!'}</span><small>REGALO</small></button>` +
-      states.map(slot).join('');
-    if (this.btn) this.summary(free, states.slice(0, n));
+      `<div class="chest-detail${shown?.tipo ? '' : ' vacio'}">${this.detail(shown)}</div><div class="chest-side">` +
+      `<button class="gift${free ? '' : ' listo'}" data-slot="free">${chestHTML('madera', 4.4)}<b>REGALO GRATIS</b><span></span></button>` +
+      `<div class="slots">${states.map(slot).join('')}</div></div>`;
+  }
+
+  /** Panel del cofre elegido: qué es, qué trae y lo que se puede hacer con él. */
+  detail(s) {
+    if (!s?.tipo) return '<p>Toca un cofre para ponerlo a abrir.</p>';
+    const c = col.COFRES[s.tipo];
+    const total = fmtTime(c.seg * 1000);
+    const buttons = [];
+    if (s.estado === 'listo') buttons.push('<button class="btn-big" data-act="abrir">¡ABRIR!</button>');
+    if (s.estado === 'cerrado') buttons.push(`<button class="btn-big" data-act="empezar">EMPEZAR · ${total}</button>`);
+    if (s.estado !== 'listo' && canShowAd('cofre_ya')) buttons.push(`<button class="btn-ad" data-act="cofre_ya">${adLabel('ABRIR YA')}</button>`);
+    if (s.estado === 'abriendo' && canShowAd('acelerar')) buttons.push(`<button class="btn-ad streak" data-act="acelerar">${adLabel('−30 MIN')}</button>`);
+    const info = {
+      listo: '¡Listo para abrir!',
+      abriendo: 'Se abre en <b class="left"></b><i class="bar"><em></em></i>',
+      cerrado: `Tarda ${total} en abrirse.`,
+    }[s.estado];
+    const extra = c.atuendo >= 1 ? '<li class="d-outfit">Atuendo seguro</li>' : c.atuendo ? '<li class="d-outfit">Quizá atuendo</li>' : '';
+    return `<h4>${c.nombre.toUpperCase()}</h4>${chestHTML(s.tipo, 9)}
+      <ul><li class="d-coins">${c.monedas[0]}–${c.monedas[1]} monedas</li><li>${c.fichas} fichas</li>${extra}</ul>
+      <p>${info}</p><div class="d-actions">${buttons.join('')}</div>`;
+  }
+
+  /** Lo que cambia cada segundo, sin rehacer los botones (se perderían los toques). */
+  tick(free, states, n, curso) {
+    const set = (el, text) => el && el.textContent !== text && (el.textContent = text);
+    set(this.el.querySelector('.gift span'), free ? `en ${fmtTime(free)}` : '¡ABRIR!');
+    if (curso.estado !== 'abriendo') return;
+    const box = this.el.querySelector('.chest-detail');
+    set(box?.querySelector('.left'), fmtTime(curso.left));
+    box?.querySelector('em')?.style.setProperty('width', `${(100 * (1 - curso.left / (col.COFRES[curso.tipo].seg * 1000))).toFixed(1)}%`);
+    // el botón del inicio lleva la cuenta atrás
+    const ready = !free || states.slice(0, n).some((s) => s.estado === 'listo');
+    if (this.btn && !ready) set(this.btn.querySelector('.rail-lbl'), fmtTime(curso.left));
   }
 
   /** Botón del inicio: el mejor cofre que hay, qué le pasa y cuántos se pueden abrir ya. */
-  summary(free, states) {
+  summary(free, slots, curso) {
+    const states = [curso, ...slots];
     const RANK = ['madera', 'plata', 'oro', 'epico'];
     const ready = states.filter((s) => s.estado === 'listo').length + (free ? 0 : 1);
     const opening = states.find((s) => s.estado === 'abriendo');
     const full = states.filter((s) => s.estado !== 'vacio');
     const best = full.map((s) => s.tipo).sort((a, b) => RANK.indexOf(b) - RANK.indexOf(a))[0] || 'madera';
     const tipo = states.find((s) => s.estado === 'listo')?.tipo || (free ? opening?.tipo || best : 'madera');
-    const label = ready ? '¡ABRIR!' : opening ? fmtTime(opening.left) : `${full.length}/${states.length}`;
+    const label = ready ? '¡ABRIR!' : opening ? fmtTime(opening.left) : `${slots.filter((s) => s.estado !== 'vacio').length}/${slots.length}`;
     this.btn.querySelector('.rail-ico').innerHTML = chestHTML(tipo, 4.4);
     this.btn.querySelector('.rail-lbl').textContent = label;
     this.btn.classList.toggle('ready', ready > 0);
@@ -134,17 +191,25 @@ export class ChestRow {
     }
     const i = Number(which);
     if (i >= col.slotCount()) return toast(`Hueco nuevo al llegar al nivel ${col.NIVEL_HUECO_4}`);
-    const s = col.slotState(i);
-    if (s.estado === 'vacio') return toast('Gana combates para conseguir cofres');
-    if (s.estado === 'listo') return openChest(col.openSlot(i), this.onChange);
-    const buttons = [];
-    if (canShowAd('cofre_ya')) buttons.push({ label: adLabel('ABRIR YA'), cls: 'btn-ad', fn: () => this.ad('cofre_ya', i) });
-    if (s.estado === 'abriendo' && canShowAd('acelerar')) buttons.push({ label: adLabel('−30 MIN'), cls: 'btn-ad streak', fn: () => this.ad('acelerar', i) });
-    if (s.estado === 'cerrado' && !col.unlocking()) {
-      buttons.unshift({ label: `ABRIR EN ${fmtTime(col.COFRES[s.tipo].seg * 1000)}`, cls: 'btn-big', fn: () => (col.startUnlock(i), this.update()) });
+    if (col.slotState(i).estado === 'vacio') return toast('Gana combates para conseguir cofres');
+    if (col.unlocking() && col.slotState(i).estado !== 'listo') {
+      const c = col.COFRES[col.slotState(i).tipo];
+      return toast(`En cola: ${c.nombre.toLowerCase()}. Tarda ${fmtTime(c.seg * 1000)}`);
     }
-    const info = s.estado === 'abriendo' ? `Se abre en <b>${fmtTime(s.left)}</b>.` : col.unlocking() ? 'Ya se está abriendo otro cofre: se abren de uno en uno.' : `Tarda <b>${fmtTime(col.COFRES[s.tipo].seg * 1000)}</b> en abrirse.`;
-    ask({ title: col.COFRES[s.tipo].nombre.toUpperCase(), html: `<div class="modal-chest">${chestHTML(s.tipo, 8)}<p>${info}<br>${contentsHint(s.tipo)}</p></div>`, buttons });
+    // con otro abriéndose, uno ya listo (guardados antiguos) se recoge directamente
+    if (col.unlocking()) return openChest(col.openSlot(i), this.onChange);
+    this.sel = i;
+    this.update();
+  }
+
+  /** Botones del panel de detalle. */
+  act(what) {
+    const i = col.unlocking() ? 'curso' : this.sel;
+    if (i === null) return;
+    if (what === 'abrir') openChest(col.openSlot(i), this.onChange);
+    else if (what === 'empezar') col.startUnlock(i);
+    else return this.ad(what, i);
+    this.update();
   }
 
   async ad(point, i) {
@@ -155,12 +220,6 @@ export class ChestRow {
     this.update();
     this.onChange?.();
   }
-}
-
-function contentsHint(tipo) {
-  const c = col.COFRES[tipo];
-  const extra = c.atuendo >= 1 ? ' y un atuendo seguro' : c.atuendo ? ' y quizá un atuendo' : '';
-  return `${c.monedas[0]}–${c.monedas[1]} monedas, ${c.fichas} fichas${extra}.`;
 }
 
 // ------------------------------------------------------------ apertura

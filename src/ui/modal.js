@@ -8,13 +8,13 @@ let open = null;
  * @param html   cuerpo (HTML de confianza: solo textos del juego)
  * @param buttons [{ label, cls, fn, keep }]: `fn` se llama al pulsar; la ventana se cierra salvo con `keep`
  */
-export function ask({ title, html = '', buttons = [], cls = '' }) {
+export function ask({ title, html = '', buttons = [], cls = '', close: closeLabel = 'CERRAR' }) {
   close();
   const el = document.createElement('section');
   el.className = `modal ${cls}`;
   el.innerHTML = `<div class="modal-card" role="dialog" aria-label="${title}"><h3>${title}</h3><div class="modal-body">${html}</div><div class="modal-actions"></div></div>`;
   const row = el.querySelector('.modal-actions');
-  for (const b of [...buttons, { label: 'CERRAR', cls: 'btn-small' }]) {
+  for (const b of [...buttons, { label: closeLabel, cls: 'btn-small' }]) {
     const btn = document.createElement('button');
     btn.className = b.cls || 'btn-small';
     btn.innerHTML = b.label;
