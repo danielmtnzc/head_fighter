@@ -8,6 +8,7 @@ import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
 import { drawHead } from '../characters/heads.js';
 import { sfx } from '../engine/audio.js';
 import { chestHTML } from './chests.js';
+import { STATS } from './select.js';
 import { TROPHY_SVG } from './stats.js';
 import { adLabel } from './modal.js';
 import { canShowAd } from '../ads.js';
@@ -27,13 +28,15 @@ export class ArcadeScreen {
     this.chooser = $('.ar-chooser');
     this.grid = $('.ar-grid');
     this.change = $('.ar-change');
-    this.sides = ['.ar-you', '.ar-rival'].map((s, side) => {
-      const el = $(s);
+    const poser = (el, side) => {
       const canvas = el.querySelector('canvas');
       canvas.width = W * 2;
       canvas.height = H * 2;
-      return { el, side, canvas, ctx: canvas.getContext('2d'), name: el.querySelector('.ar-name'), look: null, fighter: null, scale: 1 };
-    });
+      return { el, side, canvas, ctx: canvas.getContext('2d'), name: el.querySelector('.ar-name'), look: null, fighter: null, scale: 1, cheer: 0 };
+    };
+    this.sides = ['.ar-you', '.ar-rival'].map((s, side) => poser($(s), side));
+    this.preview = poser($('.ar-stage'), 0); // el de la ventana de elegir
+    this.picked = null;
     this.seen = null; // { run, idx } de lo último pintado, para animar el avance
     this.change.addEventListener('click', () => {
       sfx.select();
@@ -47,7 +50,12 @@ export class ArcadeScreen {
       const b = e.target.closest('button[data-i]');
       if (!b) return;
       sfx.select();
-      arcade.startRun(this.roster[Number(b.dataset.i)], arcade.vuelta());
+      this.pick(this.roster[Number(b.dataset.i)]);
+    });
+    $('.ar-ok').addEventListener('click', () => {
+      sfx.select();
+      // el mismo de antes no rehace la escalera (se conservan los rivales)
+      if (this.picked !== arcade.current().me) arcade.startRun(this.picked, arcade.vuelta());
       this.render();
     });
     // ascensión: elegir vuelta antes del primer combate
@@ -69,19 +77,43 @@ export class ArcadeScreen {
   }
 
   openChooser() {
-    const run = arcade.current();
+    const { me } = arcade.current();
     this.grid.innerHTML = this.roster
       .map((c, i) =>
-        col.canPlay(c.id) ? `<button class="${c === run.me ? 'on' : ''}" style="--pc:${c.color}" data-i="${i}"><canvas width="192" height="192"></canvas><span>${c.name}</span></button>` : '',
+        col.canPlay(c.id) ? `<button style="--pc:${c.color};--n:${i}" data-i="${i}"><canvas width="192" height="192"></canvas><span>${c.name}</span></button>` : '',
       )
       .join('');
-    this.grid.querySelectorAll('button').forEach((b) => {
-      const c = b.querySelector('canvas').getContext('2d');
-      c.setTransform(2, 0, 0, 2, 0, 0);
-      c.translate(46, 54);
-      drawHead(c, this.roster[Number(b.dataset.i)], 30, b.classList.contains('on') ? 'win' : 'idle', 0, 1);
-    });
     this.chooser.classList.remove('hidden');
+    this.pick(me);
+    this.grid.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Enseña a este luchador en la ficha de la ventana (todavía sin elegirlo). */
+  pick(cfg) {
+    this.picked = cfg;
+    this.grid.querySelectorAll('button').forEach((b) => {
+      const c = this.roster[Number(b.dataset.i)];
+      const on = c === cfg;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+      const ctx = b.querySelector('canvas').getContext('2d');
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      ctx.clearRect(0, 0, 96, 96);
+      ctx.translate(46, 54);
+      drawHead(ctx, c, 32, on ? 'win' : 'idle', 0, 1);
+    });
+    this.setFighter(this.preview, col.withOutfit(cfg));
+    this.preview.cheer = 1.2;
+    this.draw(this.preview, 0);
+    this.chooser.style.setProperty('--pc', cfg.color);
+    const $ = (s) => this.chooser.querySelector(s);
+    $('.ar-pname').textContent = cfg.name;
+    $('.ar-ptag').textContent = cfg.tagline || '';
+    $('.ar-stats').innerHTML = STATS.map(([label, key, max]) => {
+      const n = Math.max(1, Math.min(5, Math.round((cfg.stats[key] / max) * 5)));
+      return `<div aria-label="${label}: ${n} de 5"><span>${label}</span>${[1, 2, 3, 4, 5].map((k) => `<b class="${k <= n ? 'on' : ''}"></b>`).join('')}</div>`;
+    }).join('');
+    $('.ar-psp').textContent = `★ ${cfg.special.name}`;
   }
 
   setFighter(s, look) {
@@ -89,12 +121,15 @@ export class ArcadeScreen {
     s.look = look;
     s.fighter = new Fighter(look, s.side);
     s.fighter.state = 'idle';
-    s.scale = Math.min(2.3, ROOM / heightOf(look));
+    s.scale = Math.min(2.3, ROOM / heightOf(look)) * (s === this.preview ? 0.8 : 1); // la ficha celebra con los brazos abiertos
   }
 
   draw(s, dt) {
     const f = s.fighter;
     if (!f) return;
+    // recién elegido en la ventana: celebra un momento
+    if (s.cheer > 0) s.cheer -= dt;
+    f.state = s.cheer > 0 ? 'win' : 'idle';
     f.animT += dt;
     f.animate(dt);
     const c = s.ctx;
@@ -104,6 +139,7 @@ export class ArcadeScreen {
   }
 
   tick(dt) {
+    if (!this.chooser.classList.contains('hidden')) return this.draw(this.preview, dt);
     for (const s of this.sides) this.draw(s, dt);
   }
 

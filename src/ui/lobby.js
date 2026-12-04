@@ -6,6 +6,7 @@ import { Fighter } from '../characters/fighter.js';
 import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
 import { initAudio, sfx } from '../engine/audio.js';
 import * as progreso from '../progreso.js';
+import { STATS } from './select.js';
 
 const REEL_SPEED = 7; // cabezas por segundo de la ruleta del rival
 const BRAKE_S = 0.8; // lo que tarda en frenar al encontrar rival
@@ -113,6 +114,14 @@ export class Lobby {
     click($('#btn-copy'), () => this.copy(this.code, 'Código copiado'));
     click($('#btn-me'), () => this.pickFighter());
     click($('#btn-picked'), () => this.closePicker());
+    // volver deshace: se queda el que había al abrir
+    click($('#btn-picker-back'), () => {
+      this.choose(this.before);
+      this.closePicker();
+    });
+    this.specialEl = $('.on-special');
+    this.powersEl = $('.on-powers');
+    this.powersEl.innerHTML = STATS.map(([label]) => `<div><span>${label}</span><i><b></b></i></div>`).join('');
     click($('#btn-accept'), () => this.onJoin(this.code));
     click($('#btn-decline'), () => this.menu());
     click($('#btn-retry'), () => {
@@ -279,7 +288,12 @@ export class Lobby {
 
   /** Cada fotograma mientras la pantalla está a la vista. */
   tick(dt) {
-    if (!this.picker.classList.contains('hidden')) this.chosenStand.tick(dt);
+    if (!this.picker.classList.contains('hidden')) {
+      const f = this.chosenStand.fighter;
+      // celebra un momento al elegirlo
+      if (f && this.cheer > 0 && (this.cheer -= dt) <= 0) f.state = 'idle';
+      this.chosenStand.tick(dt);
+    }
     if (this.mode === 'menu') return this.menuStand.tick(dt);
     if (this.mode === 'invite' || this.mode === 'failed') return;
     const me = this.panels[this.mine];
@@ -339,15 +353,20 @@ export class Lobby {
       drawHead(c, cfg, 60, 'idle', 0, 1);
       b.addEventListener('click', () => {
         sfx.select();
-        this.setPick(i);
+        this.choose(i);
         this.showChosen();
-        if (this.mode === 'menu') this.paintMenu();
       });
       return [b];
     }));
+    this.before = this.myPick();
     this.picker.classList.remove('hidden');
     this.showChosen();
     this.grid.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  choose(i) {
+    this.setPick(i);
+    if (this.mode === 'menu') this.paintMenu();
   }
 
   /** El elegido, de cuerpo entero y marcado en la rejilla. */
@@ -355,8 +374,15 @@ export class Lobby {
     const mine = this.myPick();
     const cfg = this.roster[mine];
     this.chosenStand.set(cfg, 0);
+    this.chosenStand.fighter.state = 'win';
+    this.cheer = 1.2;
     this.chosenStand.tick(0);
     this.chosenName.textContent = cfg.name;
+    this.specialEl.textContent = `★ ${cfg.special.name}`;
+    this.powersEl.querySelectorAll('b').forEach((bar, i) => {
+      const [, key, max] = STATS[i];
+      bar.style.width = `${Math.min(100, (cfg.stats[key] / max) * 100)}%`;
+    });
     this.picker.style.setProperty('--pc', cfg.color);
     for (const b of this.grid.children) b.classList.toggle('on', Number(b.dataset.i) === mine);
   }

@@ -195,7 +195,9 @@
           </div>
         </div>
         <button id="btn-search" class="on-go">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="9" ry="19"/><path d="M5 24h38M9 13h30M9 35h30"/></svg>
           <span class="find-title">BUSCAR PARTIDA</span>
+          <b aria-hidden="true">▶</b>
         </button>
       </div>
       <div class="on-card friend">
@@ -244,15 +246,16 @@
     </div>
     <p class="on-status" role="status"></p>
     <div class="on-picker hidden" role="dialog" aria-label="Elige tu luchador">
+      <h3>ELIGE TU LUCHADOR</h3>
       <div class="on-chosen">
-        <canvas></canvas>
+        <div class="on-podium"><canvas></canvas></div>
         <span class="on-name"></span>
-        <button id="btn-picked" class="btn-big">LISTO</button>
+        <span class="on-special"></span>
+        <div class="on-powers"></div>
       </div>
-      <div class="on-roster">
-        <h3>TU LUCHADOR</h3>
-        <div class="on-grid"></div>
-      </div>
+      <div class="on-grid"></div>
+      <button id="btn-picker-back" class="btn-small btn-back">◀ VOLVER</button>
+      <button id="btn-picked" class="btn-big">¡ELEGIR!</button>
     </div>
     <button id="btn-online-back" class="btn-small btn-back">◀ VOLVER</button>
   </section>
@@ -398,7 +401,6 @@
       <div class="ar-side ar-you">
         <canvas></canvas>
         <b class="ar-name"></b>
-        <button class="ar-change">CAMBIAR</button>
       </div>
       <div class="ar-mid">
         <b class="ar-vs">VS</b>
@@ -411,15 +413,26 @@
         <small class="ar-info"></small>
       </div>
     </div>
-    <!-- Elegir luchador (solo antes del primer combate) -->
+    <!-- Ascensión: vuelta elegida y cuánto se endurece (src/ui/arcadeScreen.js) -->
+    <div class="ar-asc hidden"></div>
+    <button class="ar-change">⇄ CAMBIAR LUCHADOR</button>
+    <!-- Elegir luchador (solo antes del primer combate): ficha a la izquierda y cartas a la derecha -->
     <div class="ar-chooser hidden">
-      <h3>ELIGE TU LUCHADOR</h3>
-      <div class="ar-grid"></div>
-      <button class="btn-small ar-close">CERRAR</button>
+      <div class="ar-show">
+        <div class="ar-stage"><canvas></canvas></div>
+        <b class="ar-pname"></b>
+        <small class="ar-ptag"></small>
+        <div class="ar-stats"></div>
+        <p class="ar-psp"></p>
+      </div>
+      <div class="ar-roster">
+        <h3>ELIGE TU LUCHADOR</h3>
+        <div class="ar-grid"></div>
+        <button class="btn-big ar-ok">¡ELEGIR!</button>
+      </div>
+      <button class="btn-small btn-back ar-close">◀ VOLVER</button>
     </div>
     <div class="ar-foot">
-      <!-- Ascensión: vuelta elegida y cuánto se endurece (src/ui/arcadeScreen.js) -->
-      <div class="ar-asc hidden"></div>
       <button id="btn-arcade-reset" class="btn-small hidden">EMPEZAR DE CERO</button>
       <button id="btn-arcade-fight" class="btn-big">¡A PELEAR!</button>
     </div>
