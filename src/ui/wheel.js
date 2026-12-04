@@ -1,4 +1,4 @@
-// Ruleta diaria: una tirada gratis al día y otra con anuncio. La rueda gira y se para en la casilla
+// Ruleta diaria: una tirada gratis al día y más con anuncio. La rueda gira y se para en la casilla
 // que ya ha decidido tienda.spin().
 import * as tienda from '../tienda.js';
 import { canShowAd, showAd } from '../ads.js';

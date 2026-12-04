@@ -13,8 +13,12 @@ import { openWheel, canSpin } from './wheel.js';
 // Icono grande de cada Locura (solo imagen).
 const ICONOS = { lunar: '🌙', turbo: '⚡', energia: '🔋', subita: '💀', espejo: '🪞', hielo: '🧊', jamones: '🍖', cabezones: '🎈', ruleta: '🎲' };
 
-// Icono de cada reto según su tipo; los de grupo comparten el mismo.
-const ICONOS_RETO = { ganar3: '⚔️', jugar5: '🥊', online2: '🌐', remate: '💥', perfecta: '🛡️', dificil: '🔥', arcade3: '🏆', locura: '🤪' };
+// Icono y color de cada reto según su tipo; los de grupo comparten los suyos.
+const TIPOS_RETO = {
+  ganar3: ['⚔️', '#ff5a6e'], jugar5: ['🥊', '#ff9a3d'], online2: ['🌐', '#7df9ff'], remate: ['💥', '#ff7ad9'],
+  perfecta: ['🛡️', '#6fa8ff'], dificil: ['🔥', '#ff7a1a'], arcade3: ['🏆', '#ffd23f'], locura: ['🤪', '#c77dff'],
+};
+const TIPO_GRUPO = ['👥', '#5ce08a'];
 
 /** Tiempo hasta la medianoche del móvil, que es cuando cambia el día (ver `today` en progreso.js). */
 function untilTomorrow() {
@@ -72,18 +76,23 @@ export class DailyScreen {
         const pct = Math.min(100, (100 * r.n) / r.def.meta);
         const meta = r.def.meta;
         const n = Math.min(r.n, meta);
-        const premio = `<div class="dy-pay"><b><i class="coin"></i> ${r.def.monedas}</b><small>${diario.XP_RETO} XP</small></div>`;
-        const side = r.cobrado
+        const [icono, color] = TIPOS_RETO[r.id] ?? TIPO_GRUPO;
+        const quedan = diario.CAMBIOS_POR_RETO - (r.cambios || 0);
+        const foot = r.cobrado
           ? '<b class="dy-done">✓ HECHO</b>'
           : r.hecho
-            ? `<button class="btn-big dy-claim" data-act="claim" data-i="${i}"><i class="coin"></i> +${r.def.monedas}</button>`
-            : premio +
-              (canShowAd('reto')
-                ? `<button class="dy-reroll" data-act="reroll" data-i="${i}" aria-label="Cambiar reto viendo un anuncio" title="Cambiar reto (ver anuncio)">↻<i class="ad-play" aria-hidden="true"></i></button>`
-                : '');
-        return `<div class="dy-card ${r.hecho ? 'ready' : ''} ${r.cobrado ? 'done' : ''}">
-          <span class="dy-type" aria-hidden="true">${ICONOS_RETO[r.id] ?? '👥'}</span>
-          <div class="dy-txt"><b>${r.def.texto}</b><i class="dy-bar"><em style="width:${(100 * n) / meta}%"></em><small>${n}/${meta}</small></i></div>${side}</div>`;
+            ? `<button class="btn-big dy-claim" data-act="claim" data-i="${i}">¡COBRAR!</button>`
+            : quedan <= 0
+              ? '<small class="dy-nomore">Sin más cambios hoy</small>'
+              : canShowAd('reto')
+                ? `<button class="btn-ad dy-reroll" data-act="reroll" data-i="${i}">${adLabel('CAMBIAR')}</button>`
+                : '';
+        return `<div class="dy-card ${r.hecho ? 'ready' : ''} ${r.cobrado ? 'done' : ''}" style="--rc:${color}">
+          <span class="dy-type" aria-hidden="true">${icono}</span>
+          <b class="dy-name">${r.def.texto}</b>
+          <i class="dy-bar"><em style="width:${(100 * n) / meta}%"></em><small>${n}/${meta}</small></i>
+          <div class="dy-pay"><b><i class="coin"></i> ${r.def.monedas}</b><small>${diario.XP_RETO} XP</small></div>
+          <div class="dy-foot">${foot}</div></div>`;
       })
       .join('');
     this.root.querySelector('.dy-extra').innerHTML =

@@ -96,7 +96,7 @@ export const RULETA = [
   { texto: '250', tipo: 'monedas', n: 250, peso: 4, color: '#ff3d5a' },
   { texto: 'ORO', tipo: 'cofre', cofre: 'oro', peso: 5, color: '#c77dff' },
 ];
-/** Tirada gratis de hoy pendiente (la segunda va con anuncio). */
+/** Tirada gratis de hoy pendiente (las siguientes van con anuncio). */
 export const freeSpin = () => progreso.get().dia.ruleta === 0;
 
 /** Gira: elige casilla y da el premio. @returns { i, casilla, cofre?, fichas? } */

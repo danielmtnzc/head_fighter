@@ -44,15 +44,18 @@ export function todayChallenges() {
   return progreso.get().dia.retos.map((r) => ({ ...r, def: reto(r.id), hecho: r.n >= reto(r.id).meta }));
 }
 
+/** Cambios con anuncio por carta y día (AD_POINTS.reto en ads.js: 3 cartas × este número). */
+export const CAMBIOS_POR_RETO = 3;
+
 /** Cambia un reto sin cobrar por otro (anuncio «reto»). */
 export function rerollChallenge(i) {
   const list = todayChallenges();
-  if (!list[i] || list[i].cobrado) return false;
+  if (!list[i] || list[i].cobrado || (list[i].cambios || 0) >= CAMBIOS_POR_RETO) return false;
   const used = list.map((r) => r.id);
   const options = RETOS.filter((r) => !used.includes(r.id));
   const next = options[Math.floor(Math.random() * options.length)];
   progreso.mutate((d) => {
-    d.dia.retos[i] = { id: next.id, n: 0, cobrado: false };
+    d.dia.retos[i] = { id: next.id, n: 0, cobrado: false, cambios: (d.dia.retos[i].cambios || 0) + 1 };
     d.dia.cambios++;
   });
   return true;

@@ -33,7 +33,6 @@ import { ask, toast, adLabel } from './ui/modal.js';
 import * as esc from './escalera.js';
 import { RoadScreen } from './ui/road.js';
 import { ShopScreen } from './ui/shop.js';
-import { canSpin } from './ui/wheel.js';
 import { renderRoadChip } from './ui/stats.js';
 import { Hero, pickHero } from './ui/hero.js';
 
@@ -124,7 +123,7 @@ function refreshHub() {
   chestRow.update();
   renderRoadChip();
   hero.set(pickHero(ROSTER, ROSTER[select.picks[0]]));
-  $('btn-daily').querySelector('.dot').classList.toggle('hidden', !(diario.pendingClaims() || diario.madnessProgress().listo || canSpin()));}
+  $('btn-daily').querySelector('.dot').classList.toggle('hidden', progreso.get().dia.visto && !diario.pendingClaims() && !diario.madnessProgress().listo && progreso.get().cofres.remates < col.REMATES_COFRE);}
 
 function setState(s) {
   state = s;
@@ -743,6 +742,7 @@ click('btn-fighters-back', () => {
   show('title');
 });
 click('btn-daily', () => {
+  progreso.mutate((d) => (d.dia.visto = true));
   daily.render();
   setState('daily');
   show('daily');

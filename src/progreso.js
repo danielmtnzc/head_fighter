@@ -62,6 +62,7 @@ function blankDay() {
   return {
     fecha: today(),
     primeraVictoria: false,
+    visto: false, // ya se ha entrado hoy en HOY (quita el aviso de «nuevo» del botón)
     anuncios: {},
     retos: [],
     cambios: 0,
@@ -147,7 +148,7 @@ function normalize(raw) {
   out.dia.tienda = dyn(data.dia?.tienda, (n) => (n ? 1 : 0));
   out.dia.vendido = dyn(data.dia?.vendido, (s) => (typeof s === 'string' && /^[\w:-]{1,65}$/.test(s) ? s : null));
   out.dia.retos = Array.isArray(data.dia?.retos)
-    ? data.dia.retos.slice(0, 3).filter((r) => isObj(r) && typeof r.id === 'string').map((r) => ({ id: r.id.slice(0, 40), n: count(r.n), cobrado: r.cobrado === true }))
+    ? data.dia.retos.slice(0, 3).filter((r) => isObj(r) && typeof r.id === 'string').map((r) => ({ id: r.id.slice(0, 40), n: count(r.n), cobrado: r.cobrado === true, cambios: count(r.cambios) }))
     : [];
   // guardados anteriores: el que estaba en cuenta atrás seguía en su hueco
   const { huecos, curso } = out.cofres;

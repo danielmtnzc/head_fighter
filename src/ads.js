@@ -12,11 +12,11 @@ export const AD_POINTS = {
   acelerar: { tope: 3, premio: 'Cofre 30 min antes' },
   probar: { tope: 3, premio: 'Probar un luchador' },
   continuar: { tope: 2, premio: 'Seguir en el arcade' },
-  reto: { tope: 1, premio: 'Cambiar un reto' },
-  ruleta: { tope: 1, premio: 'Otra tirada de la ruleta' },
-  tienda: { tope: 1, premio: 'Monedas gratis' },
+  reto: { tope: 9, premio: 'Cambiar un reto' },
+  ruleta: { tope: 3, premio: 'Otra tirada de la ruleta' },
+  tienda: { tope: 3, premio: 'Monedas gratis' },
 };
-export const TOPE_TOTAL = 12;
+export const TOPE_TOTAL = 30;
 
 /**
  * Proveedor de anuncios:

@@ -958,7 +958,7 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 .fg-action .btn-big { flex: none; display: flex; align-items: center; gap: .3rem; font-size: 1.8rem; padding: .5rem .8rem .35rem; white-space: nowrap; }
 
 /* Hoy */
-.dy-body { flex: 1; min-height: 0; align-self: stretch; display: grid; grid-template-columns: 1fr 1.35fr; gap: 1rem; }
+.dy-body { flex: 1; min-height: 0; align-self: stretch; display: grid; grid-template-columns: 1fr 1.5fr; gap: 1rem; }
 .dy-madness {
   --lc: var(--yellow); position: relative; isolation: isolate; overflow: hidden; min-height: 0;
   display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; padding: 1rem 1.2rem; border-radius: 1.4rem; border: .3rem solid var(--ink);
@@ -1001,27 +1001,33 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 @media (prefers-reduced-motion: reduce) { .dy-madness, .dy-rays, .dy-icon, .dy-madness .btn-big::after { animation: none; } }
 /* retos arriba; ruleta y cofre de remates siempre visibles abajo */
 .dy-right { min-height: 0; display: flex; flex-direction: column; gap: .6rem; }
-.dy-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: .5rem; padding-bottom: .4rem; }
+/* tres cartas de misión, cada una con el color de su tipo */
+.dy-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding-bottom: .4rem; }
 .dy-list, .dy-list * { touch-action: pan-y; }
 .dy-card, .dy-finisher { display: flex; align-items: center; gap: .7rem; padding: .35rem .8rem; border-radius: 1rem; background: linear-gradient(#3a1b63, #22103f); border: .25rem solid var(--ink); box-shadow: 0 .35rem 0 #0009; }
-.dy-card { flex: 1; max-height: 6.4rem; min-height: 4.8rem; }
+.dy-card { --rc: var(--yellow); flex-direction: column; justify-content: space-between; gap: .35rem; min-height: 0; padding: .5rem .45rem; text-align: center; background: linear-gradient(color-mix(in srgb, var(--rc) 55%, #22103f), #22103f 65%); }
 .dy-card.ready, .dy-finisher.ready { border-color: var(--yellow); box-shadow: 0 0 1.2rem #ffd23f66; }
 .dy-card.done { opacity: .6; }
-.dy-type { flex: none; width: 3.4rem; height: 3.4rem; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; line-height: 1; border-radius: .8rem; background: #0007; }
-.dy-txt, .dy-finisher > div:not(.chest) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .3rem; }
-.dy-txt b, .dy-finisher b { font-weight: 400; font-size: 1.55rem; line-height: 1; color: #fff; }
+/* en pantallas bajas el icono es lo primero que encoge */
+.dy-type { flex: 0 1 4.6rem; min-height: 2.6rem; width: 4.6rem; display: flex; align-items: center; justify-content: center; font-size: 2.6rem; line-height: 1; border-radius: 50%; background: #0007; border: .22rem solid var(--rc); }
+.dy-name { flex: 1 0 auto; display: flex; align-items: center; font-weight: 400; font-size: 1.4rem; line-height: 1.05; color: #fff; }
+.dy-finisher > div:not(.chest) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .3rem; }
+.dy-finisher b { font-weight: 400; font-size: 1.55rem; line-height: 1; color: #fff; }
 .dy-finisher small, .dy-pay small { font-family: system-ui, sans-serif; font-weight: 700; letter-spacing: 0; font-size: 1rem; color: #d9caf5; }
 .dy-bar { display: block; position: relative; height: .7rem; background: #0009; border-radius: .35rem; overflow: hidden; }
 .dy-bar em { display: block; height: 100%; background: linear-gradient(90deg, #2fbf71, #9dff5c); }
-.dy-txt .dy-bar { height: 1.4rem; border-radius: .7rem; }
+.dy-card .dy-bar { flex: none; align-self: stretch; height: 1.4rem; border-radius: .7rem; }
 .dy-bar small { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-family: system-ui, sans-serif; font-weight: 800; font-size: .95rem; line-height: 1; color: #fff; text-shadow: 0 0 .25rem #000, 0 0 .25rem #000; }
-.dy-pay { flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.dy-pay b { display: flex; align-items: center; gap: .25rem; font-weight: 400; font-size: 1.6rem; color: var(--yellow); }
-.dy-reroll { flex: none; position: relative; width: 3.4rem; height: 3.4rem; padding: 0; border-radius: 50%; font-size: 2rem; line-height: 1; color: #fff; background: linear-gradient(#4a2580, #2a1245 60%); border: .22rem solid var(--ink); box-shadow: 0 .25rem 0 var(--ink); }
-.dy-reroll:active { translate: 0 .2rem; box-shadow: none; }
-/* marca de anuncio en la esquina */
-.dy-reroll .ad-play { position: absolute; right: -.4rem; bottom: -.3rem; width: 1.6rem; height: 1.6rem; background: #2fbf71; border: .15rem solid var(--ink); }
-.dy-reroll .ad-play::after { left: .45rem; top: .25rem; border-width: .4rem 0 .4rem .6rem; }
+/* en la carta: premio en una línea y abajo el botón (anuncio o cobro) */
+.dy-pay { flex: none; display: flex; align-items: baseline; gap: .5rem; line-height: 1; }
+.dy-pay b { display: flex; align-items: center; gap: .25rem; font-weight: 400; font-size: 1.8rem; color: var(--yellow); }
+.dy-foot { flex: none; align-self: stretch; min-height: 3.4rem; display: flex; align-items: center; justify-content: center; }
+.dy-foot > button { width: 100%; }
+.btn-ad.dy-reroll { justify-content: center; column-gap: .35rem; padding: .3rem .25rem .25rem; font-size: 1.45rem; }
+.dy-reroll .ad-play { width: 2.1rem; height: 2.1rem; }
+.dy-reroll .ad-play::after { left: .75rem; top: .5rem; border-width: .55rem 0 .55rem .8rem; }
+.dy-reroll small { font-size: .75rem; opacity: 1; }
+.dy-nomore { font-family: system-ui, sans-serif; font-weight: 700; letter-spacing: 0; font-size: .9rem; color: #b9abd6; }
 .dy-claim, .dy-finisher .btn-big { font-size: 2rem; padding: .4rem 1rem .25rem; white-space: nowrap; }
 .dy-done { font-weight: 400; font-size: 1.6rem; color: #8dffb5; }
 .dy-prizes { flex: none; display: grid; grid-template-columns: 1fr 1.5fr; gap: .6rem; padding-bottom: .35rem; }

@@ -150,7 +150,7 @@ Locuras hechas (`mods` de `Match`, ver `combate.md`): Gravedad lunar, Turbo (x1,
 
 ## Puntos de anuncio
 
-Todos con recompensa, con tope diario por punto (`AD_POINTS` en `src/ads.js`) y un tope total de 12 al día.
+Todos con recompensa, con tope diario por punto (`AD_POINTS` en `src/ads.js`) y un tope total de 30 al día.
 
 | Punto | Dónde | Recompensa | Tope/día | Fase |
 |---|---|---|---|---|
@@ -160,9 +160,9 @@ Todos con recompensa, con tope diario por punto (`AD_POINTS` en `src/ads.js`) y 
 | `acelerar` | Huecos de cofre | −30 min | 3 | 2a (hecho) |
 | `probar` | Selección, personaje bloqueado | 1 combate con él | 3 | 2a (hecho; sin uso en la beta) |
 | `continuar` | Arcade, al perder | Sigue contra el mismo rival | 2 | 2b (hecho) |
-| `reto` | Hoy | Cambia un reto | 1 | 2c (hecho) |
-| `ruleta` | HOY | Segunda tirada de la ruleta (la primera es gratis) | 1 | 2c (hecho) |
-| `tienda` | Tienda | 40 monedas | 1 | 2c (hecho) |
+| `reto` | Hoy | Cambia un reto (3 por carta) | 9 | 2c (hecho) |
+| `ruleta` | HOY | Tiradas extra de la ruleta (la primera es gratis) | 3 | 2c (hecho) |
+| `tienda` | Tienda | 40 monedas | 3 | 2c (hecho) |
 
 Nunca: anuncios al abrir, entre combates, en mitad de una partida online o sin que se pulse un botón que diga «anuncio».
 
