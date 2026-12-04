@@ -179,42 +179,59 @@
   <!-- Partida online: crear o unirse a una sala -->
   <section id="screen-online" class="screen hidden">
     <h2>ONLINE</h2>
+    <div class="on-stats"></div>
     <div class="on-menu">
-      <button id="btn-search" class="on-card find">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="9" ry="19"/><path d="M5 24h38M9 13h30M9 35h30"/></svg>
-        <span class="find-title">BUSCAR PARTIDA</span>
-        <span class="find-sub">Pelea contra un rival al azar</span>
-      </button>
-      <div class="on-card host">
-        <h3>NUEVA PARTIDA</h3>
-        <p>Crea una sala y envía el código a tu rival</p>
+      <div class="on-card find">
+        <div class="on-preview"><canvas></canvas><b aria-hidden="true">VS ?</b></div>
+        <button id="btn-me" class="btn-small">CAMBIAR LUCHADOR</button>
+        <button id="btn-search" class="on-go">
+          <span class="find-title">BUSCAR PARTIDA</span>
+          <span class="find-sub">Pelea contra un rival al azar</span>
+        </button>
+      </div>
+      <div class="on-card friend">
+        <h3>CON UN AMIGO</h3>
         <button id="btn-create" class="btn-big">CREAR SALA</button>
+        <form id="form-join">
+          <p>¿Te han mandado un código?</p>
+          <div class="on-entry">
+            <input id="room-input" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de sala">
+            <button type="button" id="btn-paste" class="btn-small">PEGAR</button>
+          </div>
+          <button type="submit" class="btn-big">UNIRSE</button>
+        </form>
       </div>
-      <form id="form-join" class="on-card guest">
-        <h3>TENGO UN CÓDIGO</h3>
-        <div class="on-entry">
-          <input id="room-input" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de sala">
-          <button type="button" id="btn-paste" class="btn-small">PEGAR</button>
-        </div>
-        <button type="submit" class="btn-big">UNIRSE</button>
-      </form>
     </div>
-    <div class="on-search hidden">
-      <h3 role="status">BUSCANDO RIVAL</h3>
+    <div class="on-invite on-card">
+      <h3>¡TE HAN RETADO!</h3>
+      <div class="on-code on-code-small"></div>
+      <button id="btn-accept" class="btn-big">UNIRSE</button>
+      <button id="btn-decline" class="btn-small">AHORA NO</button>
+    </div>
+    <div class="on-stage">
+      <h3 class="on-title" role="status"></h3>
+      <div class="on-small"></div>
       <div class="on-duel">
-        <div class="on-fighter me"><canvas width="300" height="300"></canvas><span>TÚ</span></div>
+        <div class="on-fighter left">
+          <div class="on-art"><canvas class="stand"></canvas><canvas class="reel" width="300" height="300"></canvas><svg class="shadow" viewBox="0 0 100 130" aria-hidden="true"><circle cx="50" cy="42" r="38"/><path d="M30 80h40l10 26-10 4-4-10 4 28H56l-6-18-6 18H30l4-28-4 10-10-4z"/><text x="50" y="58">?</text></svg></div>
+          <span></span>
+        </div>
         <div class="on-vs" aria-hidden="true">VS</div>
-        <div class="on-fighter rival"><canvas width="300" height="300"></canvas><b aria-hidden="true">?</b><span>RIVAL</span></div>
+        <div class="on-fighter right">
+          <div class="on-art"><canvas class="stand"></canvas><canvas class="reel" width="300" height="300"></canvas><svg class="shadow" viewBox="0 0 100 130" aria-hidden="true"><circle cx="50" cy="42" r="38"/><path d="M30 80h40l10 26-10 4-4-10 4 28H56l-6-18-6 18H30l4-28-4 10-10-4z"/><text x="50" y="58">?</text></svg></div>
+          <span></span>
+        </div>
       </div>
-      <div class="on-time"></div>
-    </div>
-    <div class="on-room on-card host hidden">
-      <h3>CÓDIGO DE SALA</h3>
-      <div class="on-code"></div>
-      <div class="on-actions">
-        <button id="btn-share" class="btn-big">ENVIAR CÓDIGO</button>
-        <button id="btn-copy" class="btn-small">COPIAR</button>
+      <div class="on-wait"><div class="on-time"></div><p>Buscando en todo el mundo…</p></div>
+      <ol class="on-steps"><li>Sala encontrada</li><li>Conectando</li><li>¡Listo!</li></ol>
+      <div class="on-room">
+        <div class="on-code"></div>
+        <div class="on-actions">
+          <button id="btn-share" class="btn-big">ENVIAR CÓDIGO</button>
+          <button id="btn-copy" class="btn-small">COPIAR</button>
+        </div>
       </div>
+      <button id="btn-retry" class="btn-big">PROBAR OTRO CÓDIGO</button>
     </div>
     <p class="on-status" role="status"></p>
     <button id="btn-online-back" class="btn-small btn-back">◀ VOLVER</button>
@@ -295,9 +312,7 @@
       <h2>TUS NÚMEROS</h2>
       <div class="st-wallet"></div>
     </div>
-    <div class="st-cards"></div>
-    <div class="st-panels"><div class="st-panel cpu"></div><div class="st-panel online"></div></div>
-    <div class="st-chars"></div>
+    <div class="st-body"></div>
     <p class="st-save" role="status"></p>
   </section>
 
@@ -336,6 +351,7 @@
       <div class="rd-now"></div>
     </div>
     <div class="rd-body"></div>
+    <div class="rd-next"></div>
   </section>
 
   <!-- Tienda: ofertas del día (src/ui/shop.js) -->
@@ -354,12 +370,34 @@
     <div class="st-head">
       <button id="btn-arcade-back" class="btn-small btn-back">◀ VOLVER</button>
       <h2 class="ar-title"></h2>
-      <p class="ar-best"></p>
+      <p class="ar-hearts"></p>
     </div>
     <div class="ar-ladder"></div>
-    <div class="picks-wrap"><div class="picks ar-picks"></div></div>
+    <!-- Cartel del combate: tú · VS · rival -->
+    <div class="ar-versus">
+      <div class="ar-side ar-you">
+        <canvas></canvas>
+        <b class="ar-name"></b>
+        <button class="ar-change">CAMBIAR</button>
+      </div>
+      <div class="ar-mid">
+        <b class="ar-vs">VS</b>
+        <p class="ar-reward"></p>
+        <p class="ar-best"></p>
+      </div>
+      <div class="ar-side ar-rival">
+        <canvas></canvas>
+        <b class="ar-name"></b>
+        <small class="ar-info"></small>
+      </div>
+    </div>
+    <!-- Elegir luchador (solo antes del primer combate) -->
+    <div class="ar-chooser hidden">
+      <h3>ELIGE TU LUCHADOR</h3>
+      <div class="ar-grid"></div>
+      <button class="btn-small ar-close">CERRAR</button>
+    </div>
     <div class="ar-foot">
-      <p class="ar-me"></p>
       <!-- Ascensión: vuelta elegida y cuánto se endurece (src/ui/arcadeScreen.js) -->
       <div class="ar-asc hidden"></div>
       <button id="btn-arcade-reset" class="btn-small hidden">EMPEZAR DE CERO</button>

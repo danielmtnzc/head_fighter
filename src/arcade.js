@@ -106,7 +106,7 @@ export const current = () => run;
 export function startRun(me, vuelta = 1) {
   const v = Math.max(1, Math.min(vueltaAbierta(), vuelta | 0));
   const others = ROSTER.filter((c) => c.id !== me.id).sort(() => Math.random() - 0.5).slice(0, 8);
-  run = { me, ladder: [...others.map((c) => harden(c, v, false)), harden(BOSS, v, true)], idx: 0, continues: CONTINUES, over: false, won: false, vuelta: v };
+  run = { me, ladder: [...others.map((c) => harden(c, v, false)), harden(BOSS, v, true)], idx: 0, continues: CONTINUES, over: false, won: false, vuelta: v, caido: false };
   progreso.mutate((d) => {
     d.arcade.partidas++;
     d.arcade.escalera = null;

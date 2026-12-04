@@ -70,6 +70,19 @@ export function floor() {
 /** Tramos ya alcanzados sin cobrar. */
 export const pendingRoad = () => CAMINO.filter((t, i) => i >= progreso.get().camino && progreso.get().trofeosMax >= t.trofeos).length;
 
+/** Trofeos por ganar un combate del arcade en esta vuelta, sin evento. */
+function arcadeBase(jefe, vuelta = 1) {
+  const base = jefe ? TROFEOS.arcade.jefe : TROFEOS.arcade.victoria;
+  return vuelta > 1 ? Math.round(base * (1 + TROFEOS.arcade.vuelta * (Math.min(11, vuelta) - 1))) : base;
+}
+
+/** Lo que se ganaría ahora mismo (con el evento del día), para enseñarlo antes del combate. */
+export function arcadeTrofeos(jefe, vuelta) {
+  const ev = eventBonus();
+  const n = arcadeBase(jefe, vuelta);
+  return ev.trofeos && ev.aplica({ arcade: true, jefe, vuelta, resultado: 'victoria' }) ? Math.round(n * ev.trofeos) : n;
+}
+
 /**
  * Cambia los trofeos tras un combate (dentro de progreso.mutate). Añade al premio `trofeos` (+/-),
  * `trofeosAhora` y `arenaNueva`.
@@ -78,10 +91,9 @@ export function applyTrophies(d, c, premio) {
   const ev = eventBonus();
   let delta = 0;
   const lv = Math.max(0, Math.min(2, c.nivel | 0));
-  if (c.arcade) delta = c.resultado === 'victoria' ? (c.jefe ? TROFEOS.arcade.jefe : TROFEOS.arcade.victoria) : c.resultado === 'derrota' ? -TROFEOS.arcade.derrota : 0;
+  if (c.arcade) delta = c.resultado === 'victoria' ? arcadeBase(c.jefe, c.vuelta) : c.resultado === 'derrota' ? -TROFEOS.arcade.derrota : 0;
   else if (c.modo === 'online') delta = c.resultado === 'victoria' ? TROFEOS.online.victoria : c.resultado === 'derrota' ? -TROFEOS.online.derrota : 0;
   else delta = c.resultado === 'victoria' ? TROFEOS.local.victoria[lv] : c.resultado === 'derrota' ? -TROFEOS.local.derrota[lv] : 0;
-  if (c.arcade && delta > 0 && c.vuelta > 1) delta = Math.round(delta * (1 + TROFEOS.arcade.vuelta * (Math.min(11, c.vuelta) - 1)));
   if (delta > 0 && ev.trofeos && ev.aplica(c)) delta = Math.round(delta * ev.trofeos);
   const before = d.trofeos;
   const beforeArenas = arenas().length;

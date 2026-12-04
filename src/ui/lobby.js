@@ -1,16 +1,47 @@
-// Pantalla online: menú (buscar, crear o unirse), búsqueda de rival y espera en la sala. Solo DOM.
+// Pantalla online: menú (buscar, o jugar con un amigo), invitación por enlace y el duelo de espera
+// (búsqueda de rival, sala creada y entrada en una sala). Solo DOM y los dibujos de los luchadores.
 import { parseCode } from '../net/signaling.js';
 import { drawHead } from '../characters/heads.js';
+import { Fighter } from '../characters/fighter.js';
+import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
+import { initAudio, sfx } from '../engine/audio.js';
+import * as progreso from '../progreso.js';
+import { ask, close } from './modal.js';
 
-const SPIN_MS = 130; // lo que dura cada cabeza en la ruleta del rival
+const REEL_SPEED = 7; // cabezas por segundo de la ruleta del rival
+const BRAKE_S = 0.8; // lo que tarda en frenar al encontrar rival
 
-function paint(canvas, cfg, expr, facing) {
-  const c = canvas.getContext('2d');
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.clearRect(0, 0, 300, 300);
-  c.translate(150, 165);
-  c.scale(facing, 1);
-  drawHead(c, cfg, 100, expr, 0, 1);
+const { w: W, h: H } = POSE_BOX;
+const heightOf = ({ head, body }) => (88 + 40 * (head.size || 1) + ((body.legs || 1) - 1) * 21) * (body.scale || 1);
+
+/** Luchador de cuerpo entero en guardia. */
+class Stand {
+  constructor(canvas) {
+    canvas.width = W * 2;
+    canvas.height = H * 2;
+    this.ctx = canvas.getContext('2d');
+    this.fighter = null;
+  }
+
+  set(cfg, side) {
+    if (this.cfg === cfg && this.side === side) return;
+    this.cfg = cfg;
+    this.side = side;
+    this.fighter = new Fighter(cfg, side);
+    this.fighter.state = 'idle';
+    this.scale = Math.min(1.7, 236 / heightOf(cfg));
+  }
+
+  tick(dt) {
+    const f = this.fighter;
+    if (!f) return;
+    f.animT += dt;
+    f.animate(dt);
+    const c = this.ctx;
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.clearRect(0, 0, W, H);
+    drawFighterPreview(c, f, W / 2, H - 14, this.scale);
+  }
 }
 
 /** Código dentro de un texto pegado: el código solo, el enlace o el mensaje entero. */
@@ -19,32 +50,82 @@ function codeIn(text) {
   return parseCode(found ? found[1] : text);
 }
 
+/** Una casilla por letra. */
+function letters(el, code) {
+  el.replaceChildren(...[...code].map((letter) => {
+    const box = document.createElement('span');
+    box.textContent = letter;
+    return box;
+  }));
+  el.setAttribute('aria-label', `Código de sala ${[...code].join(' ')}`);
+}
+
 export class Lobby {
   /**
-   * @param onJoin (código) → unirse a esa sala
-   * @param roster personajes que pasan por la ruleta del rival
-   * @param myPick () → índice del luchador que tiene marcado el jugador
+   * @param onJoin  (código) → unirse a esa sala
+   * @param roster  personajes
+   * @param myPick  () → índice del luchador del jugador
+   * @param setPick (índice) → cambia el luchador del jugador
+   * @param canPlay (id) → si el jugador puede usarlo
    */
-  constructor(onJoin, roster, myPick) {
+  constructor({ onJoin, roster, myPick, setPick, canPlay }) {
+    this.onJoin = onJoin;
     this.roster = roster;
     this.myPick = myPick;
+    this.setPick = setPick;
+    this.canPlay = canPlay;
+    const $ = (s) => this.root.querySelector(s);
     this.root = document.getElementById('screen-online');
-    this.menuEl = this.root.querySelector('.on-menu');
-    this.roomEl = this.root.querySelector('.on-room');
-    this.codeEl = this.root.querySelector('.on-code');
-    this.statusEl = this.root.querySelector('.on-status');
-    this.input = this.root.querySelector('#room-input');
-    this.searchEl = this.root.querySelector('.on-search');
-    this.backEl = this.root.querySelector('#btn-online-back');
-    this.clock = null;
+    this.statsEl = $('.on-stats');
+    this.titleEl = $('.on-title');
+    this.smallEl = $('.on-small');
+    this.timeEl = $('.on-time');
+    this.codeEl = $('.on-code');
+    this.stepEls = [...this.root.querySelectorAll('.on-steps li')];
+    this.statusEl = $('.on-status');
+    this.input = $('#room-input');
+    this.backEl = $('#btn-online-back');
+    this.menuStand = new Stand($('.find canvas'));
+    this.panels = [...this.root.querySelectorAll('.on-fighter')].map((el) => ({
+      el,
+      stand: new Stand(el.querySelector('.stand')),
+      reel: el.querySelector('.reel').getContext('2d'),
+      label: el.querySelector('span'),
+    }));
+    this.mode = '';
+    this.mine = 0; // panel en el que salgo
     this.code = '';
-    this.root.querySelector('#btn-share').addEventListener('click', () => this.share());
-    this.root.querySelector('#btn-copy').addEventListener('click', () => this.copy(this.code, 'Código copiado'));
-    const paste = this.root.querySelector('#btn-paste');
+    this.reel = null; // { pos, brake } mientras gira la ruleta
+    this.since = 0;
+
+    const click = (el, fn) =>
+      el.addEventListener('click', () => {
+        initAudio();
+        sfx.select();
+        fn();
+      });
+    click($('#btn-share'), () => this.share());
+    click($('#btn-copy'), () => this.copy(this.code, 'Código copiado'));
+    click($('#btn-me'), () => this.pickFighter());
+    click($('#btn-accept'), () => this.onJoin(this.code));
+    click($('#btn-decline'), () => this.menu());
+    click($('#btn-retry'), () => {
+      this.menu();
+      this.input.focus();
+    });
+    this.panels.forEach((p, i) =>
+      p.el.addEventListener('click', () => {
+        if (this.mode !== 'search' || i !== this.mine) return;
+        initAudio();
+        sfx.select();
+        this.pickFighter();
+      }),
+    );
+    const paste = $('#btn-paste');
     // leer el portapapeles solo se puede en webs seguras (https o localhost)
     paste.classList.toggle('hidden', !navigator.clipboard?.readText);
     paste.addEventListener('click', () => this.paste());
-    this.root.querySelector('#form-join').addEventListener('submit', (e) => {
+    $('#form-join').addEventListener('submit', (e) => {
       e.preventDefault();
       const code = parseCode(this.input.value);
       this.input.blur();
@@ -53,74 +134,216 @@ export class Lobby {
     });
   }
 
+  /** Deja la pantalla en un modo: menu | invite | search | found | host | join | met | failed. */
+  show(mode) {
+    this.closePicker();
+    this.mode = mode;
+    this.root.dataset.mode = mode;
+    this.reel = null;
+    this.backEl.textContent = ['search', 'found', 'host', 'join', 'met'].includes(mode) ? 'CANCELAR' : '◀ VOLVER';
+    this.status('');
+  }
+
   /** Menú limpio: cada vez que se vuelve es para otra partida, así que no queda ningún código. */
   menu(message = '') {
-    this.waiting();
+    this.show('menu');
     this.code = '';
-    this.menuEl.classList.remove('hidden');
+    this.input.value = '';
+    const d = progreso.get();
+    const { partidas, victorias } = d.online;
+    const { actual, mejor } = d.racha.online;
+    this.statsEl.innerHTML = partidas
+      ? `<span>VICTORIAS ONLINE <b>${victorias}</b></span><span>RACHA <b>${actual}</b></span><span>MEJOR <b>${mejor}</b></span>`
+      : '<span>Aún no has peleado online</span>';
+    this.paintMenu();
     this.status(message);
   }
 
-  /** Nada que elegir mientras se conecta. */
-  waiting() {
-    clearInterval(this.clock);
-    this.root.classList.remove('searching');
-    this.menuEl.classList.add('hidden');
-    this.roomEl.classList.add('hidden');
-    this.searchEl.classList.add('hidden');
-    this.backEl.textContent = '◀ VOLVER';
-    this.input.value = '';
-    this.status('');
+  paintMenu() {
+    this.menuStand.set(this.roster[this.myPick()], 0);
+    this.menuStand.tick(0);
+  }
+
+  /** Llegada desde un enlace: se ve el código antes de entrar. */
+  invite(code) {
+    this.show('invite');
+    this.code = code;
+    letters(this.root.querySelector('.on-invite .on-code-small'), code);
+  }
+
+  /** Prepara el duelo: yo en el panel `mine`, el otro es «?». */
+  duel(mode, title, mine, rivalLabel = 'RIVAL') {
+    this.show(mode);
+    this.mine = mine;
+    this.titleEl.textContent = title;
+    this.smallEl.textContent = '';
+    this.panels.forEach((p, i) => {
+      const me = i === mine;
+      p.el.dataset.show = me ? 'me' : 'shadow';
+      p.el.classList.remove('in');
+      p.label.textContent = me ? 'TÚ' : rivalLabel;
+      if (me) p.stand.set(this.roster[this.myPick()], i);
+    });
   }
 
   /** Buscando rival: el tiempo que lleva y la ruleta de cabezas. */
   searching() {
-    this.duel('BUSCANDO RIVAL');
-    const start = Date.now();
-    const time = this.searchEl.querySelector('.on-time');
-    const rival = this.searchEl.querySelector('.rival canvas');
-    let i = Math.floor(Math.random() * this.roster.length);
-    const tick = () => {
-      const s = Math.floor((Date.now() - start) / 1000);
-      time.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-      i = (i + 1) % this.roster.length;
-      paint(rival, this.roster[i], 'idle', -1);
-      this.paintMe(); // por si su foto aún no había cargado
-    };
-    tick();
-    this.clock = setInterval(tick, SPIN_MS);
+    this.duel('search', 'BUSCANDO RIVAL', 0);
+    this.since = Date.now();
+    this.timeEl.textContent = '0:00';
+    this.panels[0].label.textContent = 'TÚ · TOCA PARA CAMBIAR';
+    this.panels[1].el.dataset.show = 'reel';
+    this.reel = { pos: Math.floor(Math.random() * this.roster.length), brake: null };
+    this.tick(0);
   }
 
-  /** La ruleta se para: ya hay rival, aunque aún no se sabe a quién elegirá. */
+  /** La ruleta frena y queda la silueta: ya hay rival, aunque no se sabe a quién elegirá. */
   found() {
-    this.duel('¡RIVAL ENCONTRADO!');
-    this.searchEl.classList.add('found');
-    this.paintMe();
-    this.clock = setInterval(() => this.paintMe(), SPIN_MS);
+    const spinning = this.reel;
+    this.duel('found', '¡RIVAL ENCONTRADO!', 0);
+    this.panels[1].el.dataset.show = 'reel';
+    this.reel = { pos: spinning?.pos ?? 0, brake: BRAKE_S };
+    this.tick(0);
   }
 
-  duel(title) {
-    this.waiting();
-    this.searchEl.querySelector('h3').textContent = title;
-    this.searchEl.classList.remove('hidden', 'found');
-    this.root.classList.add('searching');
-    this.backEl.textContent = 'CANCELAR';
+  /** Sala propia: espero a la izquierda, que es donde juega el anfitrión. */
+  hosting() {
+    this.duel('host', 'TU SALA', 0, 'ESPERANDO A TU AMIGO…');
+    this.code = '';
+    this.codeEl.replaceChildren();
+    this.root.querySelector('.on-room').classList.add('hidden');
+    this.tick(0);
   }
 
-  paintMe() {
-    paint(this.searchEl.querySelector('.me canvas'), this.roster[this.myPick()], 'attack', 1);
-  }
-
+  /** El código de la sala creada. */
   room(code) {
     this.code = code;
-    // una casilla por letra
-    this.codeEl.replaceChildren(...[...code].map((letter) => {
-      const box = document.createElement('span');
-      box.textContent = letter;
-      return box;
-    }));
-    this.codeEl.setAttribute('aria-label', `Código de sala ${[...code].join(' ')}`);
-    this.roomEl.classList.remove('hidden');
+    letters(this.codeEl, code);
+    this.root.querySelector('.on-room').classList.remove('hidden');
+  }
+
+  /** Entrando en la sala de otro: juego a la derecha. */
+  joining(code) {
+    this.duel('join', 'ENTRANDO EN LA SALA', 1, 'ANFITRIÓN');
+    this.code = code;
+    this.smallEl.textContent = `CÓDIGO ${code}`;
+    this.step(0);
+    this.tick(0);
+  }
+
+  /** La sala existe y me ha sentado. */
+  joined() {
+    if (this.mode === 'join') this.step(1);
+  }
+
+  step(n) {
+    this.stepEls.forEach((li, i) => {
+      li.classList.toggle('done', i < n);
+      li.classList.toggle('now', i === n);
+    });
+  }
+
+  /** true mientras se espera al otro en una sala con código. */
+  get meeting() {
+    return this.mode === 'host' || this.mode === 'join';
+  }
+
+  /** Ya estamos los dos: se llena el hueco del rival. */
+  connected() {
+    const rival = this.panels[1 - this.mine];
+    const joining = this.mode === 'join';
+    this.show('met');
+    this.root.classList.toggle('met-join', joining);
+    this.titleEl.textContent = '¡A PELEAR!';
+    rival.el.classList.add('in');
+    rival.label.textContent = 'RIVAL';
+    this.step(this.stepEls.length);
+    sfx.go();
+  }
+
+  /** No se ha podido entrar: el motivo, aquí mismo. */
+  failed(message) {
+    this.show('failed');
+    this.titleEl.textContent = 'NO SE HA PODIDO ENTRAR';
+    this.status(message);
+  }
+
+  /** Cada fotograma mientras la pantalla está a la vista. */
+  tick(dt) {
+    if (this.mode === 'menu') return this.menuStand.tick(dt);
+    if (this.mode === 'invite' || this.mode === 'failed') return;
+    const me = this.panels[this.mine];
+    me.stand.set(this.roster[this.myPick()], this.mine);
+    me.stand.tick(dt);
+    if (this.mode === 'search') {
+      const s = Math.floor((Date.now() - this.since) / 1000);
+      const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      if (this.timeEl.textContent !== text) this.timeEl.textContent = text;
+    }
+    if (this.reel) this.spin(dt);
+  }
+
+  spin(dt) {
+    const r = this.reel;
+    const panel = this.panels[1];
+    let speed = REEL_SPEED;
+    if (r.brake !== null) {
+      r.brake -= dt;
+      if (r.brake <= 0) {
+        this.reel = null;
+        panel.el.dataset.show = 'shadow';
+        panel.el.classList.add('in');
+        sfx.reveal();
+        return;
+      }
+      speed *= r.brake / BRAKE_S;
+    }
+    const before = Math.floor(r.pos);
+    r.pos += speed * dt;
+    if (Math.floor(r.pos) !== before) sfx.tick();
+    const c = panel.reel;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, 300, 300);
+    const i = Math.floor(r.pos);
+    const f = r.pos - i;
+    for (const k of [0, 1]) {
+      c.save();
+      c.translate(150, 165 + (f - k) * 300);
+      c.scale(-1, 1);
+      drawHead(c, this.roster[(i + k) % this.roster.length], 100, 'idle', 0, 1);
+      c.restore();
+    }
+  }
+
+  /** Elegir mi luchador sin salir de la pantalla. */
+  pickFighter() {
+    const mine = this.myPick();
+    const el = ask({ title: 'TU LUCHADOR', cls: 'on-pick', html: '<div class="on-grid"></div>' });
+    this.picker = el;
+    const grid = el.querySelector('.on-grid');
+    this.roster.forEach((cfg, i) => {
+      if (!this.canPlay(cfg.id)) return;
+      const b = document.createElement('button');
+      b.className = i === mine ? 'on' : '';
+      b.style.setProperty('--pc', cfg.color);
+      b.innerHTML = '<canvas width="192" height="192"></canvas><span></span>';
+      b.querySelector('span').textContent = cfg.name;
+      const c = b.querySelector('canvas').getContext('2d');
+      c.translate(92, 108);
+      drawHead(c, cfg, 60, 'idle', 0, 1);
+      b.addEventListener('click', () => {
+        sfx.select();
+        this.setPick(i);
+        this.closePicker();
+        if (this.mode === 'menu') this.paintMenu();
+      });
+      grid.appendChild(b);
+    });
+  }
+
+  closePicker() {
+    if (this.picker?.isConnected) close();
+    this.picker = null;
   }
 
   /** Envía el código y el enlace por la app que se elija; si no se puede, los copia. */
@@ -158,10 +381,5 @@ export class Lobby {
 
   status(text) {
     this.statusEl.textContent = text;
-  }
-
-  prefill(code) {
-    this.input.value = code;
-    this.status('Pulsa UNIRSE para entrar en la sala');
   }
 }

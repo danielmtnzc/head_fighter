@@ -46,18 +46,37 @@ const resStatus = document.querySelector('.res-status');
 const hud = new Hud();
 const select = new SelectScreen(ROSTER);
 const touch = new TouchControls($('touch'));
-const lobby = new Lobby((code) => {
-  initAudio();
-  sfx.select();
-  startOnline({ code });
-}, ROSTER, () => select.picks[0]);
-const stats = new StatsScreen(ROSTER);
+const lobby = new Lobby({
+  onJoin: (code) => {
+    initAudio();
+    sfx.select();
+    startOnline({ code });
+  },
+  roster: ROSTER,
+  myPick: () => myPick(),
+  // el de online es tu luchador de la selección local
+  setPick: (i) => {
+    select.picks[0] = i;
+    select.random[0] = false;
+    select.refresh(0);
+    select.showPick(0);
+  },
+  canPlay: col.canPlay,
+});
+const stats = new StatsScreen(ROSTER, {
+  onPlay: () => $('btn-play').click(),
+  onFighter: (i) => {
+    initAudio();
+    sfx.select();
+    openFighters(i, 'stats');
+  },
+});
 const rewards = new RewardPanel();
 const chestRow = new ChestRow(document.querySelector('.chests'), () => refreshHub(), $('btn-chests'));
 const fightersUI = new FightersScreen(ROSTER, () => refreshHub());
 const daily = new DailyScreen(() => playMadness(), () => refreshHub());
 const arcadeUI = new ArcadeScreen(ROSTER);
-const road = new RoadScreen(() => refreshHub());
+const road = new RoadScreen(() => refreshHub(), () => $('btn-play').click());
 const shop = new ShopScreen(() => refreshHub(), {
   arcade: () => $('btn-arcade').click(),
   daily: () => $('btn-daily').click(),
@@ -276,6 +295,12 @@ function startBot(from) {
   onlineScreen(game, 'select');
 }
 
+/** El luchador marcado en local, si se puede usar (con bloqueo, el primero disponible). */
+function myPick() {
+  const i = select.picks[0];
+  return col.canPlay(ROSTER[i].id) ? i : ROSTER.findIndex((c) => col.canPlay(c.id));
+}
+
 /** Lo que necesita cualquier partida online para crear sus combates. */
 function gameSetup() {
   return {
@@ -284,8 +309,7 @@ function gameSetup() {
     // con semilla (partida con una persona) los dos dispositivos sortean el mismo escenario
     // contra el bot, una de tus arenas; con una persona, la que toque a los dos por la semilla
     matchOpts: (seed) => ({ stage: forced || (seed === undefined ? esc.arenaStage() : stageFor(seed)), finishers: true, hooks: matchHooks() }),
-    // el luchador marcado en local, si se puede usar (con bloqueo, el primero disponible)
-    pickFor: (side) => (col.canPlay(ROSTER[select.picks[side]].id) ? select.picks[side] : ROSTER.findIndex((c) => col.canPlay(c.id))),
+    pickFor: () => myPick(),
   };
 }
 
@@ -294,6 +318,7 @@ function gameEvents(game) {
   return {
     status: (text) => lobby.status(text),
     code: (c) => lobby.room(c),
+    joined: () => lobby.joined(),
     screen: (phase) => onlineScreen(game(), phase),
     change: renderOnline,
     fallback: startBot,
@@ -302,7 +327,10 @@ function gameEvents(game) {
       select.setOnline(null);
       flowToken++;
       hud.clearBanner();
-      openOnline(ERRORS[error] || ERRORS.conexion);
+      const message = ERRORS[error] || ERRORS.conexion;
+      // entrando con un código, el motivo se ve en esa misma pantalla
+      if (state === 'online' && lobby.mode === 'join') lobby.failed(message);
+      else openOnline(message);
       startAttract();
     },
   };
@@ -321,9 +349,16 @@ function startOnline({ code, room } = {}) {
     lobby.found();
     game.joinMatch(room);
   } else {
-    lobby.waiting();
-    if (code) game.join(code);
-    else game.create();
+    // si se llega desde el resultado o la selección, la pantalla online tiene que estar a la vista
+    setState('online');
+    show('online');
+    if (code) {
+      lobby.joining(code);
+      game.join(code);
+    } else {
+      lobby.hosting();
+      game.create();
+    }
   }
 }
 
@@ -337,6 +372,12 @@ function leaveOnline() {
 
 /** La partida online pide cambiar de pantalla. */
 function onlineScreen(game, phase) {
+  // en una sala con código, un momento para ver llegar al otro antes de elegir
+  if (phase === 'select' && state === 'online' && lobby.meeting) {
+    lobby.connected();
+    setTimeout(() => online === game && game.phase === 'select' && onlineScreen(game, 'select'), 900);
+    return;
+  }
   flowToken++;
   paused = false;
   hud.clearBanner();
@@ -608,7 +649,9 @@ function offerTrial(i, side) {
   });
 }
 
-function openFighters(i = select.picks[0]) {
+let fightersFrom = 'title'; // VOLVER de Luchadores: al inicio o a Tus números
+function openFighters(i = select.picks[0], from = 'title') {
+  fightersFrom = from;
   setState('fighters');
   show('fighters');
   fightersUI.open(i);
@@ -738,6 +781,7 @@ click('btn-hero', () => {
   setTimeout(() => state === 'title' && openFighters(i >= 0 ? i : undefined), 350);
 });
 click('btn-fighters-back', () => {
+  if (fightersFrom === 'stats') return openStats(statsFrom);
   setState('title');
   show('title');
 });
@@ -749,9 +793,9 @@ click('btn-daily', () => {
 });
 click('btn-road', () => {
   road.tab = esc.pendingRoad() || !esc.pendingPass() ? 'camino' : 'pase';
-  road.render();
   setState('road');
   show('road');
+  road.render(); // ya visible: el camino mide dónde cae cada tramo
 });
 const openShop = () => {
   shop.render();
@@ -913,10 +957,16 @@ function frame(now) {
   } else if (state === 'title') {
     chestRow.update(); // temporizadores de los cofres (solo repinta si cambia algo)
     hero.tick(dt);
+  } else if (state === 'arcade') {
+    arcadeUI.tick(dt);
   } else if (state === 'fighters') {
     fightersUI.tick(dt);
   } else if (state === 'shop') {
     shop.tick(dt);
+  } else if (state === 'road') {
+    road.tick(dt);
+  } else if (state === 'online') {
+    lobby.tick(dt);
   }
   setText($('btn-pause'), online ? '✕' : 'II');
   onlineTexts();
@@ -951,7 +1001,7 @@ if (params.has('entrada') && !params.has('remate')) {
 const invited = parseCode(params.get('sala') || '');
 if (invited) {
   openOnline();
-  lobby.prefill(invited);
+  lobby.invite(invited);
   // para que al recargar no vuelva a una sala vieja
   params.delete('sala');
   history.replaceState(null, '', params.size ? `?${params}` : location.pathname);

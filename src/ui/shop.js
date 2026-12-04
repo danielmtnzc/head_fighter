@@ -48,7 +48,7 @@ function drawFighter(canvas, f) {
 }
 
 /** Cabezas pendientes de dibujar: <canvas data-head="id" data-acc="id">. */
-function drawHeads(root) {
+export function drawHeads(root) {
   for (const cv of root.querySelectorAll('canvas[data-head]')) {
     const base = getCharacter(cv.dataset.head);
     const cfg = cv.dataset.acc ? col.withOutfit(base, 'clasico', cv.dataset.acc, 'propia') : base;
@@ -60,7 +60,7 @@ function drawHeads(root) {
   }
 }
 
-const headHTML = (id, acc = '') => `<canvas width="160" height="160" data-head="${id}" data-acc="${acc}"></canvas>`;
+export const headHTML = (id, acc = '') => `<canvas width="160" height="160" data-head="${id}" data-acc="${acc}"></canvas>`;
 
 /** Dibujo pequeño de la oferta. */
 function artHTML(o) {

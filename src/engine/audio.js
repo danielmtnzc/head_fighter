@@ -132,6 +132,15 @@ export const sfx = {
     tone({ type: 'square', f: 780, dur: 0.1, vol: 0.16 });
     tone({ type: 'square', f: 1040, dur: 0.35, vol: 0.16, delay: 0.1 });
   },
+  // un diente de la ruleta del rival
+  tick() {
+    tone({ type: 'square', f: 1100, dur: 0.025, vol: 0.04 });
+  },
+  // aparece el rival
+  reveal() {
+    noise({ dur: 0.3, vol: 0.25, freq: 3000 });
+    tone({ type: 'sawtooth', f: 220, f2: 880, dur: 0.28, vol: 0.14 });
+  },
   select() {
     tone({ type: 'square', f: 660, f2: 880, dur: 0.07, vol: 0.1 });
   },

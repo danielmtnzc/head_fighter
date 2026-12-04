@@ -87,7 +87,7 @@ export class OnlineGame {
    * @param controller  mandos locales (poll)
    * @param matchOpts   (seed) → { stage, hooks } para crear cada combate
    * @param pickFor     (side) → personaje marcado de entrada
-   * @param on          { status(texto), code(código),
+   * @param on          { status(texto), code(código), joined()  la sala me ha sentado,
    *                      screen('select' | 'vs' | 'result')  cambio de pantalla,
    *                      change()  ha cambiado algo de la pantalla actual,
    *                      end(códigoDeError)  la partida queda cerrada sin resultado
@@ -192,6 +192,7 @@ export class OnlineGame {
 
   joined(code, side) {
     if (this.closed) return;
+    this.on.joined?.();
     // el código solo se muestra a quien crea la sala: el invitado ya lo tiene y vería como si la hubiera creado
     if (!this.matchmade && side === 0) this.on.code?.(code);
     this.side = side;

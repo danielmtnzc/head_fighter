@@ -61,9 +61,14 @@ Con el ganador ya decidido (ventana de remate, escena o K.O.), si el rival lleva
 - Estado en el panel de Cloudflare (Workers & Pages → `head-fighter-salas`) o en directo con `npx wrangler tail`.
 - **TURN sin activar** (solo STUN). El código ya pide credenciales si existen los secretos `TURN_KEY_ID` y `TURN_API_TOKEN` (`npx wrangler secret put …`; nunca en el repositorio). No se ha probado con TURN real.
 
+## Interfaz
+
+Pantallas en `interfaz.md`. Sin nombres ni avatares de otros jugadores (exigen moderación y decidir qué datos se comparten), sin contador de jugadores conectados y sin unirse solo al escribir la cuarta letra (el usuario quiere revisar el código antes).
+
 ## Probado y pendiente
 
 - Probado con dos móviles desde la web publicada, en wifi y datos (las cuatro combinaciones): todas conectan, ida y vuelta 9-115 ms, retraso 3-5, 150-340 esperas por combate, tirones casi imperceptibles. Si molestasen con datos, la mejora anotada es un fotograma más de retraso en conexiones lentas.
 - «Buscar partida», probado en la web publicada con dos jugadores en un mismo PC (emparejan, pelean, abandono, paso a bot sin conexión y jugando solo). Falta probarlo con móviles.
+- El rediseño de las pantallas online no se ha probado con dos jugadores conectados (llegada del rival a una sala, «¡A PELEAR!» y paso a la selección) ni la parada de la ruleta en silueta.
 - `?debug=1` muestra ida y vuelta, retraso, fotograma, esperas y sincronía.
 - Sin probar: cortar la red del móvil a mitad de combate en la web publicada, publicar el Worker durante una partida, y en iPhone que `pagehide` no salte al cambiar de app.

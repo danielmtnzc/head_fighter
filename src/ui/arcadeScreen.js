@@ -1,22 +1,49 @@
-// Pantalla del arcade: la escalera de rivales con El Buitre arriba del todo.
+// Pantalla del arcade: camino de rivales arriba y, en el centro, el cartel del próximo combate.
 import * as arcade from '../arcade.js';
 import * as col from '../coleccion.js';
 import * as progreso from '../progreso.js';
+import { arcadeTrofeos } from '../escalera.js';
+import { Fighter } from '../characters/fighter.js';
+import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
 import { drawHead } from '../characters/heads.js';
 import { sfx } from '../engine/audio.js';
+import { chestHTML } from './chests.js';
+import { TROPHY_SVG } from './stats.js';
 import { adLabel } from './modal.js';
 import { canShowAd } from '../ads.js';
 
 const LEVELS = ['FÁCIL', 'NORMAL', 'DIFÍCIL'];
+const { w: W, h: H } = POSE_BOX;
+const ROOM = 300; // alto disponible para el luchador
+const heightOf = ({ head, body }) => (88 + 40 * (head.size || 1) + ((body.legs || 1) - 1) * 21) * (body.scale || 1);
 
 export class ArcadeScreen {
   constructor(roster) {
     this.roster = roster;
     this.root = document.getElementById('screen-arcade');
-    this.ladder = this.root.querySelector('.ar-ladder');
-    this.picks = this.root.querySelector('.ar-picks');
-    this.asc = this.root.querySelector('.ar-asc');
-    this.picks.addEventListener('click', (e) => {
+    const $ = (s) => this.root.querySelector(s);
+    this.ladder = $('.ar-ladder');
+    this.asc = $('.ar-asc');
+    this.chooser = $('.ar-chooser');
+    this.grid = $('.ar-grid');
+    this.change = $('.ar-change');
+    this.sides = ['.ar-you', '.ar-rival'].map((s, side) => {
+      const el = $(s);
+      const canvas = el.querySelector('canvas');
+      canvas.width = W * 2;
+      canvas.height = H * 2;
+      return { el, side, canvas, ctx: canvas.getContext('2d'), name: el.querySelector('.ar-name'), look: null, fighter: null, scale: 1 };
+    });
+    this.seen = null; // { run, idx } de lo último pintado, para animar el avance
+    this.change.addEventListener('click', () => {
+      sfx.select();
+      this.openChooser();
+    });
+    $('.ar-close').addEventListener('click', () => {
+      sfx.select();
+      this.chooser.classList.add('hidden');
+    });
+    this.grid.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-i]');
       if (!b) return;
       sfx.select();
@@ -41,6 +68,45 @@ export class ArcadeScreen {
     this.render();
   }
 
+  openChooser() {
+    const run = arcade.current();
+    this.grid.innerHTML = this.roster
+      .map((c, i) =>
+        col.canPlay(c.id) ? `<button class="${c === run.me ? 'on' : ''}" style="--pc:${c.color}" data-i="${i}"><canvas width="192" height="192"></canvas><span>${c.name}</span></button>` : '',
+      )
+      .join('');
+    this.grid.querySelectorAll('button').forEach((b) => {
+      const c = b.querySelector('canvas').getContext('2d');
+      c.setTransform(2, 0, 0, 2, 0, 0);
+      c.translate(46, 54);
+      drawHead(c, this.roster[Number(b.dataset.i)], 30, b.classList.contains('on') ? 'win' : 'idle', 0, 1);
+    });
+    this.chooser.classList.remove('hidden');
+  }
+
+  setFighter(s, look) {
+    if (look === s.look) return;
+    s.look = look;
+    s.fighter = new Fighter(look, s.side);
+    s.fighter.state = 'idle';
+    s.scale = Math.min(2.3, ROOM / heightOf(look));
+  }
+
+  draw(s, dt) {
+    const f = s.fighter;
+    if (!f) return;
+    f.animT += dt;
+    f.animate(dt);
+    const c = s.ctx;
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.clearRect(0, 0, W, H);
+    drawFighterPreview(c, f, W / 2, H - 14, s.scale);
+  }
+
+  tick(dt) {
+    for (const s of this.sides) this.draw(s, dt);
+  }
+
   /**
    * Selector de vuelta (solo antes del primer combate y con la 2.ª abierta): ⏮ a la 1, ◀ ▶ de una en
    * una y ⏭ a la más alta abierta. Debajo, el tramo de la curva, lo que endurece y la Locura si la hay.
@@ -63,53 +129,77 @@ export class ArcadeScreen {
       ${choosing ? btn(v + 1, '▶', 'Vuelta siguiente', v >= open) + btn(open, '⏭', 'Vuelta más alta', v >= open) : ''}`;
   }
 
+  /** Camino de casillas: vencidos con sello, el actual encendido y los que faltan en silueta. */
+  renderLadder(run, advanced) {
+    const last = run.ladder.length - 1;
+    const v = run.vuelta;
+    const first = v <= 1 ? !progreso.get().arcade.completado : v > (progreso.get().arcade.vueltaMax || 0);
+    const chest = arcade.premioVuelta(v, first).cofre;
+    this.ladder.innerHTML =
+      run.ladder
+        .map((c, i) => {
+          const state = i < run.idx ? 'beaten' : i === run.idx ? 'now' : 'next';
+          const level = v > 1 ? 2 : arcade.NIVELES[i];
+          const stamp = i < run.idx ? `<b class="ko${advanced && i === run.idx - 1 ? ' stamp' : ''}">K.O.</b>` : '';
+          return `<div class="rung ${state} l${level}${i === last ? ' boss' : ''}${advanced && i === run.idx ? ' arrive' : ''}"><canvas width="160" height="160"></canvas>${stamp}</div>`;
+        })
+        .join('<i class="ar-step"></i>') + `<span class="ar-prize" title="Premio por vencer al jefe">${chestHTML(chest, 3.2)}</span>`;
+    this.ladder.querySelectorAll('canvas').forEach((cv, i) => {
+      const c = cv.getContext('2d');
+      c.translate(80, 90);
+      drawHead(c, run.ladder[i], i === last ? 58 : 54, i < run.idx ? 'ko' : 'idle', 0, 1);
+    });
+  }
+
   render() {
     const run = arcade.current();
     if (!run) return;
     const d = progreso.get();
     const boss = arcade.isBoss();
+    const rival = arcade.rival();
+    const advanced = this.seen?.run === run && run.idx > this.seen.idx;
+    const entering = this.seen?.run !== run || this.seen.idx !== run.idx;
+    this.seen = { run, idx: run.idx };
+    this.chooser.classList.add('hidden');
     this.root.querySelector('.ar-title').innerHTML = boss
       ? '<span class="ar-boss-title">¡EL JEFE!</span>'
       : `RIVAL <b>${run.idx + 1}</b>/${run.ladder.length} · ${LEVELS[arcade.level()]}`;
+    // continuaciones como corazones
+    const hearts = this.root.querySelector('.ar-hearts');
+    hearts.innerHTML = Array.from({ length: arcade.CONTINUES }, (_, i) => `<i class="${i < run.continues ? '' : 'lost'}">♥</i>`).join('');
+    hearts.setAttribute('aria-label', `Continuaciones: ${run.continues} de ${arcade.CONTINUES}`);
     const vmax = d.arcade.vueltaMax || 0;
-    const best = !d.arcade.completado
-      ? d.arcade.mejor ? `Tu récord: rival ${d.arcade.mejor}` : 'Primera vez: cofre épico al vencer al jefe'
+    this.root.querySelector('.ar-best').textContent = !d.arcade.completado
+      ? d.arcade.mejor ? `Tu récord: rival ${d.arcade.mejor}` : 'Cofre épico al vencer al jefe'
       : run.vuelta > vmax ? `Vuelta nueva: ${run.vuelta >= 4 ? 'cofre épico' : 'cofre de oro'} y ${arcade.premioVuelta(run.vuelta, true).monedas} monedas` : `★ Récord: vuelta ${vmax}`;
-    this.root.querySelector('.ar-best').textContent = best;
+    this.root.querySelector('.ar-reward').innerHTML = `Si ganas <span>${TROPHY_SVG}+${arcadeTrofeos(boss, run.vuelta)}</span>`;
     this.renderAscension(run);
-    this.ladder.innerHTML = run.ladder
-      .map((c, i) => {
-        const cls = i < run.idx ? 'beaten' : i === run.idx ? 'now' : 'next';
-        return `<div class="rung ${cls} ${i === run.ladder.length - 1 ? 'boss' : ''}" style="--pc:${c.color}">
-          <canvas width="200" height="200" data-i="${i}"></canvas>${i < run.idx ? '<b class="ko">K.O.</b>' : ''}<span>${i === run.idx || i === run.ladder.length - 1 ? c.name : i + 1}</span></div>`;
-      })
-      .join('<i class="ar-step"></i>');
-    this.ladder.querySelectorAll('canvas').forEach((cv) => {
-      const c = cv.getContext('2d');
-      const i = Number(cv.dataset.i);
-      c.translate(100, 112);
-      drawHead(c, run.ladder[i], i === run.ladder.length - 1 ? 74 : 66, i < run.idx ? 'ko' : i === run.idx ? 'attack' : 'idle', 0, 1);
-    });
+    this.renderLadder(run, advanced);
+
+    const [you, other] = this.sides;
+    this.setFighter(you, col.withOutfit(run.me));
+    this.setFighter(other, rival);
+    this.tick(0);
+    for (const [s, c] of [[you, run.me], [other, rival]]) {
+      s.name.textContent = c.name;
+      s.el.style.setProperty('--pc', c.color);
+    }
+    const special = rival.special?.name;
+    other.el.querySelector('.ar-info').textContent = `${LEVELS[arcade.level()]}${special ? ` · ${special}` : ''}`;
     // antes del primer combate se puede cambiar de luchador
-    const choosing = !arcade.saved();
-    this.picks.classList.toggle('hidden', !choosing);
-    if (choosing) {
-      this.picks.innerHTML = this.roster
-        .map((c, i) => (col.canPlay(c.id) ? `<button class="pick ${c === run.me ? 'on' : ''}" style="--pc:${c.color}" data-i="${i}"><canvas width="192" height="192"></canvas></button>` : ''))
-        .join('');
-      this.picks.querySelectorAll('canvas').forEach((cv) => {
-        const c = cv.getContext('2d');
-        c.setTransform(2, 0, 0, 2, 0, 0);
-        c.translate(46, 54);
-        drawHead(c, this.roster[Number(cv.parentElement.dataset.i)], 30, cv.parentElement.classList.contains('on') ? 'win' : 'idle', 0, 1);
-      });
+    this.change.classList.toggle('hidden', arcade.saved());
+    this.root.classList.toggle('boss-fight', Boolean(boss));
+    // entrada del cartel: se reinicia la animación quitando y poniendo la clase
+    this.root.classList.remove('enter');
+    if (entering) {
+      void this.root.offsetWidth;
+      this.root.classList.add('enter');
     }
     // escalera a medias: se puede descartar; si caíste, seguir pide anuncio
     this.root.querySelector('#btn-arcade-reset').classList.toggle('hidden', !arcade.saved());
     const fight = this.root.querySelector('#btn-arcade-fight');
     fight.className = run.caido ? 'btn-ad' : 'btn-big';
-    fight.classList.toggle('hidden', run.caido && !canShowAd('continuar'));
+    fight.classList.toggle('hidden', Boolean(run.caido && !canShowAd('continuar')));
     fight.innerHTML = run.caido ? adLabel('SEGUIR') : '¡A PELEAR!';
-    this.root.querySelector('.ar-me').innerHTML = `TÚ: <b style="color:${run.me.color}">${run.me.name}</b>${run.continues < arcade.CONTINUES ? ` · ${run.continues} continuación${run.continues === 1 ? '' : 'es'}` : ''}`;
   }
 }
