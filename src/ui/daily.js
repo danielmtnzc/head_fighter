@@ -97,11 +97,17 @@ export class DailyScreen {
       .join('');
     this.root.querySelector('.dy-extra').innerHTML =
       `<button class="dy-wheel ${canSpin() ? 'ready' : ''}" data-act="wheel"><span class="dy-wheel-ico"></span><span><b>RULETA</b><small>${tienda.freeSpin() ? '¡Tirada gratis!' : canSpin() ? 'Otra con anuncio' : 'Mañana más'}</small></span></button>`;
-    this.root.querySelector('.dy-finisher').classList.toggle('ready', rem >= col.REMATES_COFRE);
-    this.root.querySelector('.dy-finisher').innerHTML = `${chestHTML('oro', 3.6)}<div><b>COFRE DE REMATES</b>
-      <i class="dy-bar"><em style="width:${Math.min(100, (100 * rem) / col.REMATES_COFRE)}%"></em></i>
-      <small>${Math.min(rem, col.REMATES_COFRE)}/${col.REMATES_COFRE} remates</small></div>
-      ${rem >= col.REMATES_COFRE ? '<button class="btn-big" data-act="finisher">¡ABRIR!</button>' : ''}`;
+    const full = rem >= col.REMATES_COFRE;
+    const quedan = col.REMATES_COFRE - rem;
+    const fin = this.root.querySelector('.dy-finisher');
+    fin.classList.toggle('ready', full);
+    fin.style.setProperty('--p', Math.min(1, rem / col.REMATES_COFRE));
+    fin.innerHTML = `<i class="dy-fin-rays" aria-hidden="true"></i>
+      <span class="dy-fin-art">${chestHTML('oro', 5.4)}</span>
+      <div><b>COFRE DE REMATES</b>
+      <span class="dy-slots" aria-hidden="true">${Array.from({ length: col.REMATES_COFRE }, (_, i) => `<i class="${i < rem ? 'on' : ''}">💥</i>`).join('')}</span>
+      <small>${full ? '¡Listo para abrir!' : `${quedan === 1 ? 'Falta 1 remate' : `Faltan ${quedan} remates`}`}</small></div>
+      ${full ? '<button class="dy-fin-open" data-act="finisher"><span class="btn-big">¡ABRIR!</span></button>' : ''}`;
     this.tick();
   }
 

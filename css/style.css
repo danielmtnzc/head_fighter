@@ -958,7 +958,7 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 .fg-action .btn-big { flex: none; display: flex; align-items: center; gap: .3rem; font-size: 1.8rem; padding: .5rem .8rem .35rem; white-space: nowrap; }
 
 /* Hoy */
-.dy-body { flex: 1; min-height: 0; align-self: stretch; display: grid; grid-template-columns: 1fr 1.5fr; gap: 1rem; }
+.dy-body { flex: 1; min-height: 0; align-self: stretch; display: grid; grid-template-columns: 1.5fr 1fr; gap: 1rem; }
 .dy-madness {
   --lc: var(--yellow); position: relative; isolation: isolate; overflow: hidden; min-height: 0;
   display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; padding: 1rem 1.2rem; border-radius: 1.4rem; border: .3rem solid var(--ink);
@@ -1005,11 +1005,11 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 .dy-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding-bottom: .4rem; }
 .dy-list, .dy-list * { touch-action: pan-y; }
 .dy-card, .dy-finisher { display: flex; align-items: center; gap: .7rem; padding: .35rem .8rem; border-radius: 1rem; background: linear-gradient(#3a1b63, #22103f); border: .25rem solid var(--ink); box-shadow: 0 .35rem 0 #0009; }
-.dy-card { --rc: var(--yellow); flex-direction: column; justify-content: space-between; gap: .35rem; min-height: 0; padding: .5rem .45rem; text-align: center; background: linear-gradient(color-mix(in srgb, var(--rc) 55%, #22103f), #22103f 65%); }
+.dy-card { --rc: var(--yellow); flex-direction: column; justify-content: space-between; gap: .25rem; min-height: 0; padding: .4rem .45rem; text-align: center; background: linear-gradient(color-mix(in srgb, var(--rc) 55%, #22103f), #22103f 65%); }
 .dy-card.ready, .dy-finisher.ready { border-color: var(--yellow); box-shadow: 0 0 1.2rem #ffd23f66; }
 .dy-card.done { opacity: .6; }
 /* en pantallas bajas el icono es lo primero que encoge */
-.dy-type { flex: 0 1 4.6rem; min-height: 2.6rem; width: 4.6rem; display: flex; align-items: center; justify-content: center; font-size: 2.6rem; line-height: 1; border-radius: 50%; background: #0007; border: .22rem solid var(--rc); }
+.dy-type { flex: 0 1 3.8rem; min-height: 2.4rem; width: 3.8rem; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; line-height: 1; border-radius: 50%; background: #0007; border: .22rem solid var(--rc); }
 .dy-name { flex: 1 0 auto; display: flex; align-items: center; font-weight: 400; font-size: 1.4rem; line-height: 1.05; color: #fff; }
 .dy-finisher > div:not(.chest) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .3rem; }
 .dy-finisher b { font-weight: 400; font-size: 1.55rem; line-height: 1; color: #fff; }
@@ -1028,9 +1028,23 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 .dy-reroll .ad-play::after { left: .75rem; top: .5rem; border-width: .55rem 0 .55rem .8rem; }
 .dy-reroll small { font-size: .75rem; opacity: 1; }
 .dy-nomore { font-family: system-ui, sans-serif; font-weight: 700; letter-spacing: 0; font-size: .9rem; color: #b9abd6; }
-.dy-claim, .dy-finisher .btn-big { font-size: 2rem; padding: .4rem 1rem .25rem; white-space: nowrap; }
+.dy-claim, .dy-fin-open .btn-big { font-size: 2rem; padding: .4rem 1rem .25rem; white-space: nowrap; }
 .dy-done { font-weight: 400; font-size: 1.6rem; color: #8dffb5; }
-.dy-prizes { flex: none; display: grid; grid-template-columns: 1fr 1.5fr; gap: .6rem; padding-bottom: .35rem; }
+/* abajo: ruleta y, bajo ella, el hueco de VOLVER; a su derecha el cofre de remates a dos alturas */
+.dy-prizes { flex: none; display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); grid-template-rows: 4.4rem 4.4rem; gap: .6rem; }
+.dy-finisher { grid-column: 2; grid-row: 1 / 3; position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(circle at 3.8rem 50%, rgb(255 190 50 / calc(.15 + var(--p, 0) * .55)), transparent 11rem), linear-gradient(#3a1b63, #22103f); }
+.dy-fin-art { flex: none; display: flex; }
+.dy-slots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .2rem; }
+.dy-slots i { height: 2.4rem; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 1.15rem; line-height: 1; border-radius: .4rem; background: #0009; border: .15rem solid var(--ink); color: transparent; text-shadow: 0 0 0 #ffffff30; }
+.dy-slots i.on { color: inherit; text-shadow: none; background: linear-gradient(#fff3a8, var(--yellow) 55%, #e09a12); }
+.dy-fin-rays { display: none; position: absolute; z-index: -1; width: 24rem; height: 24rem; left: -8.2rem; top: calc(50% - 12rem); border-radius: 50%; background: repeating-conic-gradient(#ffd23f40 0 9deg, transparent 9deg 22deg); animation: spinrays 10s linear infinite; }
+.dy-finisher.ready .dy-fin-rays { display: block; }
+.dy-finisher.ready .dy-fin-art { animation: chestshake 1.1s ease-in-out infinite; }
+@keyframes chestshake { 0%, 60%, 100% { rotate: 0deg; } 68%, 84% { rotate: -9deg; } 76%, 92% { rotate: 9deg; } }
+.dy-finisher.ready .dy-slots { visibility: hidden; }
+/* lista: toda la loseta es el botón */
+.dy-fin-open { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 1rem; background: none; border: 0; }
+@media (prefers-reduced-motion: reduce) { .dy-fin-rays, .dy-finisher.ready .dy-fin-art { animation: none; } }
 .dy-extra { display: flex; }
 
 /* Arcade */
@@ -1253,8 +1267,7 @@ h2 { font-size: 3.6rem; color: var(--yellow); -webkit-text-stroke: .5rem var(--i
 #screen-road, #screen-shop, #screen-settings, #screen-privacy, #screen-online { padding-bottom: calc(6.2rem + env(safe-area-inset-bottom)); }
 /* en Luchadores basta con el hueco en la columna izquierda */
 .fg-side { margin-bottom: 5rem; }
-/* HOY es la excepción: volver va en la cabecera para ganar altura */
-#screen-daily .btn-back { position: static; height: 3.8rem; }
+/* en HOY el hueco está en el bloque de premios (.dy-prizes), debajo de la ruleta */
 #screen-fighters, #screen-daily { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
 #screen-select, #screen-arcade, #screen-stats { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
 /* en estadísticas el último panel queda a la derecha del botón */
