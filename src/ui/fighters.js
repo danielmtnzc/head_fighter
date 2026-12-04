@@ -7,7 +7,8 @@ import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
 import { drawHead } from '../characters/heads.js';
 import { GROUPS, groupsOf } from '../characters/groups.js';
 import { sfx } from '../engine/audio.js';
-import { toast } from './modal.js';
+import { ask, toast } from './modal.js';
+import { previewEntrance } from './entrancePreview.js';
 import { STATS } from './select.js';
 
 const ROOM = 232;
@@ -134,33 +135,56 @@ export class FightersScreen {
     const look = this.look(id);
     this.fighter = new Fighter(col.withOutfit(cfg, look.outfit, look.acc, look.ent), 0);
     this.fighter.state = 'win';
-    const next = Object.entries(col.PREMIOS_MAESTRIA).find(([lv]) => Number(lv) > m.nivel);
-    const stats = d.personajes[id];
     const home = d.inicio === id;
     this.root.style.setProperty('--c', cfg.color);
+    const pips = ([label, key, max]) => {
+      const n = Math.max(1, Math.min(5, Math.round((cfg.stats[key] / max) * 5)));
+      return `<div class="fg-stat" aria-label="${label}: ${n} de 5"><span>${label}</span><i>${[1, 2, 3, 4, 5].map((k) => `<b class="${k <= n ? 'on' : ''}"></b>`).join('')}</i></div>`;
+    };
     this.detail.innerHTML = `
-      <button class="fg-home ${home ? 'on' : ''}" data-act="home" aria-pressed="${home}" aria-label="Poner en el inicio" ${unlocked ? '' : 'disabled'}>${HOME_SVG}<span>${home ? 'EN INICIO' : 'AL INICIO'}</span></button>
-      <div class="fg-name">${cfg.name}</div>
-      <div class="fg-tag">${cfg.tagline || ''}</div>
-      <div class="fg-stage"><canvas class="fg-preview" width="${POSE_BOX.w * 2}" height="${POSE_BOX.h * 2}"></canvas></div>
-      <div class="fg-stats">${STATS.map(([l, key, max]) => `<div class="stat"><span>${l}</span><i><b style="width:${Math.min(100, (cfg.stats[key] / max) * 100)}%"></b></i></div>`).join('')}</div>
-      <button class="fg-special" data-act="special">★ ${cfg.special.name}${cfg.special.description ? '<em>?</em>' : ''}</button>
-      <div class="fg-mastery"><span class="fg-badge">${m.nivel}</span><div><b>MAESTRÍA ${m.nivel}${m.max ? ' · MÁX.' : ''}</b>
-        <i><em style="width:${Math.round(m.k * 100)}%"></em></i>
-        <small>${next ? `Nivel ${next[0]}: ${next[1]}` : '¡Lo tienes todo!'}${stats ? ` · ${stats.victorias} V en ${stats.partidas}` : ''}</small></div></div>`;
+      <div class="fg-stage">
+        <i class="fg-rays" aria-hidden="true"></i>
+        <canvas class="fg-preview" width="${POSE_BOX.w * 2}" height="${POSE_BOX.h * 2}"></canvas>
+        <div class="fg-title"><div class="fg-name">${cfg.name}</div><div class="fg-tag">${cfg.tagline || ''}</div></div>
+        <div class="fg-side-btns">
+          <button class="fg-home ${home ? 'on' : ''}" data-act="home" aria-pressed="${home}" aria-label="Poner en el inicio" ${unlocked ? '' : 'disabled'}>${HOME_SVG}<span>${home ? 'EN INICIO' : 'AL INICIO'}</span></button>
+          <button class="fg-mastery" data-act="mastery" style="--k:${Math.round(m.k * 100)}%" aria-label="Maestría ${m.nivel}: qué es"><span class="fg-badge">${m.nivel}</span><span>MAESTRÍA ?</span><i><em></em></i></button>
+        </div>
+      </div>
+      <div class="fg-stats">${STATS.map(pips).join('')}</div>
+      <button class="fg-special" data-act="special">★ ${cfg.special.name}${cfg.special.description ? '<em>?</em>' : ''}</button>`;
 
     this.tabButtons.forEach((b) => b.classList.toggle('on', b.dataset.id === this.tab));
     const scroll = this.list.scrollTop;
     const note = {
       outfit: `Atuendos de ${cfg.name}`,
       acc: cfg.head.art ? 'Se compran una vez y sirven para todos' : 'A las cabezas con foto no se les ponen accesorios',
-      ent: 'Sirven para todos · se ven al empezar el combate',
+      ent: 'Toca una para verla · sirven para todos',
     }[this.tab];
     const items = this.items(this.tab).map((item) => this.itemHTML(this.tab, item)).join('');
     this.list.innerHTML = `<p class="fg-note">${note}</p><div class="fg-outfits">${items}</div>`;
     this.list.scrollTop = scroll;
     this.drawThumbs();
     this.custom.querySelector('.fg-action').innerHTML = this.actionHTML();
+  }
+
+  /** Ventana que explica la maestría: cómo se sube y qué da cada nivel. */
+  masteryInfo() {
+    const cfg = this.roster[this.sel];
+    const m = col.mastery(cfg.id);
+    const stats = progreso.get().personajes[cfg.id];
+    const left = m.max ? 0 : col.MAESTRIA[m.nivel] - m.mxp;
+    const prizes = Object.entries(col.PREMIOS_MAESTRIA)
+      .map(([lv, text]) => `<li class="${m.nivel >= Number(lv) ? 'got' : ''}"><b>${lv}</b><span>${text}</span><small>${m.nivel >= Number(lv) ? '✓' : `${col.MAESTRIA[lv - 1]} pts`}</small></li>`)
+      .join('');
+    ask({
+      title: `MAESTRÍA DE ${cfg.name}`,
+      cls: 'fg-modal',
+      html: `<p>Sube jugando con este luchador. Solo cambia el aspecto: no da ventaja en combate.</p>
+        <p class="fg-earn"><span>Jugar <b>+${col.MXP.combate}</b></span><span>Ganar <b>+${col.MXP.victoria}</b></span><span>Rematar <b>+${col.MXP.remate}</b></span><span>Ficha de cofre <b>+${col.MXP_POR_FICHA}</b></span></p>
+        <p><b>Nivel ${m.nivel}</b> · ${m.max ? 'máximo alcanzado' : `${m.mxp} puntos, faltan ${left} para el nivel ${m.nivel + 1}`}${stats ? ` · ${stats.victorias} V en ${stats.partidas}` : ''}</p>
+        <ul>${prizes}</ul>`,
+    });
   }
 
   /** Miniaturas (quietas): cuerpo entero con cada atuendo, cabeza con cada accesorio. */
@@ -256,8 +280,13 @@ export class FightersScreen {
     const cfg = this.roster[this.sel];
     const act = b.dataset.act;
     sfx.select();
+    if (act === 'mastery') return this.masteryInfo();
     if (act === 'special') return cfg.special.description && toast(cfg.special.description);
     if (act === 'item') {
+      if (this.tab === 'ent') {
+        const item = col.ENTRADAS.find((e) => e.id === b.dataset.id);
+        previewEntrance(col.withOutfit(cfg, col.equipped(cfg.id), col.equippedAccessory(cfg.id), item.id), item.nombre);
+      }
       if (!this.pickItem(b.dataset.id)) return this.refresh();
     } else if (act === 'buy') {
       if (this.buy() !== true) return;

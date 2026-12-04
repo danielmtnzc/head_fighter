@@ -15,7 +15,7 @@ export const INICIALES = ['rayo', 'brasas', 'tanque', 'chispa', 'nani', 'kalong'
 export const PRECIO_PERSONAJE = 2500;
 export const FICHAS_PERSONAJE = 30;
 /** Fichas de un personaje que ya es tuyo: cada una son estos puntos de maestría. */
-const MXP_POR_FICHA = 10;
+export const MXP_POR_FICHA = 10;
 
 // ------------------------------------------------------------ azar con semilla (fechas, ciclo)
 function hash(str) {
@@ -225,7 +225,7 @@ export const xpNeeded = (n) => 60 + 40 * n;
 export const NIVEL_HUECO_4 = 5;
 export const PREMIO_NIVEL = 100;
 
-const MAESTRIA = [0, 40, 100, 180, 280, 400, 550, 730, 950, 1200];
+export const MAESTRIA = [0, 40, 100, 180, 280, 400, 550, 730, 950, 1200];
 /** Premios de maestría: nivel → texto (los atuendos con `maestria` se dan solos). */
 export const PREMIOS_MAESTRIA = { 3: 'Marco de plata', 5: 'Atuendo Neón', 7: 'Marco de oro', 10: 'Atuendo Dorado' };
 
@@ -251,6 +251,9 @@ export function gainXp(d, n) {
   }
   return up;
 }
+
+/** Puntos de maestría de un combate (sin abandono): jugar, más ganar, más rematar. */
+export const MXP = { combate: 8, victoria: 6, remate: 4 };
 
 export function addMxp(d, id, n) {
   const p = (d.personajes[id] ||= { partidas: 0, victorias: 0, mxp: 0 });
@@ -400,7 +403,7 @@ export function afterMatch(c, premio) {
     premio.subeNivel = gainXp(d, xp);
     if (!premio.abandono) {
       const before = mastery(c.yo).nivel;
-      addMxp(d, c.yo, 8 + (win ? 6 : 0) + (c.remate ? 4 : 0));
+      addMxp(d, c.yo, MXP.combate + (win ? MXP.victoria : 0) + (c.remate ? MXP.remate : 0));
       const after = mastery(c.yo).nivel;
       premio.maestria = after > before ? after : 0;
     }
