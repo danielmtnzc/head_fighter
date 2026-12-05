@@ -1,0 +1,8 @@
+Fotos originales y fichas de los amigos, para crear y mejorar sus personajes.
+
+Todo se queda SOLO en este ordenador: git ignora lo que haya aquí
+(salvo este archivo) y server.js no lo sirve. No hay copia en GitHub.
+
+Una carpeta por personaje, con el mismo id que en src/characters/defs/:
+  fotos/pipo/cara.jpg
+  fotos/pipo/ficha.md   (todos sus parámetros)
