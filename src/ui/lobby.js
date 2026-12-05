@@ -80,7 +80,7 @@ export class Lobby {
     this.titleEl = $('.on-title');
     this.smallEl = $('.on-small');
     this.timeEl = $('.on-time');
-    this.codeEl = $('.on-code');
+    this.codeEl = $('.on-room .on-code');
     this.stepEls = [...this.root.querySelectorAll('.on-steps li')];
     this.statusEl = $('.on-status');
     this.input = $('#room-input');

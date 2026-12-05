@@ -10,6 +10,9 @@ export const TROPHY_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3.5v2.5A4.5 4.5 0 0 1 16.3 12a5 5 0 0 1-3.3 2.8V18h3v3H8v-3h3v-3.2A5 5 0 0 1 7.7 12 4.5 4.5 0 0 1 3.5 7.5V5H7zM5.5 7v.5a2.5 2.5 0 0 0 1.8 2.4A9 9 0 0 1 7 7zm13 0H17a9 9 0 0 1-.3 2.9 2.5 2.5 0 0 0 1.8-2.4z"/></svg>';
 
 const CHART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V3h2.5v15.5H21V21zM7.5 16v-5H11v5zm5 0V6H16v10zm5 0v-7H21v7z"/></svg>';
+const STAR_SVG =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.4 7 .8-5.2 4.8 1.4 7L12 17.4 5.8 21l1.4-7L2 9.2l7-.8z"/></svg>';
+const BOLT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1 4 14h6l-1 9 11-14h-7z"/></svg>';
 const LEVELS = ['FÁCIL', 'NORMAL', 'DIFÍCIL'];
 const fmt = (n) => n.toLocaleString('es-ES');
 const pct = (w, p) => (p ? `${Math.round((100 * w) / p)} %` : '—');
@@ -86,7 +89,11 @@ export class StatsScreen {
     return `<canvas class="st-face" width="160" height="160"></canvas>
       <h3>AÚN NO HAY NADA QUE CONTAR</h3>
       <p>Juega un combate y aquí verás tus victorias, tu racha y tus favoritos.</p>
-      <button class="btn-small st-play" data-play="1">JUGAR</button>`;
+      ${this.playButton('Tu primer combate te espera')}`;
+  }
+
+  playButton(hook) {
+    return `<button class="st-play" data-play="1"><b>¡JUGAR!</b><small>${hook}</small></button>`;
   }
 
   full(d, mine, played, fav) {
@@ -105,46 +112,55 @@ export class StatsScreen {
     const prize = esc.CAMINO.find((t) => t.trofeos > d.trofeosMax);
     const prizeGoal = prize ? `Siguiente premio a ${fmt(prize.trofeos - d.trofeos)} trofeos` : 'Camino completado';
     const xp = xpNeeded(d.nivel);
-    const big = (cls, art, label, goal) =>
-      `<div class="st-big ${cls}">${art}<span>${label}</span><small>${goal}</small></div>`;
-    const medal = (label, n) => `<span class="st-medal"><b>${fmt(n)}</b>${label}</span>`;
-    const bar = (label, w, p) =>
-      `<div class="st-bar"><span>${label}</span><i><em style="width:${p ? (100 * w) / p : 0}%"></em></i><b>${pct(w, p)}</b><small>${fmt(w)} de ${fmt(p)}</small></div>`;
-    const parts = [
-      ['win', 'Ganados', o.victorias],
-      ['tie', 'Empates', o.empates],
-      ['loss', 'Perdidos', o.derrotas],
-    ];
+    // el gancho del botón: lo que tienes más a mano
+    const hook = best && now && now < best ? '¡Ve a por tu récord!' : prize ? 'Gana y llévate el premio' : '¡Suma otra victoria!';
+    const card = (cls, icon, value, label, goal) =>
+      `<div class="st-big ${cls}"><span class="st-mark">${icon}</span><b class="st-num">${value}</b><span>${label}</span><small>${goal}</small></div>`;
+    const medal = (cls, icon, label, n) =>
+      `<div class="st-medal ${cls}">${icon}<b>${fmt(n)}</b><span>${label}</span></div>`;
+    const ring = (cls, w, p, label) =>
+      `<div class="st-diff ${cls}"><div class="st-ring" style="--p:${p ? (100 * w) / p : 0}"><b>${pct(w, p)}</b></div><span>${label}</span><small>${fmt(w)} de ${fmt(p)}</small></div>`;
+    const end = (n) => (o.partidas ? (100 * n) / o.partidas : 0);
 
-    return `<div class="st-top">
-        <div class="st-hero" style="--pc:${fav.color}">
-          <canvas class="st-face" width="160" height="160"></canvas>
-          <div><b>${fav.name}</b><span>NIVEL ${d.nivel}</span>
-            <i><em style="width:${Math.min(100, (100 * d.xp) / xp)}%"></em></i>
-            <small>${d.xp}/${xp} XP · ${esc.arenaName(esc.arenas().at(-1))}</small></div>
-        </div>
-        ${big('wins', `<div class="st-ring" style="--p:${(100 * wins) / played}"><b>${pct(wins, played)}</b></div>`, 'VICTORIAS', `${fmt(wins)} de ${fmt(played)} combates`)}
-        ${big('fire', `<b class="st-num">${FLAME_SVG}${now}</b>`, 'RACHA', streakGoal)}
-        ${big('cup', `<b class="st-num">${TROPHY_SVG}${fmt(d.trofeos)}</b>`, 'TROFEOS', prizeGoal)}
+    return `<div class="st-hero" style="--pc:${fav.color}">
+        <div class="st-stage"><canvas class="st-face" width="160" height="160"></canvas></div>
+        <b>${fav.name}</b>
+        <span>NIVEL ${d.nivel}</span>
+        <i><em style="width:${Math.min(100, (100 * d.xp) / xp)}%"></em></i>
+        <small>${d.xp}/${xp} XP · ${esc.arenaName(esc.arenas().at(-1))}</small>
       </div>
-      <div class="st-medals">${medal('REMATES', d.local.remates + o.remates)}${medal('PERFECTAS', d.local.perfectas + o.perfectas)}${medal('MONEDAS GANADAS', d.monedasTotal)}</div>
-      <div class="st-panels">
-        <div class="st-panel"><h3>CONTRA LA CPU</h3>
-          ${d.local.porNivel.map((l, i) => bar(LEVELS[i], l.victorias, l.partidas)).join('')}
+      <div class="st-top">
+        ${card('wins', STAR_SVG, pct(wins, played), 'VICTORIAS', `${fmt(wins)} de ${fmt(played)} combates`)}
+        ${card('fire', FLAME_SVG, now, 'RACHA', streakGoal)}
+        ${card('cup', TROPHY_SVG, fmt(d.trofeos), 'TROFEOS', prizeGoal)}
+      </div>
+      <div class="st-mid">
+        <div class="st-panel cpu"><h3>CONTRA LA CPU</h3>
+          <div class="st-rings">${d.local.porNivel.map((l, i) => ring(['easy', 'mid', 'hard'][i], l.victorias, l.partidas, LEVELS[i])).join('')}</div>
         </div>
         <div class="st-panel"><h3>ONLINE</h3>
-          <div class="st-stack">${parts.map(([cls, , n]) => (n ? `<em class="${cls}" style="flex:${n}">${fmt(n)}</em>` : '')).join('')}</div>
-          <div class="st-legend">${parts.map(([cls, label, n]) => `<span class="${cls}">${label} ${fmt(n)}</span>`).join('')}</div>
-          <p class="st-note">${o.partidas ? `${pct(o.victorias, o.partidas)} de victorias en ${fmt(o.partidas)} combates${o.abandonos ? ` · abandonos: ${o.abandonos}` : ''}` : 'Aún no has jugado online.'}</p>
+          ${
+            o.partidas
+              ? `<div class="st-online"><div class="st-ring split" style="--w:${end(o.victorias)};--t:${end(o.victorias + o.empates)}"><b>${pct(o.victorias, o.partidas)}</b></div>
+            <ul><li class="win"><b>${fmt(o.victorias)}</b>ganados</li><li class="tie"><b>${fmt(o.empates)}</b>empates</li><li class="loss"><b>${fmt(o.derrotas)}</b>perdidos</li></ul></div>${o.abandonos ? `<p class="st-note">Abandonos: ${fmt(o.abandonos)}</p>` : ''}`
+              : '<p class="st-note">Aún no has jugado online.</p>'
+          }
+        </div>
+        <div class="st-medals">
+          ${medal('ko', BOLT_SVG, 'REMATES', d.local.remates + o.remates)}
+          ${medal('perf', STAR_SVG, 'PERFECTAS', d.local.perfectas + o.perfectas)}
+          ${medal('gold', '<i class="coin"></i>', 'GANADAS', d.monedasTotal)}
         </div>
       </div>
-      <div class="st-podium">${mine
-        .map(
-          (c, i) => `<button class="st-char${i === 0 ? ' fav' : ''}" data-char="${c.i}" style="--pc:${c.cfg.color}">
-          <canvas width="160" height="160"></canvas>
-          <div><b>${c.cfg.name}</b><span>${c.victorias} V · ${pct(c.victorias, c.partidas)}</span>
-          <i><em style="width:${(100 * c.victorias) / c.partidas}%"></em></i></div></button>`,
-        )
-        .join('')}</div>`;
+      <div class="st-foot">
+        <div class="st-podium">${mine
+          .map(
+            (c, i) => `<button class="st-char${i === 0 ? ' fav' : ''}" data-char="${c.i}" style="--pc:${c.cfg.color}">
+          <em>${i + 1}</em><canvas width="160" height="160"></canvas>
+          <div><b>${c.cfg.name}</b><span>${c.victorias} V · ${pct(c.victorias, c.partidas)}</span></div></button>`,
+          )
+          .join('')}</div>
+        ${this.playButton(hook)}
+      </div>`;
   }
 }

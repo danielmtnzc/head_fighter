@@ -100,20 +100,28 @@ function progressHTML(o) {
   return `<span class="sh-prog"><i><em class="new" style="width:${100 * to}%"></em><em style="width:${100 * from}%"></em></i><small>${text}</small></span>`;
 }
 
+/** Botón de precio a lo ancho de la carta (la carta entera es el botón). */
 function priceHTML(o) {
-  if (o.comprado) return '';
+  if (o.comprado) return '<span class="sh-buy done">YA ES TUYO</span>';
   const missing = o.precio - progreso.get().monedas;
-  return `<span class="sh-price ${missing > 0 ? 'poor' : ''}"><i class="coin"></i>${fmt(o.precio)}${o.antes ? ` <s>${fmt(o.antes)}</s>` : ''}</span>
-    ${missing > 0 ? `<small class="sh-miss">Te faltan ${fmt(missing)}</small>` : ''}`;
+  return `<span class="sh-buy ${missing > 0 ? 'poor' : ''}">
+    <span><i class="coin"></i>${fmt(o.precio)}${o.antes ? ` <s>${fmt(o.antes)}</s>` : ''}</span>
+    ${missing > 0 ? `<small>Te faltan ${fmt(missing)}</small>` : ''}
+  </span>`;
 }
+
+/** Cinta de cada tipo de oferta. */
+const CATS = { atuendo: 'ATUENDO', accesorio: 'ACCESORIO', cofre: 'COFRE', fichas: 'FICHAS' };
 
 function cardHTML(o, featured) {
   const art = featured && previewLook(o) ? FIGHTER_HTML : artHTML(o);
-  return `<button class="sh-card t-${o.tipo} ${featured ? 'feat' : ''} ${o.comprado ? 'sold' : ''}" data-offer="${o.id}" ${o.comprado ? 'disabled' : ''}>
+  const tier = o.tipo === 'cofre' ? `c-${o.cofre}` : '';
+  return `<button class="sh-card t-${o.tipo} ${tier} ${featured ? 'feat' : ''} ${o.comprado ? 'sold' : ''}" data-offer="${o.id}" ${o.comprado ? 'disabled' : ''}>
     ${o.antes && !o.comprado ? `<span class="sh-off">-${Math.round(100 - (100 * o.precio) / o.antes)}%</span>` : ''}
-    ${featured ? '<span class="sh-tag">OFERTA DEL DÍA</span>' : ''}
+    <span class="sh-cat">${featured ? '★ OFERTA DEL DÍA ★' : CATS[o.tipo]}</span>
     <span class="sh-art">${art}</span>
-    <span class="sh-info"><b>${o.titulo}</b><small>${note(o)}</small>${progressHTML(o)}${priceHTML(o)}</span>
+    <span class="sh-info"><b>${o.titulo}</b><small>${note(o)}</small>${progressHTML(o)}</span>
+    ${priceHTML(o)}
     ${o.comprado ? '<span class="sh-sold">VENDIDO</span>' : ''}
   </button>`;
 }
@@ -156,8 +164,9 @@ export class ShopScreen {
     const offers = tienda.offers();
     const feat = offers[0];
     const free = canShowAd('tienda')
-      ? `<button class="sh-card t-gratis" data-free><span class="sh-dot">¡GRATIS!</span><span class="sh-art"><i class="coin huge"></i></span>
-          <span class="sh-info"><b>${tienda.FREE_COINS} monedas</b><small>Regalo del día</small><span class="btn-ad">${adLabel('GRATIS')}</span></span></button>`
+      ? `<button class="sh-card t-gratis" data-free><span class="sh-dot">¡GRATIS!</span><span class="sh-cat">REGALO</span>
+          <span class="sh-art"><span class="sh-pile"><i class="coin"></i><i class="coin"></i><i class="coin"></i></span></span>
+          <span class="sh-info"><b>${tienda.FREE_COINS} monedas</b><small>Regalo del día</small></span><span class="btn-ad">${adLabel('GRATIS')}</span></button>`
       : '';
     this.root.querySelector('.sh-feat').innerHTML = cardHTML(feat, true);
     this.root.querySelector('.sh-grid').innerHTML = free + offers.slice(1).map((o) => cardHTML(o, false)).join('');
