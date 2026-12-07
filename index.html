@@ -89,7 +89,7 @@
     <!-- Cabecera: nivel (abre estadísticas) y trofeos a la izquierda; monedas y ajustes a la derecha (sonido, idioma, perfil y privacidad dentro) -->
     <div class="hub-top">
       <button id="btn-stats" class="wallet" aria-label="Tu nivel y estadísticas"></button>
-      <button id="btn-road" class="road-chip" aria-label="Trofeos y temporada"></button>
+      <button id="btn-road" class="road-chip" aria-label="Camino y temporada"></button>
     </div>
     <div class="corner">
       <button id="btn-coins" class="coin-pill" aria-label="Monedas: abrir la tienda"><i class="coin"></i><b>0</b><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z"/></svg></span></button>
@@ -108,6 +108,10 @@
           <ellipse cx="32" cy="59" rx="26" ry="3.5" fill="#0005" stroke="none"/><path fill="url(#hiWood)" d="M8 24h48v34H8z"/><path fill="#0003" stroke="none" d="M8 24h48v10H8z"/><path fill="url(#hiGlass)" d="M13 35h18v13H13z"/><path stroke="#fff" d="M17 44l7-6"/><path fill="#6b3512" d="M37 36h13v22H37z"/><circle cx="46.500" cy="48" r="1.6" fill="#ffd23f" stroke="none"/><path fill="#ffd23f" d="M11 48h22v5H11z"/><path fill="#ff4d6d" d="M12 9h8L15.2 25a5.600 5.600 0 0 1-11.200 0z"/><path fill="#fff" d="M20 9h8L26.4 25a5.600 5.600 0 0 1-11.200 0z"/><path fill="#ff4d6d" d="M28 9h8L37.6 25a5.600 5.600 0 0 1-11.200 0z"/><path fill="#fff" d="M36 9h8L48.8 25a5.600 5.600 0 0 1-11.200 0z"/><path fill="#ff4d6d" d="M44 9h8L60 25a5.600 5.600 0 0 1-11.200 0z"/><circle cx="22" cy="42" r="6" fill="#ffd23f"/><path d="M22 39v6" stroke="#8a5a0a"/>
         </svg></span>
         <span class="rail-lbl">TIENDA</span>
+      </button>
+      <button id="btn-league" class="rail-btn r-shop hidden">
+        <span class="rail-ico"><svg class="hico" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="59" rx="22" ry="3.5" fill="#0005" stroke="none"/><path fill="#ffd23f" d="M18 8h28v14c0 10-6 16-14 16s-14-6-14-16z"/><path fill="none" d="M18 13H9c0 10 4 15 12 15M46 13h9c0 10-4 15-12 15"/><path fill="#f5a623" d="M28 37h8v10h-8z"/><path fill="#9156ff" d="M18 47h28v10H18z"/></svg></span>
+        <span class="rail-lbl">LIGA</span>
       </button>
     </nav>
     <nav class="hub-rail right" aria-label="Premios">
@@ -304,7 +308,7 @@
         <div class="aj-row"><span>IDIOMA</span><div class="diff"><button class="on" aria-pressed="true">ESPAÑOL</button><button disabled>ENGLISH<small>PRONTO</small></button></div></div>
       </div>
       <div class="aj-links">
-        <button id="btn-account" class="aj-link hidden"><b>CUENTA Y AMIGOS</b><small>Tu código, tus amigos y la copia del progreso</small></button>
+        <button id="btn-account" class="aj-link hidden"><b>AMIGOS Y LIGA</b><small>Tu código, la liga semanal y la copia del progreso</small></button>
         <button id="btn-profile" class="aj-link"><b>MI PERFIL</b><small>Tus números y tus luchadores más usados</small></button>
         <button id="btn-privacy" class="aj-link"><b>PRIVACIDAD</b><small>Qué se guarda y qué se envía</small></button>
       </div>
@@ -315,7 +319,7 @@
   <section id="screen-account" class="screen hidden">
     <div class="st-head">
       <button id="btn-account-back" class="btn-small btn-back">◀ VOLVER</button>
-      <h2>CUENTA Y AMIGOS</h2>
+      <h2>AMIGOS Y LIGA</h2>
     </div>
     <div class="cu-body"></div>
   </section>
@@ -330,7 +334,7 @@
       <h3>EN TU DISPOSITIVO</h3>
       <p>Tu progreso (monedas, trofeos, luchadores, estadísticas y ajustes) se guarda en este navegador. Si no creas un perfil, no sale de él y se pierde al borrar los datos del navegador.</p>
       <h3>SI CREAS UN PERFIL</h3>
-      <p>Es opcional (Ajustes, Cuenta y amigos). Se crea una cuenta en Google (Firebase) y nuestro servidor de Cloudflare guarda un nombre al azar, tu código de amigo, tu lista de amigos y una copia de tu progreso. Tus amigos ven tu nombre, tu código y tus trofeos, y quien tenga tu código puede añadirte. Al usar el perfil, Firebase y nuestro servidor reciben tu dirección IP y datos técnicos del dispositivo. No te pedimos nombre ni correo; si decides guardar la cuenta con Google, Firebase recibe tu correo, que nuestro servidor no guarda. Puedes borrar tu cuenta y tus datos desde esa misma pantalla.</p>
+      <p>Es opcional (Amigos y liga). Se crea una cuenta en Google (Firebase) y nuestro servidor de Cloudflare guarda un nombre al azar, tu código de amigo, tu lista de amigos, los resultados de tus partidas online, tus trofeos y puntos de liga y una copia de tu progreso. Tus amigos ven tu nombre, tu código, tus trofeos y puntos y vuestro cara a cara, y quien tenga tu código puede añadirte. Al usar el perfil, Firebase y nuestro servidor reciben tu dirección IP y datos técnicos del dispositivo. No te pedimos nombre ni correo; si decides guardar la cuenta con Google, Firebase recibe tu correo, que nuestro servidor no guarda. Puedes borrar tu cuenta y tus datos desde esa misma pantalla.</p>
       <h3>AL JUGAR ONLINE</h3>
       <p>El juego se conecta a un servidor de Cloudflare para buscar rival o abrir la sala. El servidor usa tu dirección IP para conectarte y para frenar abusos. La partida va directa entre los dos dispositivos siempre que se puede, así que tu rival podría llegar a ver tu dirección IP.</p>
       <p>Algunas partidas pueden enfrentarte a rivales controlados por el juego.</p>

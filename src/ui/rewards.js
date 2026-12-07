@@ -3,7 +3,7 @@
 import * as progreso from '../progreso.js';
 import { canShowAd, showAd } from '../ads.js';
 import { sfx } from '../engine/audio.js';
-import { FLAME_SVG, TROPHY_SVG } from './stats.js';
+import { FLAME_SVG, PATH_SVG } from './stats.js';
 import { arenaName } from '../escalera.js';
 import { chestHTML } from './chests.js';
 import { COFRES } from '../coleccion.js';
@@ -39,7 +39,7 @@ export class RewardPanel {
       : premio.desglose.map((d, i) => `<span class="rw-chip" style="animation-delay:${0.25 + i * 0.12}s">${d.texto} <b>+${d.monedas}</b></span>`).join('');
     // colección: XP, cofre, nivel, maestría y retos
     const extra = [];
-    if (premio.trofeos) extra.push(`<span class="rw-chip tro ${premio.trofeos < 0 ? 'down' : ''}">${TROPHY_SVG}${premio.trofeos > 0 ? '+' : ''}${premio.trofeos} · ${premio.trofeosAhora}</span>`);
+    if (premio.trofeos) extra.push(`<span class="rw-chip tro">${PATH_SVG}+${premio.trofeos} · ${premio.trofeosAhora}</span>`);
     if (premio.arenaNueva) extra.push(`<span class="rw-chip gold">¡Arena nueva: ${arenaName(premio.arenaNueva)}!</span>`);
     if (premio.xp) extra.push(`<span class="rw-chip xp">+${premio.xp} XP</span>`);
     if (premio.cofre === 'lleno') extra.push('<span class="rw-chip bad">Huecos de cofre llenos</span>');

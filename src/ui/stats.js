@@ -6,6 +6,8 @@ import * as esc from '../escalera.js';
 
 export const FLAME_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fl-out" d="M12 1c.5 3.5 6 6.5 6 12.5a6 6 0 0 1-12 0c0-2.6 1.4-4.2 2.6-5.6.2 1.9 1 3.1 2.1 3.6C10.4 8.2 11 4.5 12 1z"/><path class="fl-in" d="M12 11.5c1.5 1.4 2.8 2.8 2.8 4.7a2.8 2.8 0 0 1-5.6 0c0-1.4 1-2.4 1.7-3.1.2.8.6 1.3 1.1 1.5-.2-1-.1-2 0-3.1z"/></svg>';
+/** Bandera: los puntos de camino (el trofeo queda para los trofeos online). */
+export const PATH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h2.5v1H20l-3.5 5L20 13H7.5v9H5z"/></svg>';
 export const TROPHY_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3.5v2.5A4.5 4.5 0 0 1 16.3 12a5 5 0 0 1-3.3 2.8V18h3v3H8v-3h3v-3.2A5 5 0 0 1 7.7 12 4.5 4.5 0 0 1 3.5 7.5V5H7zM5.5 7v.5a2.5 2.5 0 0 0 1.8 2.4A9 9 0 0 1 7 7zm13 0H17a9 9 0 0 1-.3 2.9 2.5 2.5 0 0 0 1.8-2.4z"/></svg>';
 
@@ -35,12 +37,12 @@ export function renderWallet(el = document.getElementById('btn-stats')) {
   el.querySelector('.w-streak b').textContent = streak;
 }
 
-/** Botón de trofeos del inicio: cuenta, arena más alta y aviso si hay premios por cobrar. */
+/** Botón del camino en el inicio: cuenta, arena más alta y aviso si hay premios por cobrar. */
 export function renderRoadChip(el = document.getElementById('btn-road')) {
   const d = progreso.get();
   const open = esc.arenas();
   const pending = esc.pendingRoad() + esc.pendingPass();
-  el.innerHTML = `<span class="rc-ico">${TROPHY_SVG}</span><span class="rc-txt"><b>${fmt(d.trofeos)}</b><small>${esc.arenaName(open.at(-1))}</small></span>${pending ? `<i class="dot">${pending}</i>` : ''}`;
+  el.innerHTML = `<span class="rc-ico">${PATH_SVG}</span><span class="rc-txt"><b>${fmt(d.trofeos)}</b><small>${esc.arenaName(open.at(-1))}</small></span>${pending ? `<i class="dot">${pending}</i>` : ''}`;
 }
 
 export class StatsScreen {
@@ -110,7 +112,7 @@ export class StatsScreen {
         ? '¡Estás en tu récord!'
         : `${need} ${need === 1 ? 'victoria' : 'victorias'} y bates tu récord (${best})`;
     const prize = esc.CAMINO.find((t) => t.trofeos > d.trofeosMax);
-    const prizeGoal = prize ? `Siguiente premio a ${fmt(prize.trofeos - d.trofeos)} trofeos` : 'Camino completado';
+    const prizeGoal = prize ? `Siguiente premio a ${fmt(prize.trofeos - d.trofeos)} puntos` : 'Camino completado';
     const xp = xpNeeded(d.nivel);
     // el gancho del botón: lo que tienes más a mano
     const hook = best && now && now < best ? '¡Ve a por tu récord!' : prize ? 'Gana y llévate el premio' : '¡Suma otra victoria!';
@@ -132,7 +134,7 @@ export class StatsScreen {
       <div class="st-top">
         ${card('wins', STAR_SVG, pct(wins, played), 'VICTORIAS', `${fmt(wins)} de ${fmt(played)} combates`)}
         ${card('fire', FLAME_SVG, now, 'RACHA', streakGoal)}
-        ${card('cup', TROPHY_SVG, fmt(d.trofeos), 'TROFEOS', prizeGoal)}
+        ${card('cup', PATH_SVG, fmt(d.trofeos), 'CAMINO', prizeGoal)}
       </div>
       <div class="st-mid">
         <div class="st-panel cpu"><h3>CONTRA LA CPU</h3>

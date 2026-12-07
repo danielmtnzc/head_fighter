@@ -23,6 +23,7 @@ import { preloadEntranceFonts } from './entrances/index.js';
 import * as progreso from './progreso.js';
 import * as analitica from './analitica.js';
 import * as cuenta from './cuenta.js';
+import * as partidas from './partidas.js';
 import { ProfileScreen } from './ui/perfil.js';
 import { StatsScreen, renderWallet } from './ui/stats.js';
 import { RewardPanel } from './ui/rewards.js';
@@ -511,6 +512,7 @@ function recordResult(result) {
     locura: kind === 'locura',
   };
   const premio = progreso.recordMatch(c);
+  if (online) partidas.terminar(match, outcome).then(showTrophies);
   // si el resultado se corrige, el combate no se cuenta dos veces
   if (recorded?.match !== match) analitica.evento('combate_fin', { modo: c.modo, tipo: kind, resultado: outcome });
   col.afterMatch(c, premio);
@@ -518,6 +520,13 @@ function recordResult(result) {
   col.useTrial(me.cfg.id); // la prueba de un bloqueado vale un combate
   recorded = { match, outcome, snap, seriesBefore, premio };
   return premio;
+}
+
+/** Lo que contesta el servidor sobre los trofeos del combate (los suma él, no el móvil). */
+function showTrophies(r) {
+  if (r?.estado === 'hecha') toast(`Trofeos: ${r.trofeos}`);
+  else if (r?.estado === 'pendiente') toast('Trofeos en unos minutos');
+  else if (r?.estado === 'tope') toast('Por ahora no sumas más trofeos');
 }
 
 /** Salir de un combate empezado cuenta como derrota (así no se protege la racha cerrando). */
@@ -878,12 +887,16 @@ click('btn-settings-back', () => openScreen('title'));
 click('btn-profile', () => openStats('settings'));
 // cuenta y amigos: solo con proyecto de Firebase configurado
 const profile = new ProfileScreen();
-$('btn-account').classList.toggle('hidden', !cuenta.disponible);
-click('btn-account', () => {
-  openScreen('account');
-  profile.open();
-});
-click('btn-account-back', () => openScreen('settings'));
+let accountFrom = 'settings';
+for (const [id, from] of [['btn-account', 'settings'], ['btn-league', 'title']]) {
+  $(id).classList.toggle('hidden', !cuenta.disponible);
+  click(id, () => {
+    accountFrom = from;
+    openScreen('account');
+    profile.open();
+  });
+}
+click('btn-account-back', () => openScreen(accountFrom));
 document.addEventListener('visibilitychange', () => (document.hidden ? cuenta.copiarAlSalir() : cuenta.calentar()));
 cuenta.calentar();
 click('btn-privacy', () => openScreen('privacy'));
@@ -1031,6 +1044,7 @@ function frame(now) {
   } else if (state === 'online') {
     lobby.tick(dt);
   }
+  if (online?.phase === 'fight' && online.match === match && !testing) partidas.empezar(match, online);
   setText($('btn-pause'), online ? '✕' : 'II');
   onlineTexts();
   requestAnimationFrame(frame);

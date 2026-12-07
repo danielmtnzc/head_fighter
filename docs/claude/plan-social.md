@@ -8,6 +8,7 @@
 - Falta para el servidor (se hará desde otro PC): en `worker/`, `npm ci` y `npx wrangler login` con la cuenta de Cloudflare que ya publica las salas; `npx wrangler d1 create head-fighter`; descomentar el bloque D1 de `wrangler.toml` con su id y poner `FIREBASE_PROJECT_ID = "head-fighter"` en `[vars]`; `npx wrangler d1 migrations apply head-fighter --remote`; `npm run deploy`. Las pruebas de salas (`tools/worker-test.mjs`) pasaron el 2026-12-07.
 - Hecho: fase 1 en el juego (`src/cuenta.js`, `src/ui/perfil.js`, Ajustes → CUENTA Y AMIGOS): perfil anónimo, nombre, código, amigos, copia del progreso y borrado. El perfil solo se crea si el jugador lo pide. Probado con un Firebase simulado, no contra el real ni contra una D1.
 - Falta de la fase 1: desplegar el Worker con la D1 (ejecutar antes `tools/worker-test.mjs`) y activar Google en Authentication (añadir el dominio publicado a los autorizados y poner `google: true` en `src/firebaseConfig.js`). Apple, pendiente. No publicar el juego antes que el Worker: la pantalla diría que el servidor no está disponible.
+- Hecho: fase 2 (trofeos, liga semanal y cara a cara; pantalla AMIGOS Y LIGA y botón LIGA en el inicio). Probada en local, no contra la D1 real. Al desplegar se aplican las dos migraciones.
 
 Se construye encima de `plan-enganche.md`: sustituye su fase 4 en perfiles, ranking y liga, cambia cómo se ganan los trofeos y desarrolla su fase 3 (bloqueo y combos).
 
@@ -24,22 +25,18 @@ Fuera de este plan: grupos de amigos a medida de pago y luchadores creados con f
 
 Sin Supabase.
 
-## Trofeos (decidido: opción A)
+## Trofeos y liga (hecho, sin desplegar)
 
-- Se ganan solo en partidas online entre personas (sala con código o cola) y los suma el servidor: +30 al ganar, −20 al perder, mínimo 0, empate 0.
-- Puntúan 5 partidas por pareja y semana (el mismo tope que la liga).
-- Son los que ven los demás y los del ranking. Todos empiezan en 0.
-- CPU, arcade y bots no dan trofeos.
-
-Hoy los trofeos locales (`src/escalera.js`) mueven el camino de premios, las arenas y el nivel del bot. **Propuesta pendiente de decidir:** ese contador pasa a llamarse «puntos de camino», se queda en el móvil, da lo mismo que ahora en CPU, arcade, online y bots, y no baja al perder. Los eventos que multiplican trofeos pasan a multiplicar puntos de camino.
+- Los suma solo el servidor (`worker/src/liga.js`): +30 ganar, −20 perder, mínimo 0. Liga semanal entre amigos: ganar 3, empatar 1; empieza cada lunes (UTC).
+- Los rivales automáticos **cuentan como online** y se presentan como personas (decisión del usuario).
+- Topes contra trampas: nadie suma más de 15 victorias o empates al día (al llegar, tampoco resta) y cada pareja puntúa 5 partidas por semana. El cara a cara cuenta siempre.
+- Con dos cuentas puntúa si los dos informan lo mismo; con un informe, a los 5 minutos; si discrepan no puntúa. Contra el bot se cree al móvil; dejado a medias cuenta como derrota pasados 10 minutos.
+- El juego da de alta el combate al empezar a pelear (`src/partidas.js`); en salas el Worker comprueba el token de asiento. No cambia el protocolo (`PROTO` sigue en 1).
+- El contador local antiguo son los **puntos de camino** (en el código sigue siendo `trofeos`): mueven camino y arenas, no bajan al perder. El nivel del bot sale del historial online.
 
 ## Tablas de D1
 
-- `jugadores(uid, codigo, nombre, trofeos, liga_semana, liga_puntos, creado)`: `liga_semana` evita poner todo a cero cada lunes.
-- `amigos(uid, amigo)`.
-- `parejas(a, b, semana, jugadas_semana, victorias_a, victorias_b)`, con `a < b`.
-- `partidas(id, a, b, modo, inf_a, inf_b, estado, creada)`: se borran pasado un tiempo.
-- `progreso(uid, json ≤32 KB, actualizado)`.
+Definidas en `worker/migrations/`: `jugadores`, `amigos`, `progreso`, `partidas` y `parejas`.
 
 Límites del plan gratuito de D1: 100.000 filas escritas y 5 millones leídas al día, 5 GB. Estimación: unas 11 escrituras por partida online, unas 9.000 partidas diarias.
 
@@ -77,14 +74,7 @@ Reglas: escribir solo al empezar y acabar una partida online; copiar el progreso
 
 ### 2 · Trofeos, liga y cara a cara
 
-- `hola` lleva el token; `Room` y `Cola` crean la partida. Subir `PROTO`.
-- Cada móvil informa el resultado. Solo puntúa si coinciden; si discrepan, queda en disputa; con un solo informe, a los 5 minutos cuenta como abandono del otro (alarma del `Room`).
-- Liga semanal con tus amigos (victoria 3, empate 1) y marcador cara a cara.
-- Separar trofeos de puntos de camino en `escalera.js`, `progreso.js`, pantallas de inicio y Trofeos.
-- Bots: se muestran como CPU y avisan de que no dan trofeos (propuesta pendiente de decidir).
-- Archivos: `worker/src/index.js`, `cola.js`, `comun.js`, `liga.js`, `src/net/signaling.js`, `matchmaking.js`, `online.js`, `bot.js`, `src/ui/liga.js`.
-- Endpoints: `POST /resultado`, `GET /liga`, `GET /cara/:uid`.
-- Éxito: sube la retención a 7 días respecto a la fase 0.
+Hecho (ver arriba). Falta probarlo contra la D1 real y entre dos dispositivos. Éxito: sube la retención a 7 días respecto a la fase 0.
 
 ### 3 · Editor: aspecto
 

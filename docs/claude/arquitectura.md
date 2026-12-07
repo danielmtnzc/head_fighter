@@ -13,10 +13,11 @@ src/ads.js                    anuncios con recompensa: puntos, topes diarios y p
 src/firebaseConfig.js         configuración pública de Firebase (null = sin analítica ni cuentas); firebaseApp.js carga el SDK
 src/analitica.js              Google Analytics, solo con consentimiento
 src/cuenta.js                 perfil, amigos y copia del progreso contra worker/src/api.js (pantalla en ui/perfil.js)
+src/partidas.js               avisa al servidor de cada combate online para trofeos y liga (worker/src/liga.js)
 src/coleccion.js              bloqueo (BETA_TODO_ABIERTO), rotación, prueba, atuendos, nivel, maestría y cofres
 src/diario.js                 retos diarios y Locura del día (reglas locas, solo local)
 src/arcade.js                 escalera del arcade, el jefe (El Buitre) y la ascensión (vueltas sin fin, con Locuras)
-src/escalera.js               trofeos, camino con arenas, temporadas, eventos con calendario y nivel del bot
+src/escalera.js               puntos de camino, camino con arenas, temporadas, eventos con calendario y nivel del bot
 src/tienda.js                 ofertas del día, ruleta y entrega de premios del camino y del pase
 src/engine/lluvia.js          Lluvia de jamones (locura local)
 src/engine/match.js           un combate: el "mundo" compartido y sus fases

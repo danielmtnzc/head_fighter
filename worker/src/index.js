@@ -57,7 +57,7 @@ export default {
 };
 
 /**
- * Estado guardado: { seats: [asiento0, asiento1], expires, round, ice? }
+ * Estado guardado: { id, seats: [asiento0, asiento1], expires, round, ice? }
  *  asiento = { token, leftAt } o null; leftAt = cuándo se cayó (null si está conectado)
  *  expires = cuándo caduca la sala si siguen faltando jugadores (null con los dos)
  *  round = número de emparejamiento
@@ -74,6 +74,13 @@ export class Room extends DurableObject {
     this.watchMs = ms('WATCH_MS', 60_000); // cada cuánto se buscan conexiones muertas
     this.staleMs = ms('STALE_MS', 90_000); // silencio que las delata
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+
+  /** Para la API: { id de la sala, emparejamiento, asiento } del token, o null. */
+  async seatOf(token) {
+    const room = await this.ctx.storage.get('room');
+    const seat = room?.id ? room.seats.findIndex((s) => s?.token === token) : -1;
+    return seat < 0 ? null : { id: room.id, round: room.round, seat };
   }
 
   async fetch(request) {
@@ -172,12 +179,12 @@ export class Room extends DurableObject {
       if (matched !== (msg.rol === 'emparejado')) return this.reject(ws, 'no-existe');
       if (matched) {
         // los dos llegan a la vez y en cualquier orden: el primero estrena la sala
-        room ??= { seats: [null, null], expires: null, round: 0 };
+        room ??= { id: crypto.randomUUID(), seats: [null, null], expires: null, round: 0 };
         seat = room.seats.findIndex((s) => !alive(s));
         if (seat < 0) return this.reject(ws, 'llena');
       } else if (msg.rol === 'crear') {
         if (room) return this.reject(ws, 'ocupada');
-        room = { seats: [null, null], expires: null, round: 0 };
+        room = { id: crypto.randomUUID(), seats: [null, null], expires: null, round: 0 };
         seat = 0;
       } else {
         if (!room) return this.reject(ws, 'no-existe');

@@ -1736,6 +1736,10 @@ button.on-side { cursor: pointer; }
 .cu-friends { list-style: none; overflow: auto; min-height: 0; flex: 1; }
 .cu-friends li { display: flex; align-items: center; gap: .8rem; padding: .5rem 0; font-size: 1.9rem; }
 .cu-friends li + li { border-top: .1rem solid #ffffff14; }
-.cu-friends b { font-weight: 400; flex: 1; }
-.cu-friends small { color: #b9abd6; font-size: 1.4rem; }
+.cu-friends b { font-weight: 400; display: block; }
+.cu-friends small { color: #b9abd6; font-size: 1.3rem; }
+.cu-friends i { font-style: normal; width: 2rem; color: var(--yellow); }
+.cu-friends span { flex: 1; min-width: 0; }
+.cu-friends em { font-style: normal; white-space: nowrap; color: var(--yellow); }
+.cu-friends .cu-me { background: #ffffff12; }
 .cu-x { width: 3.6rem; height: 3.6rem; font-size: 1.8rem; color: #ff9aa8; }

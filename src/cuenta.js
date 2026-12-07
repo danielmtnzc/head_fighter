@@ -42,7 +42,7 @@ export class ErrorCuenta extends Error {
   }
 }
 
-async function pedir(method, path, body, extra = {}) {
+export async function pedir(method, path, body, extra = {}) {
   const { auth } = await listo();
   if (!auth.currentUser) throw new ErrorCuenta('sesion');
   const token = await auth.currentUser.getIdToken();
@@ -164,7 +164,8 @@ async function trasEntrar(entrar) {
 // ------------------------------------------------------------ nombre, código y amigos
 export const cambiarNombre = (a, b) => pedir('PUT', '/nombre', { a, b });
 export const cambiarCodigo = () => pedir('POST', '/codigo');
-export const amigos = async () => (await pedir('GET', '/amigos')).amigos;
+/** Tú y tus amigos esta semana: { filas, dias }. */
+export const liga = () => pedir('GET', '/liga');
 export const anadirAmigo = (codigo) => pedir('POST', '/amigos', { codigo });
 export const quitarAmigo = (codigo) => pedir('DELETE', `/amigos/${encodeURIComponent(codigo)}`);
 

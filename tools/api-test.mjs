@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { handleApi, MAX_FRIENDS } from '../worker/src/api.js';
 import { createVerifier } from '../worker/src/firebase.js';
+import { startMatch, report, league, PAIR_CAP, DAY_CAP, MIN_MS, ALONE_MS, LEFT_MS } from '../worker/src/liga.js';
 
 let failures = 0;
 const check = (name, ok, detail = '') => {
@@ -12,7 +13,7 @@ const check = (name, ok, detail = '') => {
 };
 
 const sqlite = new DatabaseSync(':memory:');
-sqlite.exec(readFileSync(new URL('../worker/migrations/0001_cuentas.sql', import.meta.url), 'utf8'));
+for (const file of ['0001_cuentas.sql', '0002_liga.sql']) sqlite.exec(readFileSync(new URL(`../worker/migrations/${file}`, import.meta.url), 'utf8'));
 /** Lo que usa la API de D1: prepare().bind().first/all/run y batch(). */
 const DB = {
   prepare(sql) {
@@ -28,7 +29,9 @@ const DB = {
     return stmt;
   },
   batch: async (list) => {
-    for (const s of list) await s.run();
+    const out = [];
+    for (const s of list) out.push(await s.run());
+    return out;
   },
 };
 
@@ -138,13 +141,100 @@ loads = 0;
 for (let i = 0; i < 3; i++) await down(ana, PROJECT).catch(() => {});
 check('con Google caído no se insiste', loads === 1, loads);
 
+// trofeos y liga
+const trophies = (uid) => sqlite.prepare('SELECT trofeos FROM jugadores WHERE uid = ?').get(uid).trofeos;
+let now = Date.UTC(2027, 0, 4, 10); // lunes
+const later = (ms = 60_000) => (now += ms);
+const room = (id, seat) => ({ id, round: 1, seat });
+const fails = (promise, status) => promise.then(() => false, (e) => e.status === status);
+async function duel(n, resultA, resultB) {
+  const { id } = await startMatch(DB, 'ana', room('s', 0), n, later());
+  await startMatch(DB, 'bea', room('s', 1), n, now);
+  const first = resultA && (await report(DB, 'ana', { id, resultado: resultA }, later()));
+  const second = resultB && (await report(DB, 'bea', { id, resultado: resultB }, now));
+  return { id, first, second };
+}
+let d = await duel(1, 'victoria', 'derrota');
+check('el primer informe queda pendiente', d.first.estado === 'pendiente' && d.second.estado === 'hecha', JSON.stringify(d));
+check('suma al que gana y no baja de cero', trophies('ana') === 30 && trophies('bea') === 0);
+await report(DB, 'ana', { id: d.id, resultado: 'victoria' }, later());
+check('informar otra vez no suma', trophies('ana') === 30);
+d = await duel(2, 'victoria', 'victoria');
+check('si discrepan no suma', d.second.estado === 'disputa' && trophies('ana') === 30);
+await report(DB, 'bea', { id: d.id, resultado: 'derrota' }, later());
+check('el que corrige su informe la resuelve', trophies('ana') === 60, trophies('ana'));
+d = await duel(3, 'victoria', null);
+await league(DB, 'ana', later(ALONE_MS));
+check('un solo informe vale pasados 5 minutos', trophies('ana') === 90, trophies('ana'));
+for (let n = 4; n < 4 + PAIR_CAP; n++) d = await duel(n, 'victoria', 'derrota');
+check('tope por pareja y semana', d.second.estado === 'tope' && trophies('ana') === 30 * PAIR_CAP, `${d.second.estado} ${trophies('ana')}`);
+await call('POST', '/amigos', bea, { codigo: a1.codigo });
+const table = await league(DB, 'bea', now);
+const rival = table.filas.find((f) => !f.yo);
+check('liga ordenada por puntos', table.filas.length === 2 && table.filas[0] === rival && rival.puntos === 3 * PAIR_CAP, JSON.stringify(table));
+check('cara a cara desde mi lado', rival.perdidas > PAIR_CAP && rival.ganadas === 0, JSON.stringify(rival));
+check('la semana siguiente la liga vuelve a cero', (await league(DB, 'ana', now + 7 * 86400_000)).filas.every((f) => f.puntos === 0));
+const ajeno = await startMatch(DB, 'ana', room('t', 0), 1, later());
+check('nadie informa por otro', await fails(report(DB, 'bea', { id: ajeno.id, resultado: 'victoria' }, later()), 404));
+check('la misma cuenta no ocupa los dos asientos', await fails(startMatch(DB, 'ana', room('t', 1), 1, later()), 409));
+await startMatch(DB, 'ana', null, 0, later());
+check('dos altas seguidas se frenan', await fails(startMatch(DB, 'ana', null, 0, now + 1000), 429));
+
+// alta adelantada de la partida del otro: no puede cerrarla él solo
+later(7 * 86400_000); // otra semana: la pareja vuelve a puntuar
+const early = await startMatch(DB, 'ana', room('u', 0), 9, later());
+await report(DB, 'ana', { id: early.id, resultado: 'derrota' }, later());
+const mine = trophies('bea');
+await startMatch(DB, 'bea', room('u', 1), 9, later());
+await report(DB, 'bea', { id: early.id, resultado: 'victoria' }, later());
+check('adelantarse no le quita la victoria al otro', trophies('bea') === mine + 30);
+
+// rival sin cuenta
+later(2 * 86400_000);
+const alone = await startMatch(DB, 'bea', room('v', 0), 1, later());
+const base = trophies('bea');
+check('sin rival con cuenta espera', (await report(DB, 'bea', { id: alone.id, resultado: 'victoria' }, later())).estado === 'pendiente' && trophies('bea') === base);
+await league(DB, 'bea', later(ALONE_MS));
+check('y suma a los 5 minutos', trophies('bea') === base + 30);
+
+// contra el bot
+later(2 * 86400_000);
+const before = trophies('bea');
+let solo = await startMatch(DB, 'bea', null, 0, later());
+check('victoria demasiado rápida se rechaza', await fails(report(DB, 'bea', { id: solo.id, resultado: 'victoria' }, now + 1000), 409));
+await report(DB, 'bea', { id: solo.id, resultado: 'victoria' }, later(MIN_MS));
+check('el bot puntúa como online', trophies('bea') === before + 30);
+await startMatch(DB, 'bea', null, 0, later());
+await startMatch(DB, 'bea', null, 0, later());
+check('uno reciente sin informar aún no resta', trophies('bea') === before + 30);
+await startMatch(DB, 'bea', null, 0, later(LEFT_MS));
+check('dejarlo a medias acaba contando como derrota', trophies('bea') === before - 10, trophies('bea') - before);
+later(2 * 86400_000);
+await startMatch(DB, 'bea', null, 0, later()); // salda lo que quedó a medias
+const start = trophies('bea');
+const many = [];
+for (let i = 0; i < DAY_CAP + 4; i++) many.push((await startMatch(DB, 'bea', null, 0, later(10_000))).id);
+later();
+const answers = await Promise.all(many.map((id) => report(DB, 'bea', { id, resultado: 'victoria' }, now)));
+check('tope diario aunque lleguen a la vez', trophies('bea') === start + 30 * DAY_CAP && answers.some((r) => r.estado === 'tope'), (trophies('bea') - start) / 30);
+const capped = trophies('bea');
+for (const resultado of ['derrota', 'empate']) {
+  solo = await startMatch(DB, 'bea', null, 0, later());
+  await report(DB, 'bea', { id: solo.id, resultado }, later());
+}
+check('tras el tope ni suma ni resta', trophies('bea') === capped);
+const http = await call('POST', '/partida', bea, {});
+check('alta de combate por HTTP', http.status === 200 && typeof http.body.id === 'string', JSON.stringify(http.body));
+check('sala falsa rechazada', (await call('POST', '/partida', bea, { sala: 'ABCD', token: 'x', n: 1 }, { e: { ...env, ROOMS: { idFromName: (x) => x, get: () => ({ seatOf: async () => null }) } } })).status === 403);
+
 // borrado
-sqlite.prepare("INSERT INTO amigos VALUES ('bea', 'ana')").run(); // fila suelta, sin pareja
+sqlite.prepare("INSERT OR IGNORE INTO amigos VALUES ('bea', 'ana')").run(); // fila suelta, sin pareja
 await call('POST', '/amigos', ana, { codigo: b1.codigo });
 await call('DELETE', '/cuenta', ana);
 const left = ['jugadores', 'progreso'].map((t) => sqlite.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE uid = 'ana'`).get().n);
 const links = sqlite.prepare("SELECT COUNT(*) AS n FROM amigos WHERE uid = 'ana' OR amigo = 'ana'").get().n;
 check('borrar la cuenta no deja rastro', !left.some(Boolean) && links === 0, `${left} ${links}`);
+check('ni partidas ni cara a cara', !sqlite.prepare("SELECT 1 FROM partidas WHERE a = 'ana' OR b = 'ana' UNION SELECT 1 FROM parejas WHERE a = 'ana' OR b = 'ana'").get());
 check('la otra cuenta sigue', (await call('GET', '/amigos', bea)).status === 200);
 
 console.log(failures ? `\n${failures} fallos` : '\nTodo correcto');

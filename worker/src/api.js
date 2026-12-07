@@ -9,8 +9,13 @@
 //          copia guardada no es la `base` ni el `previo` intento de quien escribe (otro dispositivo)
 //   GET    /api/amigos        → {amigos:[{codigo, nombre, trofeos}]}
 //   POST   /api/amigos        {codigo} · DELETE /api/amigos/CODIGO
+//   POST   /api/partida       combate online que empieza: {sala, token, emparejado, n} o {} (bot) → {id}
+//   POST   /api/resultado     {id, resultado} → {estado, trofeos}  (liga.js)
+//   GET    /api/liga          tú y tus amigos esta semana
 // Errores: {error}. Sin D1 o sin FIREBASE_PROJECT_ID responde 503.
 import { originAllowed, within } from './comun.js';
+import { Fail } from './fallo.js';
+import { startMatch, report, league } from './liga.js';
 
 const MAX_SAVE = 32 * 1024;
 export const MAX_FRIENDS = 100;
@@ -26,13 +31,6 @@ const newName = () => {
   const [a, b] = randomBytes(2);
   return `${NOMBRES[a % NOMBRES.length]} ${APODOS[b % APODOS.length]}`;
 };
-
-class Fail extends Error {
-  constructor(status, code) {
-    super(code);
-    this.status = status;
-  }
-}
 
 /** Cuerpo de la petición como objeto JSON, sin leer más de `max` bytes. */
 async function readObject(request, max) {
@@ -73,7 +71,17 @@ async function createPlayer(db, uid) {
 
 const friendCount = async (db, uid) => (await db.prepare('SELECT COUNT(*) AS n FROM amigos WHERE uid = ?').bind(uid).first()).n;
 
-async function route(request, db, uid, path) {
+/** Comprueba en la sala que el token de asiento es de quien dice jugar ahí. */
+async function roomSeat(env, { sala, token, emparejado }) {
+  const valid = emparejado ? /^[A-Za-z0-9_-]{22}$/ : /^[A-HJ-NP-Z]{4}$/;
+  if (typeof sala !== 'string' || !valid.test(sala) || typeof token !== 'string' || token.length > 64) throw new Fail(400, 'formato');
+  const seat = await env.ROOMS.get(env.ROOMS.idFromName(emparejado ? `p:${sala}` : sala)).seatOf(token);
+  if (!seat) throw new Fail(403, 'sala');
+  return seat;
+}
+
+async function route(request, env, uid, path) {
+  const db = env.DB;
   const is = (method, p) => request.method === method && path === p;
   if (is('POST', '/yo')) return createPlayer(db, uid);
   if (is('DELETE', '/cuenta')) {
@@ -81,6 +89,8 @@ async function route(request, db, uid, path) {
       db.prepare('DELETE FROM amigos WHERE amigo = ?').bind(uid),
       db.prepare('DELETE FROM amigos WHERE uid = ?').bind(uid),
       db.prepare('DELETE FROM progreso WHERE uid = ?').bind(uid),
+      db.prepare('DELETE FROM partidas WHERE a = ?1 OR b = ?1').bind(uid),
+      db.prepare('DELETE FROM parejas WHERE a = ?1 OR b = ?1').bind(uid),
       db.prepare('DELETE FROM jugadores WHERE uid = ?').bind(uid),
     ]);
     return { ok: true };
@@ -89,6 +99,14 @@ async function route(request, db, uid, path) {
   if (!(await player(db, uid))) throw new Fail(404, 'sin-cuenta');
 
   if (is('GET', '/yo')) return player(db, uid);
+  if (is('GET', '/liga')) return league(db, uid);
+  if (is('POST', '/resultado')) return report(db, uid, await readObject(request, 256));
+  if (is('POST', '/partida')) {
+    const body = await readObject(request, 256);
+    if (!body.sala) return startMatch(db, uid, null, 0);
+    if (!Number.isSafeInteger(body.n) || body.n < 0) throw new Fail(400, 'formato');
+    return startMatch(db, uid, await roomSeat(env, body), body.n);
+  }
 
   if (is('PUT', '/nombre')) {
     const { a, b } = await readObject(request, 256);
@@ -174,7 +192,7 @@ export async function handleApi(request, env, verify) {
     const token = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
     const uid = token && (await verify(token, env.FIREBASE_PROJECT_ID));
     if (!uid) throw new Fail(401, 'sesion');
-    return reply(200, await route(request, env.DB, uid, new URL(request.url).pathname.slice('/api'.length)));
+    return reply(200, await route(request, env, uid, new URL(request.url).pathname.slice('/api'.length)));
   } catch (e) {
     if (e instanceof Fail) return reply(e.status, { error: e.message });
     console.error(`API: ${e.message}`);

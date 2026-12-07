@@ -40,7 +40,7 @@ export class ProfileScreen {
 
   async open() {
     this.me = null;
-    this.friends = [];
+    this.league = { filas: [], dias: 0 };
     await this.load();
   }
 
@@ -50,11 +50,11 @@ export class ProfileScreen {
     try {
       await cuenta.preparar();
       const me = cuenta.tienePerfil() ? await cuenta.yo() : null;
-      const friends = me ? await cuenta.amigos() : [];
+      const league = me ? await cuenta.liga() : null;
       if (me && !cuenta.copiaActiva()) await cuenta.revisarCopia(); // por si quedó a medias
       if (turn !== this.turn) return;
       this.me = me;
-      this.friends = friends;
+      if (league) this.league = league;
       this.render();
     } catch (e) {
       if (turn === this.turn) this.message(this.text(e), this.button('REINTENTAR', () => this.load()));
@@ -108,7 +108,7 @@ export class ProfileScreen {
 
   render() {
     if (!this.me) return this.renderStart();
-    this.body.replaceChildren(el('div', 'cu-col', '', this.cardMe(), this.cardSave()), this.cardFriends());
+    this.body.replaceChildren(el('div', 'cu-col', '', this.cardMe(), this.cardSave()), this.cardLeague());
   }
 
   renderStart() {
@@ -215,7 +215,8 @@ export class ProfileScreen {
     });
   }
 
-  cardFriends() {
+  /** Tabla semanal: tú y tus amigos, y debajo cómo añadir más. */
+  cardLeague() {
     const input = el('input', 'cu-input');
     Object.assign(input, { maxLength: 8, placeholder: 'CÓDIGO DE AMIGO', autocomplete: 'off', spellcheck: false });
     input.setAttribute('aria-label', 'Código de amigo');
@@ -227,29 +228,44 @@ export class ProfileScreen {
       sfx.select();
       this.run(async () => {
         const friend = await cuenta.anadirAmigo(code);
-        return [friend, await cuenta.amigos()];
-      }, ([friend, friends]) => {
-        this.friends = friends;
+        return [friend, await cuenta.liga()];
+      }, ([friend, league]) => {
+        this.league = league;
         this.render();
-        toast(`${friend.nombre} ya es tu amigo`);
+        toast(`${friend.nombre} ya está en tu liga`);
       });
     });
-    const list = el('ul', 'cu-friends');
-    for (const f of this.friends) {
-      const drop = () => ask({
-        title: '¿QUITAR AMIGO?',
-        html: '<p>Dejaréis de aparecer en la lista del otro.</p>',
-        buttons: [{ label: 'QUITAR', cls: 'btn-big', fn: () => this.run(() => cuenta.quitarAmigo(f.codigo), () => {
-          this.friends = this.friends.filter((x) => x !== f);
-          this.render();
-        }) }],
-        close: 'NO',
-      });
-      const x = this.button('✕', drop, 'cu-x');
-      x.setAttribute('aria-label', `Quitar a ${f.nombre}`);
-      list.append(el('li', '', '', el('b', '', f.nombre), el('small', '', f.codigo), x));
-    }
-    if (!this.friends.length) list.append(el('li', 'cu-empty', 'Pásale tu código a un amigo o escribe el suyo.'));
-    return el('div', 'cu-card cu-list', '', el('h3', '', `AMIGOS (${this.friends.length})`), form, list);
+    const list = el('ol', 'cu-friends');
+    const { filas, dias } = this.league;
+    filas.forEach((f, i) => {
+      const record = f.yo ? '' : ` · cara a cara ${f.ganadas}-${f.perdidas}`;
+      const row = el('li', f.yo ? 'cu-me' : '', '',
+        el('i', '', `${i + 1}`),
+        el('span', '', '', el('b', '', f.yo ? `${f.nombre} (tú)` : f.nombre), el('small', '', `${f.trofeos} trofeos${record}`)),
+        el('em', '', `${f.puntos} pts`));
+      if (!f.yo) {
+        const x = this.button('✕', () => this.drop(f), 'cu-x');
+        x.setAttribute('aria-label', `Quitar a ${f.nombre}`);
+        row.append(x);
+      }
+      list.append(row);
+    });
+    if (filas.length < 2) list.append(el('li', 'cu-empty', 'Pásale tu código a un amigo o escribe el suyo.'));
+    return el('div', 'cu-card cu-list', '',
+      el('h3', '', `LIGA DE LA SEMANA · ${dias === 1 ? 'acaba hoy' : `quedan ${dias} días`}`),
+      el('p', '', 'Online: ganar 3 puntos, empatar 1.'),
+      list, form);
+  }
+
+  drop(f) {
+    ask({
+      title: '¿QUITAR AMIGO?',
+      html: '<p>Dejaréis de aparecer en la liga del otro.</p>',
+      buttons: [{ label: 'QUITAR', cls: 'btn-big', fn: () => this.run(() => cuenta.quitarAmigo(f.codigo), () => {
+        this.league.filas = this.league.filas.filter((x) => x !== f);
+        this.render();
+      }) }],
+      close: 'NO',
+    });
   }
 }

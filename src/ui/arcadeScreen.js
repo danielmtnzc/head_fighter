@@ -9,7 +9,7 @@ import { drawHead } from '../characters/heads.js';
 import { sfx } from '../engine/audio.js';
 import { chestHTML } from './chests.js';
 import { STATS } from './select.js';
-import { TROPHY_SVG } from './stats.js';
+import { PATH_SVG } from './stats.js';
 import { adLabel } from './modal.js';
 import { canShowAd } from '../ads.js';
 
@@ -154,7 +154,7 @@ export class ArcadeScreen {
     const h = arcade.dureza(v);
     const x = (n) => `×${n.toFixed(n < 10 ? 2 : 1).replace(/\.?0+$/, '').replace('.', ',')}`;
     const tramo = arcade.tramo(v);
-    const info = v > 1 ? `<small>Rivales: vida ${x(h.vida)} · pegada ${x(h.pegada)} · CPU difícil · trofeos ${x(h.trofeos)}</small>` : `<small>${open > 1 ? 'El arcade de siempre' : 'Vence al jefe y se abre la vuelta 2: más dura, y así sin fin'}</small>`;
+    const info = v > 1 ? `<small>Rivales: vida ${x(h.vida)} · pegada ${x(h.pegada)} · CPU difícil · puntos ${x(h.trofeos)}</small>` : `<small>${open > 1 ? 'El arcade de siempre' : 'Vence al jefe y se abre la vuelta 2: más dura, y así sin fin'}</small>`;
     const loc = h.locura ? `<i class="asc-loc" style="--lc:${h.locura.color}">${h.locura.nombre}</i>` : '';
     const btn = (to, label, aria, off) => `<button data-v="${to}" aria-label="${aria}" ${off ? 'disabled' : ''}>${label}</button>`;
     this.asc.classList.remove('hidden');
@@ -208,7 +208,7 @@ export class ArcadeScreen {
     this.root.querySelector('.ar-best').textContent = !d.arcade.completado
       ? d.arcade.mejor ? `Tu récord: rival ${d.arcade.mejor}` : 'Cofre épico al vencer al jefe'
       : run.vuelta > vmax ? `Vuelta nueva: ${run.vuelta >= 4 ? 'cofre épico' : 'cofre de oro'} y ${arcade.premioVuelta(run.vuelta, true).monedas} monedas` : `★ Récord: vuelta ${vmax}`;
-    this.root.querySelector('.ar-reward').innerHTML = `Si ganas <span>${TROPHY_SVG}+${arcadeTrofeos(boss, run.vuelta)}</span>`;
+    this.root.querySelector('.ar-reward').innerHTML = `Si ganas <span>${PATH_SVG}+${arcadeTrofeos(boss, run.vuelta)}</span>`;
     this.renderAscension(run);
     this.renderLadder(run, advanced);
 

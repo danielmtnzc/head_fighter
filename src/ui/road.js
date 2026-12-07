@@ -1,4 +1,4 @@
-// Pantalla «Trofeos»: camino de trofeos (un viaje por las arenas, con tu cabeza marcando por dónde
+// Pantalla del camino de premios y la temporada: camino de puntos (un viaje por las arenas, con tu cabeza marcando por dónde
 // vas y el siguiente premio abajo) y pase de la temporada (premio final a la vista y fila de niveles).
 import * as esc from '../escalera.js';
 import * as tienda from '../tienda.js';
@@ -6,7 +6,7 @@ import * as progreso from '../progreso.js';
 import { sfx } from '../engine/audio.js';
 import { chestHTML, openChest } from './chests.js';
 import { ask, toast } from './modal.js';
-import { TROPHY_SVG } from './stats.js';
+import { PATH_SVG } from './stats.js';
 import { drawHeads, headHTML } from './shop.js';
 import { pickHero } from './hero.js';
 import { ROSTER } from '../characters/roster.js';
@@ -105,8 +105,8 @@ export class RoadScreen {
 
   render() {
     const d = progreso.get();
-    this.root.querySelector('.rd-now').innerHTML = `<button class="rd-help" data-act="help" aria-label="Cómo funcionan los trofeos">?</button>
-      <span class="rd-trophy">${TROPHY_SVG}</span><b>${fmt(d.trofeos)}</b><small>récord ${fmt(d.trofeosMax)}</small>`;
+    this.root.querySelector('.rd-now').innerHTML = `<button class="rd-help" data-act="help" aria-label="Cómo funciona el camino">?</button>
+      <span class="rd-trophy">${PATH_SVG}</span><b>${fmt(d.trofeos)}</b><small>récord ${fmt(d.trofeosMax)}</small>`;
     this.root.querySelectorAll('.rd-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === this.tab));
     const body = this.root.querySelector('.rd-body');
     const camino = this.tab === 'camino';
@@ -160,7 +160,7 @@ export class RoadScreen {
       const cls = got ? 'got' : ready ? 'ready' : t.i === d.camino ? 'next' : 'far';
       const arena = t.premio.tipo === 'arena';
       const inner = arena
-        ? `<img src="${postcard(t.premio.arena)}" alt=""><b>${esc.arenaName(t.premio.arena)}</b><small>${d.trofeosMax >= t.trofeos ? `Ya no bajas de ${fmt(t.trofeos)}` : '🔒 Arena nueva'}</small>`
+        ? `<img src="${postcard(t.premio.arena)}" alt=""><b>${esc.arenaName(t.premio.arena)}</b><small>${d.trofeosMax >= t.trofeos ? 'Arena abierta' : '🔒 Arena nueva'}</small>`
         : `<span class="rd-art">${art(t.premio)}</span><small>${tienda.prizeLabel(t.premio)}</small>`;
       const claim = ready && t.i === d.camino;
       return `<div class="rd-node ${cls} p-${t.premio.tipo}">
@@ -187,7 +187,7 @@ export class RoadScreen {
     const k = ready ? 1 : Math.max(0, Math.min(1, (d.trofeos - from) / (t.trofeos - from)));
     const label = tienda.prizeLabel(t.premio);
     return `<div class="rd-goal ${ready ? 'ready' : ''}"><span>
-        <b>${ready ? `¡Premio listo! ${label}` : `Te faltan <em>${fmt(t.trofeos - d.trofeos)}</em> trofeos: ${label}`}</b>
+        <b>${ready ? `¡Premio listo! ${label}` : `Te faltan <em>${fmt(t.trofeos - d.trofeos)}</em> puntos: ${label}`}</b>
         <i><em style="width:${Math.round(k * 100)}%"></em></i></span>
       <button class="btn-big" data-act="${ready ? 'road' : 'play'}">${ready ? '¡COBRAR!' : 'JUGAR'}</button></div>`;
   }
@@ -195,15 +195,15 @@ export class RoadScreen {
   help() {
     const pass = this.tab === 'pase';
     ask({
-      title: pass ? 'TEMPORADA' : 'TROFEOS',
+      title: pass ? 'TEMPORADA' : 'CAMINO',
       close: 'VALE',
       html: pass
         ? `<p>Cada combate da puntos: ganar +${PUNTOS.victoria}, jugar +${PUNTOS.jugar}. Cada ${esc.PASE_PUNTOS} puntos subes un nivel.</p>
-          <p>Cada temporada dura 28 días. Al empezar otra, el pase vuelve a cero; los trofeos no se reinician.</p>
+          <p>Cada temporada dura 28 días. Al empezar otra, el pase vuelve a cero; el camino no se reinicia.</p>
           <p>Cobra tus premios antes de que acabe.</p>`
-        : `<p>Ganar sube trofeos y perder los baja.</p>
-          <p>Online: +${esc.TROFEOS.online.victoria} / −${esc.TROFEOS.online.derrota}. Contra la CPU, según la dificultad. Arcade: +${esc.TROFEOS.arcade.victoria} y +${esc.TROFEOS.arcade.jefe} al ganar al jefe.</p>
-          <p>Al llegar a una arena ya no bajas de su marca.</p>`,
+        : `<p>Ganar da puntos de camino; perder no quita ninguno.</p>
+          <p>Online: +${esc.TROFEOS.online.victoria}. Contra la CPU, según la dificultad. Arcade: +${esc.TROFEOS.arcade.victoria} y +${esc.TROFEOS.arcade.jefe} al ganar al jefe.</p>
+          <p>Los trofeos son otra cosa: solo se ganan online y se ven en Amigos y liga.</p>`,
       buttons: [],
     });
   }
