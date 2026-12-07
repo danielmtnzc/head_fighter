@@ -7,6 +7,8 @@ compatibility_date = "2026-09-01"
 [vars]
 # Webs que pueden usar las salas, separadas por comas (localhost y la red local siempre pueden)
 ALLOWED_ORIGINS = "https://danielmtnzc.github.io"
+# Proyecto de Firebase cuyas sesiones acepta la API
+FIREBASE_PROJECT_ID = "head-fighter"
 
 # Secretos opcionales para TURN (nunca en este archivo):
 #   npx wrangler secret put TURN_KEY_ID
@@ -41,14 +43,12 @@ name = "API_LIMIT"
 namespace_id = "1004"
 simple = { limit = 60, period = 60 }
 
-# Cuentas (api.js). Mientras falte algo, /api/ responde 503 y el online funciona igual.
-# 1) npx wrangler d1 create head-fighter   2) descomentar con el id que devuelve
-# 3) npx wrangler d1 migrations apply head-fighter --remote
-# 4) añadir en [vars]: FIREBASE_PROJECT_ID = "<id del proyecto de Firebase>"
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "head-fighter"
-# database_id = ""
+# Cuentas y liga (api.js). Cambios de esquema en migrations/:
+#   npx wrangler d1 migrations apply head-fighter --remote
+[[d1_databases]]
+binding = "DB"
+database_name = "head-fighter"
+database_id = "b8950851-54fe-4c59-94d5-06b1f86e0f57"
 
 # El plan gratuito exige Durable Objects con SQLite
 [[migrations]]

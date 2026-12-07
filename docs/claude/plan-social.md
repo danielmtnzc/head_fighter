@@ -2,13 +2,13 @@
 
 **Estado (2026-12-07), en marcha:**
 
-- Hecho: fase 0 en el juego (`src/analitica.js`, apagada mientras `src/firebaseConfig.js` sea `null`) y la parte de servidor de la fase 1 (`worker/src/api.js`, `firebase.js`, migración `0001_cuentas.sql`; pruebas `node tools/api-test.mjs`). Nada publicado.
+- Hecho: fase 0 en el juego (`src/analitica.js`, apagada mientras `src/firebaseConfig.js` sea `null`) y la parte de servidor de la fase 1 (`worker/src/api.js`, `firebase.js`, migración `0001_cuentas.sql`; pruebas `node tools/api-test.mjs`). El juego aún sin publicar.
 - Hecho: fases 3, 4 y 5 (editor de luchador, también online, y bloqueo y combos; ver `personajes.md` y `combate.md`). Cambios respecto a lo planeado: se bloquea andando hacia atrás y la patada rompe la guardia (no hay agarre), y los remates del luchador propio son los 4 de los personajes ficticios, sin escenas nuevas. Sin probar entre dos móviles. `RULES` = 7.
 - Hecho: proyecto de Firebase `head-fighter` (plan Spark) con app web, Google Analytics (ubicación España, sin compartir datos con Google) y acceso anónimo (sin limpieza automática). Configuración en `src/firebaseConfig.js`; comprobado en local que sin consentimiento no se descarga nada y que al aceptar se envía a Analytics.
-- Falta para el servidor (se hará desde otro PC): en `worker/`, `npm ci` y `npx wrangler login` con la cuenta de Cloudflare que ya publica las salas; `npx wrangler d1 create head-fighter`; descomentar el bloque D1 de `wrangler.toml` con su id y poner `FIREBASE_PROJECT_ID = "head-fighter"` en `[vars]`; `npx wrangler d1 migrations apply head-fighter --remote`; `npm run deploy`. Las pruebas de salas (`tools/worker-test.mjs`) pasaron el 2026-12-07.
+- Hecho (2026-12-07): Worker publicado con la D1 `head-fighter` (Europa occidental) y las dos migraciones aplicadas. Cambios de esquema futuros: `npx wrangler d1 migrations apply head-fighter --remote` desde `worker/` y después `npm run deploy`.
 - Hecho: fase 1 en el juego (`src/cuenta.js`, `src/ui/perfil.js`, Ajustes → CUENTA Y AMIGOS): perfil anónimo, nombre, código, amigos, copia del progreso y borrado. El perfil solo se crea si el jugador lo pide. Probado con un Firebase simulado, no contra el real ni contra una D1.
-- Falta de la fase 1: desplegar el Worker con la D1 (ejecutar antes `tools/worker-test.mjs`) y activar Google en Authentication (añadir el dominio publicado a los autorizados y poner `google: true` en `src/firebaseConfig.js`). Apple, pendiente. No publicar el juego antes que el Worker: la pantalla diría que el servidor no está disponible.
-- Hecho: fase 2 (trofeos, liga semanal y cara a cara; pantalla AMIGOS Y LIGA y botón LIGA en el inicio). Probada en local, no contra la D1 real. Al desplegar se aplican las dos migraciones.
+- Falta de la fase 1: activar Google en Authentication (añadir el dominio publicado a los autorizados y poner `google: true` en `src/firebaseConfig.js`). Apple, pendiente. 
+- Hecho: fase 2 (trofeos, liga semanal y cara a cara; pantalla AMIGOS Y LIGA y botón LIGA en el inicio). Probada en local, no contra la D1 real. 
 
 Se construye encima de `plan-enganche.md`: sustituye su fase 4 en perfiles, ranking y liga, cambia cómo se ganan los trofeos y desarrolla su fase 3 (bloqueo y combos).
 
@@ -25,7 +25,7 @@ Fuera de este plan: grupos de amigos a medida de pago y luchadores creados con f
 
 Sin Supabase.
 
-## Trofeos y liga (hecho, sin desplegar)
+## Trofeos y liga (hecho)
 
 - Los suma solo el servidor (`worker/src/liga.js`): +30 ganar, −20 perder, mínimo 0. Liga semanal entre amigos: ganar 3, empatar 1; empieza cada lunes (UTC).
 - Los rivales automáticos **cuentan como online** y se presentan como personas (decisión del usuario).
