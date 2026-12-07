@@ -66,3 +66,9 @@ Las fases, la economía, los anuncios con recompensa y el rediseño están en `d
 ## Comentarios recibidos
 
 Lo que digan los amigos en persona (sin cuestionario). Pendiente: ir anotándolo aquí, con fecha y, si es un fallo, dispositivo.
+
+## Grupos de pago y ranking entre amigos (analizado el 2026-12-07, sin decidir)
+
+- **Grupo de pago hecho a mano (unos 20 €, código, personajes en la nube): no recomendado.** El trabajo por personaje no se paga, enseñar caras reales a desconocidos exige consentimiento y moderación, desbloquear con códigos choca con las normas de las tiendas y cobrar obliga a darse de alta.
+- **Alternativa propuesta:** editor de personajes en el móvil, con la foto enviada solo al rival de una sala privada (por el canal WebRTC, sin guardarla en servidor); en «Buscar partida», solo personajes genéricos.
+- **Lo que falta para enganchar:** cuenta mínima con código de amigo, trofeos en servidor, liga semanal entre amigos y marcador cara a cara. En un ranking solo cuentan partidas online entre personas (hoy la CPU difícil da +22 y dos amigos pueden regalarse trofeos).
