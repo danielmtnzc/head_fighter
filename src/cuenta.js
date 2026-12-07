@@ -264,15 +264,17 @@ export async function borrar() {
   }
   const copia = copiaActiva();
   marcar({ copia: false }); // que no se suba nada mientras tanto
+  let usuarioBorrado; // el servidor puede borrar el usuario de Firebase
   try {
-    await pedir('DELETE', '/cuenta');
+    ({ usuario: usuarioBorrado } = await pedir('DELETE', '/cuenta'));
   } catch (e) {
     marcar({ copia });
     throw e;
   }
   let quedaUsuario = false;
   try {
-    await api.deleteUser(user);
+    if (usuarioBorrado) await api.signOut(auth);
+    else await api.deleteUser(user);
   } catch {
     await api.signOut(auth); // sesión anónima antigua: queda un usuario sin ningún dato
     quedaUsuario = !!con;

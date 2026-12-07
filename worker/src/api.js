@@ -3,7 +3,7 @@
 //   POST   /api/yo            crea la cuenta si no existe → {codigo, nombre, trofeos} · GET no crea
 //   PUT    /api/nombre        {a, b}: posiciones en las listas de nombres
 //   POST   /api/codigo        cambia tu código de amigo (si se ha difundido)
-//   DELETE /api/cuenta        borra todo lo guardado
+//   DELETE /api/cuenta        borra todo lo guardado → {usuario}: si también el de Firebase (usuario.js)
 //   GET    /api/progreso      → {json, actualizado}
 //   PUT    /api/progreso?marca=&base=&previo=  (objeto JSON ≤ 32 KB) → {actualizado}; 409 `conflicto` si la
 //          copia guardada no es la `base` ni el `previo` intento de quien escribe (otro dispositivo)
@@ -16,6 +16,7 @@
 import { originAllowed, within } from './comun.js';
 import { Fail } from './fallo.js';
 import { startMatch, report, league } from './liga.js';
+import { deleteAuthUser } from './usuario.js';
 
 const MAX_SAVE = 32 * 1024;
 export const MAX_FRIENDS = 100;
@@ -93,7 +94,7 @@ async function route(request, env, uid, path) {
       db.prepare('DELETE FROM parejas WHERE a = ?1 OR b = ?1').bind(uid),
       db.prepare('DELETE FROM jugadores WHERE uid = ?').bind(uid),
     ]);
-    return { ok: true };
+    return { ok: true, usuario: await deleteAuthUser(env, uid) };
   }
 
   if (!(await player(db, uid))) throw new Fail(404, 'sin-cuenta');

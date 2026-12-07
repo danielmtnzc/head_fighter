@@ -227,6 +227,27 @@ const http = await call('POST', '/partida', bea, {});
 check('alta de combate por HTTP', http.status === 200 && typeof http.body.id === 'string', JSON.stringify(http.body));
 check('sala falsa rechazada', (await call('POST', '/partida', bea, { sala: 'ABCD', token: 'x', n: 1 }, { e: { ...env, ROOMS: { idFromName: (x) => x, get: () => ({ seatOf: async () => null }) } } })).status === 403);
 
+// borrado del usuario de Firebase
+const pem = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(await crypto.subtle.exportKey('pkcs8', evil.privateKey)).toString('base64')}\n-----END PRIVATE KEY-----\n`;
+const admin = { ...env, FIREBASE_SERVICE_ACCOUNT: JSON.stringify({ client_email: 'borra@prueba', private_key: pem }) };
+const realFetch = globalThis.fetch;
+const sent = [];
+let googleStatus = 200;
+globalThis.fetch = async (url, options) => {
+  sent.push({ url: String(url), options });
+  return Response.json({ access_token: 'permiso' }, { status: googleStatus });
+};
+const cleo = await token('cleo');
+check('sin secreto no borra el usuario', (await call('DELETE', '/cuenta', cleo)).body.usuario === false && !sent.length);
+const gone = await call('DELETE', '/cuenta', cleo, undefined, { e: admin });
+const [jwt, signature] = [sent[0]?.options.body.get('assertion'), sent[0]?.options.body.get('assertion').split('.')[2]];
+check('firma la petición de permiso', await crypto.subtle.verify('RSASSA-PKCS1-v1_5', evil.publicKey, Buffer.from(signature, 'base64url'), Buffer.from(jwt.slice(0, jwt.lastIndexOf('.')))));
+check('borra solo al usuario del token', gone.body.usuario === true && sent[1].url.endsWith(`/projects/${PROJECT}/accounts:delete`) && sent[1].options.body === '{"localId":"cleo"}' && sent[1].options.headers.Authorization === 'Bearer permiso', JSON.stringify(gone.body));
+googleStatus = 403;
+const kept = await call('DELETE', '/cuenta', cleo, undefined, { e: admin });
+check('si Google lo rechaza, los datos se borran igual', kept.status === 200 && kept.body.usuario === false);
+globalThis.fetch = realFetch;
+
 // borrado
 sqlite.prepare("INSERT OR IGNORE INTO amigos VALUES ('bea', 'ana')").run(); // fila suelta, sin pareja
 await call('POST', '/amigos', ana, { codigo: b1.codigo });
