@@ -19,6 +19,7 @@
 - Jugar online en local: configuración `online` de `.claude/launch.json` o `node tools/dev-online.mjs` (juego y salas a la vez). Por separado, `node server.js` y `npm run dev -- --ip 0.0.0.0` en `worker/`. En el móvil, misma wifi y `http://<IP-del-PC>:<puerto>`; el cortafuegos debe permitir Node y `workerd` (puerto 8787). `tools/online-local.html` abre dos jugadores en una ventana (el navegador debe estar visible: oculto no refresca).
 - Bot de «Buscar partida»: `?bot=1` hace que el botón vaya directo contra él (`?debug=1` muestra su nivel). `?debug=sinp2p` en un jugador impide conectar con el rival, para probar el paso a bot. Pruebas sin navegador: `node tools/bot-test.mjs`.
 - Publicar el Worker (solo si cambia `worker/`; `git push` no lo actualiza): en `worker/`, `npx wrangler login` y `npm run deploy` (en PowerShell, `npx.cmd` y `npm.cmd`). `npx wrangler logout` retira el permiso. Su URL está en `src/net/config.js`.
+- Secreto para borrar usuarios de Firebase: clave JSON de la cuenta de servicio `borrar-usuarios` (Google Cloud → Cuentas de servicio → Claves), guardada desde `worker/` con `Get-Content -Raw <clave.json> | npx.cmd wrangler secret put FIREBASE_SERVICE_ACCOUNT`; después se borra el archivo. Nunca en el repositorio.
 
 ## Depuración
 
