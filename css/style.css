@@ -1691,6 +1691,8 @@ button.on-side { cursor: pointer; }
 .pv-body, .pv-body * { touch-action: pan-y; }
 .pv-body h3 { font-weight: 400; font-size: 1.9rem; color: var(--cyan); margin: 1rem 0 .3rem; }
 .pv-body h3:first-child { margin-top: 0; }
+.pv-links { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; }
+.pv-links a { color: var(--yellow); padding: .5rem 0; }
 
 /* ---------- Mi luchador (editor) ---------- */
 .ed-open { align-self: flex-start; font-size: 1.8rem; }
