@@ -9,8 +9,8 @@ import { applyTrophies } from './escalera.js';
 
 const params = new URLSearchParams(location.search);
 
-/** Beta entre amigos: todos los personajes abiertos. `?bloqueo=1` prueba el bloqueo de la app. */
-export const BETA_TODO_ABIERTO = params.get('bloqueo') !== '1';
+/** Todos los personajes abiertos (beta entre amigos). Apagado en esta rama; `?beta=1` lo recupera. */
+export const BETA_TODO_ABIERTO = params.get('beta') === '1';
 
 /** Los que tiene cualquiera desde el principio (cuando hay bloqueo). */
 export const INICIALES = ['rayo', 'brasas', 'tanque', 'chispa', 'nani', 'kalong', 'jd', 'pipo'];
