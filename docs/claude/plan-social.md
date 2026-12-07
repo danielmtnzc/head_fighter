@@ -121,6 +121,7 @@ Hecho (ver arriba). Falta probarlo contra la D1 real y entre dos dispositivos. �
 Empaquetar como app para las tiendas (no está en estas fases; las cuentas de Play Console y Apple ya existen) y permiso por escrito de los amigos.
 
 - Páginas legales publicadas en `aevloop.com/{privacy,terms,delete-data}/head-fighter` (repositorio `aevloop`) y enlazadas desde la pantalla Privacidad. Si cambia lo que se guarda o se envía, actualizar las dos. Ponen 14 años como edad mínima.
-- Correo de asistencia de Firebase: debe ser `aevloop.dev@gmail.com`; falta añadir esa cuenta al proyecto.
+- Correo (decisión del usuario): en el juego y las páginas, `aevloop.dev@gmail.com`; en Firebase se queda el del propietario, sin añadir otra cuenta.
+- Bots (decisión del usuario): simulan ser jugadores y puntúan. Avisado en privacidad y términos; sin chat ni afirmar que son personas.
 - Rama `sin-beta`: muestra con los personajes bloqueados (`?beta=1` los abre).
 - Remates: el usuario los quiere como están. Riesgo de rechazo en Apple (1.4.3, drogas y alcohol en exceso): `badTrip`, `kingCloud` y `openBar`.
