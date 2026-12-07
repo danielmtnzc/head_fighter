@@ -156,8 +156,7 @@ Todos con recompensa, con tope diario por punto (`AD_POINTS` en `src/ads.js`) y 
 |---|---|---|---|---|
 | `doblar` | Resultado | x2 monedas del combate | 5 | 1 (hecho) |
 | `racha` | Resultado, al perder una racha de 3+ | Recupera la racha | 1 | 1 (hecho) |
-| `cofre_ya` | Huecos de cofre | Abre uno ya | 1 | 2a (hecho) |
-| `acelerar` | Huecos de cofre | −30 min | 3 | 2a (hecho) |
+| `acelerar` | Huecos de cofre | −30 min al que se está abriendo (no hay anuncio que abra un cofre entero) | 3 | 2a (hecho) |
 | `probar` | Selección, personaje bloqueado | 1 combate con él | 3 | 2a (hecho; sin uso en la beta) |
 | `continuar` | Arcade, al perder | Sigue contra el mismo rival | 2 | 2b (hecho) |
 | `reto` | Hoy | Cambia un reto (3 por carta) | 9 | 2c (hecho) |

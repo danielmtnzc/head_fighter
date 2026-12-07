@@ -154,10 +154,10 @@ export class ArcadeScreen {
     const h = arcade.dureza(v);
     const x = (n) => `×${n.toFixed(n < 10 ? 2 : 1).replace(/\.?0+$/, '').replace('.', ',')}`;
     const tramo = arcade.tramo(v);
-    const info = v > 1 ? `<small>Rivales: vida ${x(h.vida)} · pegada ${x(h.pegada)} · CPU difícil · trofeos ${x(h.trofeos)}</small>` : '<small>El arcade de siempre</small>';
+    const info = v > 1 ? `<small>Rivales: vida ${x(h.vida)} · pegada ${x(h.pegada)} · CPU difícil · trofeos ${x(h.trofeos)}</small>` : `<small>${open > 1 ? 'El arcade de siempre' : 'Vence al jefe y se abre la vuelta 2: más dura, y así sin fin'}</small>`;
     const loc = h.locura ? `<i class="asc-loc" style="--lc:${h.locura.color}">${h.locura.nombre}</i>` : '';
     const btn = (to, label, aria, off) => `<button data-v="${to}" aria-label="${aria}" ${off ? 'disabled' : ''}>${label}</button>`;
-    this.asc.classList.toggle('hidden', !(choosing || v > 1));
+    this.asc.classList.remove('hidden');
     this.asc.classList.toggle('locked', !choosing);
     this.asc.dataset.tramo = tramo;
     this.asc.innerHTML = `${choosing ? btn(1, '⏮', 'Primera vuelta', v <= 1) + btn(v - 1, '◀', 'Vuelta anterior', v <= 1) : ''}

@@ -163,7 +163,13 @@ export function targetPose(f) {
         22,
       ];
     }
-    default:
-      return STATIC[name] || [BASE, 16];
+    default: {
+      const still = STATIC[name] || [BASE, 16];
+      // puñetazo andando: el golpe del torso y los brazos, las piernas dando pasos (la patada no)
+      if (!f.stepping || !(name === 'punchWind' || name === 'punchHit' || name === 'recover')) return still;
+      const s = Math.sin(f.walkPhase);
+      const c = Math.cos(f.walkPhase);
+      return [{ ...still[0], lf: [s * 0.8, -0.3 - Math.max(0, c) * 0.7], lb: [-s * 0.8, -0.3 - Math.max(0, -c) * 0.7] }, still[1]];
+    }
   }
 }

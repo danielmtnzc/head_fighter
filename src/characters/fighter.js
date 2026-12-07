@@ -10,6 +10,7 @@ import { sfx } from '../engine/audio.js';
 const NEUTRAL = { x: 0, jump: false, punch: false, kick: false, special: false };
 const BUFFER = 0.14; // segundos que se recuerda una pulsación
 const DIZZY_SPEED = 0.7; // velocidad al andar mareado
+const ATTACK_WALK = 0.7; // fracción de la velocidad al andar mientras se da un puñetazo o patada
 
 const PALE_SKIN = '#e6ecd6'; // blanco verdoso del blancazo
 const paleCache = new WeakMap();
@@ -58,6 +59,7 @@ export class Fighter {
     this.ridingT = 0; // solo dibujo: va montado y lo pinta su montura (especial cavalry)
     this.animT = this.side * 1.5; // desfasa la animación de los dos
     this.walkPhase = 0;
+    this.stepping = false; // anda mientras ataca (para mover las piernas)
     this.intro = false;
     this.buf = { jump: 0, punch: 0, kick: 0, special: 0 };
   }
@@ -96,6 +98,7 @@ export class Fighter {
     if (live) this.energy = Math.min(100, this.energy + (100 / this.cfg.special.cooldown) * dt);
 
     const opp = world.opponentOf(this);
+    this.stepping = false;
     if (this.state === 'hurt') {
       this.hurtT -= dt;
       if (this.hurtT <= 0 && this.onGround) this.state = 'idle';
@@ -117,6 +120,13 @@ export class Fighter {
       if (this.buf.special > 0 && this.energy >= 100) this.startSpecial(world);
       else if (this.buf.kick > 0) this.startMove('kick');
       else if (this.buf.punch > 0) this.startMove('punch');
+    } else if (this.onGround && this.state === 'idle' && inp.x && this.action && this.action.kind !== 'special') {
+      // se puede andar mientras se pega; la embestida del golpe no se frena antes por andar hacia delante
+      const target = inp.x * BASE_SPEED * this.cfg.stats.speed * ATTACK_WALK;
+      const faster = this.vx * Math.sign(inp.x) > Math.abs(target);
+      this.vx = approach(this.vx, target, (faster ? 1800 : 3600) * dt);
+      this.walkPhase += Math.abs(this.vx) * dt * 0.05;
+      this.stepping = true;
     } else if (this.onGround && !this.action?.keepVel) {
       // fricción cuando no se controla (golpeado, atacando, K.O.)
       this.vx = approach(this.vx, 0, (this.state === 'ko' ? 1100 : 1800) * dt);

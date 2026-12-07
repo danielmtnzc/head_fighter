@@ -7,6 +7,7 @@ Cada movimiento tiene `startup` → `active` → `recovery` (segundos), `lunge` 
 - Puñetazo: rápido (0,07 s de preparación), alcance corto, 6 de daño, retroceso horizontal.
 - Patada: más lenta (0,15 s), más alcance, 10 de daño, levanta y desplaza más.
 - Ambos se pueden usar en el aire; se cortan al aterrizar.
+- Se puede andar mientras se pega, al 70 % de la velocidad (`ATTACK_WALK` en `fighter.js`); con el especial no.
 
 ## Impactos (`src/combat/combat.js`)
 

@@ -107,7 +107,7 @@ export class ChestRow {
     const curso = col.slotState('curso', now);
     const busy = curso.estado !== 'vacio';
     if (busy || (this.sel !== null && !states[this.sel].tipo)) this.sel = null;
-    const sig = JSON.stringify([!free, n, this.sel, curso.estado, curso.tipo, states.map((s) => [s.estado, s.tipo]), canShowAd('cofre_ya'), canShowAd('acelerar')]);
+    const sig = JSON.stringify([!free, n, this.sel, curso.estado, curso.tipo, states.map((s) => [s.estado, s.tipo]), canShowAd('acelerar')]);
     if (sig !== this.sig) {
       this.sig = sig;
       this.render(free, n, states, curso);
@@ -139,8 +139,7 @@ export class ChestRow {
     const buttons = [];
     if (s.estado === 'listo') buttons.push('<button class="btn-big" data-act="abrir">¡ABRIR!</button>');
     if (s.estado === 'cerrado') buttons.push(`<button class="btn-big" data-act="empezar">EMPEZAR · ${total}</button>`);
-    if (s.estado !== 'listo' && canShowAd('cofre_ya')) buttons.push(`<button class="btn-ad" data-act="cofre_ya">${adLabel('ABRIR YA')}</button>`);
-    if (s.estado === 'abriendo' && canShowAd('acelerar')) buttons.push(`<button class="btn-ad streak" data-act="acelerar">${adLabel('−30 MIN')}</button>`);
+    if (s.estado === 'abriendo' && canShowAd('acelerar')) buttons.push(`<button class="btn-ad" data-act="acelerar">${adLabel('−30 MIN')}</button>`);
     const info = {
       listo: '¡Listo para abrir!',
       abriendo: 'Se abre en <b class="left"></b><i class="bar"><em></em></i>',
@@ -214,7 +213,6 @@ export class ChestRow {
 
   async ad(point, i) {
     if (!(await showAd(point))) return;
-    if (point === 'cofre_ya' && col.openNow(i)) openChest(col.openSlot(i), this.onChange);
     if (point === 'acelerar') col.speedUp(i);
     this.sig = '';
     this.update();

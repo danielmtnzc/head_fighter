@@ -8,7 +8,6 @@ import { adsToday, adsTodayTotal, countAd } from './progreso.js';
 export const AD_POINTS = {
   doblar: { tope: 5, premio: 'x2 monedas' },
   racha: { tope: 1, premio: 'Salvar la racha' },
-  cofre_ya: { tope: 1, premio: 'Abrir un cofre ya' },
   acelerar: { tope: 3, premio: 'Cofre 30 min antes' },
   probar: { tope: 3, premio: 'Probar un luchador' },
   continuar: { tope: 2, premio: 'Seguir en el arcade' },

@@ -310,13 +310,6 @@ export function speedUp(i) {
   progreso.mutate((d) => (hueco(d, i).abre -= ACELERAR_MS));
   return true;
 }
-/** Anuncio «abrir ya». */
-export function openNow(i) {
-  const s = slotState(i);
-  if (s.estado !== 'cerrado' && s.estado !== 'abriendo') return false;
-  progreso.mutate((d) => (hueco(d, i).abre = 1));
-  return true;
-}
 
 /** Saca el cofre del hueco y da su contenido. */
 export function openSlot(i) {

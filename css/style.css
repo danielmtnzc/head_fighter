@@ -903,7 +903,7 @@ button.on-side { cursor: pointer; }
   position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
   background: radial-gradient(circle, #3a1b63 0, #0b0420 70%); animation: fadein .25s both; overflow: hidden;
 }
-.co-rays { position: absolute; inset: -50%; background: repeating-conic-gradient(#ffffff10 0 8deg, transparent 8deg 20deg); animation: spinrays 18s linear infinite; pointer-events: none; }
+.co-rays { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; translate: -50% -50%; border-radius: 50%; background: repeating-conic-gradient(#ffffff10 0 8deg, transparent 8deg 20deg); animation: spinrays 18s linear infinite; pointer-events: none; }
 .chest-open.t-oro .co-rays { background: repeating-conic-gradient(#ffd23f22 0 8deg, transparent 8deg 20deg); }
 .chest-open.t-epico .co-rays { background: repeating-conic-gradient(#c77dff2a 0 8deg, transparent 8deg 20deg); }
 @keyframes spinrays { to { rotate: 360deg; } }
