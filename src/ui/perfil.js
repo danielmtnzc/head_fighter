@@ -5,6 +5,9 @@ import { NOMBRES, APODOS } from '../characters/piezas.js'; // las mismas listas 
 import { sfx } from '../engine/audio.js';
 import { ask, toast } from './modal.js';
 
+const MARCA = { google: 'GOOGLE', apple: 'APPLE' };
+const EN_USO = 'Ese correo ya tiene cuenta. Entra como la creaste (Google o Apple).';
+
 const ERRORS = {
   red: 'No hay conexión. Prueba más tarde.',
   servidor: 'El servidor de cuentas no está disponible.',
@@ -17,8 +20,10 @@ const ERRORS = {
   version: 'La copia es de una versión más nueva: actualiza el juego.',
   almacenamiento: 'Este navegador no deja guardar: no se puede recuperar aquí.',
   conflicto: 'La copia ha cambiado desde otro dispositivo. Elige cuál se queda.',
-  parcial: 'Datos borrados, pero queda tu acceso con Google. Entra otra vez y bórralo de nuevo.',
+  parcial: 'Datos borrados, pero queda tu acceso con Google o Apple. Entra otra vez y bórralo de nuevo.',
   sesion: 'Tu sesión ha caducado. Vuelve a entrar.',
+  'auth/email-already-in-use': EN_USO,
+  'auth/account-exists-with-different-credential': EN_USO,
 };
 const CLOSED = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'];
 
@@ -100,8 +105,8 @@ export class ProfileScreen {
   askSwitch(credential) {
     ask({
       title: '¿CAMBIAR DE PERFIL?',
-      html: '<p>Ese Google ya tiene un perfil. Para entrar en él se borra el actual (código y amigos). El progreso de este dispositivo se queda.</p>',
-      buttons: [{ label: 'CAMBIAR', cls: 'btn-big', fn: () => this.run(() => cuenta.cambiarAGoogle(credential), () => this.load()) }],
+      html: '<p>Esa cuenta ya tiene un perfil. Entrarás en él: tus amigos pasan contigo y podrás elegir qué progreso se queda. El código y los trofeos del perfil actual se borran.</p>',
+      buttons: [{ label: 'CAMBIAR', cls: 'btn-big', fn: () => this.run(() => cuenta.cambiarCuenta(credential), () => this.load()) }],
       close: 'NO',
     });
   }
@@ -113,11 +118,11 @@ export class ProfileScreen {
 
   renderStart() {
     const actions = el('div', 'cu-actions', '', this.button('CREAR PERFIL', () => this.run(() => cuenta.crear(), () => this.load()), 'btn-big'));
-    if (cuenta.conGoogle) actions.append(this.button('YA TENGO CUENTA (GOOGLE)', () => this.run(() => cuenta.google(), () => this.load())));
+    for (const p of cuenta.PROVEEDORES) actions.append(this.button(`ENTRAR CON ${MARCA[p]}`, () => this.run(() => cuenta.acceder(p), () => this.load())));
     this.body.replaceChildren(
       el('div', 'cu-card cu-center', '',
         el('h3', '', 'TU PERFIL'),
-        el('p', '', 'Con un perfil puedes añadir amigos y guardar una copia de tu progreso. No pedimos nombre ni correo: se crea una cuenta anónima de Google (Firebase) y se guardan en nuestro servidor un nombre al azar, tu código, tus amigos y tu progreso. Puedes borrar la cuenta cuando quieras.'),
+        el('p', '', 'Con un perfil puedes añadir amigos y guardar una copia de tu progreso. Para crearlo no pedimos nombre ni correo: se crea una cuenta anónima en Google (Firebase) y se guardan en nuestro servidor un nombre al azar, tu código, tus amigos y tu progreso. Puedes borrar la cuenta cuando quieras.'),
         actions),
     );
   }
@@ -175,7 +180,9 @@ export class ProfileScreen {
         this.button('RECUPERAR LA COPIA', () => this.restore()),
         this.button('USAR ESTE PROGRESO', () => this.overwrite()));
     }
-    if (cuenta.conGoogle && !cuenta.esDeGoogle()) row.append(this.button('GUARDAR CON GOOGLE', () => this.run(() => cuenta.google(), () => this.load())));
+    if (!cuenta.proveedor()) {
+      for (const p of cuenta.PROVEEDORES) row.append(this.button(`GUARDAR CON ${MARCA[p]}`, () => this.run(() => cuenta.acceder(p), () => this.load())));
+    }
     card.append(row, this.button('BORRAR MI CUENTA', () => this.remove(), 'cu-link'));
     return card;
   }

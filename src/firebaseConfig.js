@@ -9,7 +9,8 @@
 // Estos valores no son secretos: viajan en la web.
 export const FIREBASE = {
   sdk: '13.4.0',
-  google: false, // true cuando el proveedor de Google esté activado en Authentication
+  google: true, // cada acceso, true solo si su proveedor está activado en Authentication
+  apple: false,
   options: {
     apiKey: 'AIzaSyBo6RVb2Tt8rRxH_U8oo79JfQlVO69fApE',
     authDomain: 'head-fighter.firebaseapp.com',

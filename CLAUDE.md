@@ -18,7 +18,7 @@ Si el usuario pide «crear nuevo personaje», seguir docs/claude/monigotes.md: p
 - docs/claude/online.md — modo online: piezas, protocolo, reglas al cambiar el juego, desconexiones, servidor publicado y pendientes.
 - docs/claude/mejoras.md — análisis de qué añadir para que el juego enganche (ideas, fases propuestas, restricciones y preguntas para quienes lo prueben).
 - docs/claude/plan-enganche.md — plan de progresión y monetización con anuncios con recompensa: bucle, economía, cofres, desbloqueos, modos, puntos de anuncio, rediseño y fases con su estado.
-- docs/claude/plan-social.md — plan propuesto de cuentas, amigos, liga, editor de luchador, bloqueo y ranking, con fases y decisiones pendientes.
+- docs/claude/plan-social.md — cuentas, amigos, liga, editor de luchador, bloqueo y ranking: estado actual, por dónde seguir y fases.
 - docs/claude/soluciones.md — registro de bugs difíciles ya resueltos.
 - dudas.md — decisiones pendientes: grupos de amigos de pago, alta fiscal y qué falta para enganchar (amigos, liga, ranking).
 - docs/online.md y docs/online-plan.md — investigación y plan previos del modo online (históricos; manda docs/claude/online.md).

@@ -7,8 +7,18 @@
 - Hecho: proyecto de Firebase `head-fighter` (plan Spark) con app web, Google Analytics (ubicación España, sin compartir datos con Google) y acceso anónimo (sin limpieza automática). Configuración en `src/firebaseConfig.js`; comprobado en local que sin consentimiento no se descarga nada y que al aceptar se envía a Analytics.
 - Hecho (2026-12-07): Worker publicado con la D1 `head-fighter` (Europa occidental) y las dos migraciones aplicadas. Cambios de esquema futuros: `npx wrangler d1 migrations apply head-fighter --remote` desde `worker/` y después `npm run deploy`.
 - Hecho: fase 1 en el juego (`src/cuenta.js`, `src/ui/perfil.js`, Ajustes → CUENTA Y AMIGOS): perfil anónimo, nombre, código, amigos, copia del progreso y borrado. El perfil solo se crea si el jugador lo pide. Probado con un Firebase simulado, no contra el real ni contra una D1.
-- Falta de la fase 1: activar Google en Authentication (añadir el dominio publicado a los autorizados y poner `google: true` en `src/firebaseConfig.js`). Apple, pendiente. 
+- Hecho (2026-12-07): acceso con Google activado en Authentication (proyecto en la cuenta danimc1079; dominio `danielmtnzc.github.io` autorizado) y código de acceso con Google y Apple. Vincular una cuenta anónima conserva usuario y datos; si el acceso ya tenía perfil, se pasan los amigos y el jugador elige el progreso (código y trofeos anónimos se borran). Probado solo con Firebase simulado.
+- Falta de la fase 1: Apple. Necesita Apple Developer Program (de pago): Services ID con retorno `https://head-fighter.firebaseapp.com/__/auth/handler` y una clave; el usuario las pone en Authentication y después `apple: true` en `src/firebaseConfig.js`.
 - Hecho: fase 2 (trofeos, liga semanal y cara a cara; pantalla AMIGOS Y LIGA y botón LIGA en el inicio). Probada en local, no contra la D1 real. 
+
+**Por dónde seguir** (rama `social`):
+
+1. Apple (ver arriba), cuando el usuario tenga la cuenta de desarrollador. No bloquea publicar.
+2. Publicar el juego desde `social` (la web publicada sigue en una versión anterior).
+3. Probar con dos móviles: perfil, código de amigo, partida online, liga, luchador propio, bloqueo y combos. En producción solo se ha comprobado que la API responde 401 sin sesión válida y que las salas aceptan conexiones.
+4. Después: fase 6 (ranking y disputas).
+
+Por revisar: los bots puntúan y se presentan como personas, lo que contradice las reglas contra el engaño de `plan-enganche.md`. El Worker no tiene los secretos TURN (son opcionales).
 
 Se construye encima de `plan-enganche.md`: sustituye su fase 4 en perfiles, ranking y liga, cambia cómo se ganan los trofeos y desarrolla su fase 3 (bloqueo y combos).
 

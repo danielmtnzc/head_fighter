@@ -11,7 +11,7 @@ import * as progreso from './progreso.js';
 const API = `${WORKER_URL.replace(/^ws/, 'http')}/api`;
 
 export const disponible = !!FIREBASE;
-export const conGoogle = !!FIREBASE?.google;
+export const PROVEEDORES = ['google', 'apple'].filter((p) => FIREBASE?.[p]); // los activados
 export const tienePerfil = () => progreso.get().ajustes.cuenta;
 export const copiaActiva = () => progreso.get().ajustes.copia;
 
@@ -32,7 +32,7 @@ export function preparar() {
   return carga;
 }
 
-let sesion = null; // lo de `preparar` ya resuelto: las ventanas de Google se abren sin esperas
+let sesion = null; // lo de `preparar` ya resuelto: las ventanas de acceso se abren sin esperas
 const listo = async () => (sesion = await preparar());
 
 export class ErrorCuenta extends Error {
@@ -111,37 +111,48 @@ export async function revisarCopia() {
   if (mia) await copiar();
 }
 
-// ------------------------------------------------------------ Google
-export function esDeGoogle() {
-  return !!sesion?.auth.currentUser?.providerData.some((p) => p.providerId === 'google.com');
+// ------------------------------------------------------------ Google y Apple
+/** 'google' o 'apple' si la cuenta ya está guardada con uno; undefined si es anónima. */
+export function proveedor() {
+  const datos = sesion?.auth.currentUser?.providerData ?? [];
+  return ['google', 'apple'].find((p) => datos.some((d) => d.providerId === `${p}.com`));
 }
 
+const claseDe = (api, nombre) => (nombre === 'apple' ? api.OAuthProvider : api.GoogleAuthProvider);
+const nuevoProveedor = (api, nombre) => (nombre === 'apple' ? new api.OAuthProvider('apple.com') : new api.GoogleAuthProvider());
+
 /**
- * Une la cuenta con Google, o entra con Google si no hay sesión. Llamar directamente desde el toque y
- * con `preparar` terminado: si no, el navegador bloquea la ventana. Si ese Google ya tiene cuenta,
- * lanza `ocupada` con la credencial para `cambiarAGoogle`.
+ * Une la cuenta anónima con Google o Apple (mismo usuario: no se pierde nada), o entra si no hay
+ * sesión. Llamar directamente desde el toque y con `preparar` terminado: si no, el navegador bloquea
+ * la ventana. Si ese acceso ya tiene cuenta, lanza `ocupada` con la credencial para `cambiarCuenta`.
  */
-export async function google() {
+export async function acceder(nombre) {
   if (!sesion) await listo();
   const { api, auth } = sesion;
-  const provider = new api.GoogleAuthProvider();
+  const provider = nuevoProveedor(api, nombre);
   await trasEntrar(async () => {
     if (!auth.currentUser) return api.signInWithPopup(auth, provider);
     try {
       return await api.linkWithPopup(auth.currentUser, provider);
     } catch (e) {
-      const credencial = e.code === 'auth/credential-already-in-use' && api.GoogleAuthProvider.credentialFromError(e);
+      const credencial = e.code === 'auth/credential-already-in-use' && claseDe(api, nombre).credentialFromError(e);
       if (!credencial) throw e;
       throw Object.assign(new ErrorCuenta('ocupada'), { credencial });
     }
   });
 }
 
-/** Borra el perfil anónimo actual (si no, quedaría huérfano) y entra en el de Google. */
-export async function cambiarAGoogle(credencial) {
+/**
+ * Pasa del perfil anónimo a uno que ya existía, llevándose los amigos. Primero se entra y después se
+ * borra el anónimo (con su token, que sigue valiendo): si el acceso falla no se pierde nada.
+ */
+export async function cambiarCuenta(credencial) {
   const { api, auth } = await listo();
-  await borrar();
+  const anterior = await auth.currentUser.getIdToken();
+  const { amigos } = await pedir('GET', '/amigos');
   await trasEntrar(() => api.signInWithCredential(auth, credencial));
+  await pedir('DELETE', '/cuenta', undefined, { headers: { Authorization: `Bearer ${anterior}` } }).catch(() => {});
+  for (const { codigo } of amigos) await anadirAmigo(codigo).catch(() => {});
 }
 
 /** Mientras cambia la sesión no se sube nada: podría pisar la copia de la otra cuenta. */
@@ -238,13 +249,19 @@ export async function sustituirCopia() {
 // ------------------------------------------------------------ borrado
 /**
  * Borra los datos del servidor y el usuario de Firebase (el progreso del dispositivo se queda).
- * Con Google, Firebase pide volver a identificarse: llamar directamente desde el toque.
+ * Con Google o Apple, Firebase pide volver a identificarse: llamar directamente desde el toque.
  */
 export async function borrar() {
   if (!sesion) await listo();
   const { api, auth } = sesion;
   const user = auth.currentUser;
-  if (user && esDeGoogle()) await api.reauthenticateWithPopup(user, new api.GoogleAuthProvider());
+  const con = proveedor();
+  if (user && con) {
+    const res = await api.reauthenticateWithPopup(user, nuevoProveedor(api, con));
+    // Apple exige revocar su permiso al borrar la cuenta
+    const token = con === 'apple' && api.OAuthProvider.credentialFromResult(res)?.accessToken;
+    if (token) await api.revokeAccessToken(auth, token).catch(() => {});
+  }
   const copia = copiaActiva();
   marcar({ copia: false }); // que no se suba nada mientras tanto
   try {
@@ -253,15 +270,14 @@ export async function borrar() {
     marcar({ copia });
     throw e;
   }
-  const google = esDeGoogle();
   let quedaUsuario = false;
   try {
     await api.deleteUser(user);
   } catch {
     await api.signOut(auth); // sesión anónima antigua: queda un usuario sin ningún dato
-    quedaUsuario = google;
+    quedaUsuario = !!con;
   }
   olvidarCopia();
   marcar({ cuenta: false });
-  if (quedaUsuario) throw new ErrorCuenta('parcial'); // con Google conserva el correo: hay que avisar
+  if (quedaUsuario) throw new ErrorCuenta('parcial'); // con Google o Apple conserva el correo: hay que avisar
 }
