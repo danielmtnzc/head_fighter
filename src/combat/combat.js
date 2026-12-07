@@ -11,17 +11,20 @@ export function overlap(a, b) {
 
 /**
  * Intenta golpear a `def` con la caja `box` (coordenadas de mundo).
- * spec: { damage, knockback:{x,y}, hitstun, hitstop, shake, power, invuln?, dir?, text?, color? }
+ * spec: { damage, knockback:{x,y}, hitstun, hitstop, shake, power, invuln?, dir?, text?, color?, breaksGuard?, chain? }
  * Devuelve true si hubo contacto. Respeta la invulnerabilidad tras un golpe.
  */
 export function tryHit(world, att, def, box, spec) {
-  if (!def || world.phase !== 'fight' || def.state === 'ko' || def.invulnT > 0) return false;
+  // solo un golpe enlazado de un combo entra en la invulnerabilidad del anterior
+  const linked = spec.chain > 0 && def?.state === 'hurt';
+  if (!def || world.phase !== 'fight' || def.state === 'ko' || (def.invulnT > 0 && !linked)) return false;
   const hb = hurtbox(def);
   if (!overlap(box, hb)) return false;
   const dir = spec.dir || (def.x === att.x ? att.facing : def.x > att.x ? 1 : -1);
   const px = clamp(box.x + box.w / 2, hb.x, hb.x + hb.w);
   const py = clamp(box.y + box.h / 2, hb.y + 10, hb.y + hb.h - 10);
-  def.takeHit(spec, dir);
-  world.onHit(att, def, spec, px, py);
+  const blocked = def.takeHit(spec, dir) === true;
+  if (blocked) world.onBlock(att, def, spec, px, py);
+  else world.onHit(att, def, spec, px, py);
   return true;
 }

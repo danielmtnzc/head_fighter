@@ -22,7 +22,7 @@ export function mix(h, ...values) {
 
 export const HASH_START = 2166136261;
 
-const FIGHTER = ['x', 'y', 'vx', 'vy', 'hp', 'energy', 'state', 'facing', 'onGround', 'noGravity', 'invulnT', 'hurtT', 'dizzyT', 'paleT', 'burpeeT'];
+const FIGHTER = ['x', 'y', 'vx', 'vy', 'hp', 'energy', 'state', 'facing', 'onGround', 'noGravity', 'invulnT', 'hurtT', 'dizzyT', 'paleT', 'burpeeT', 'guarding', 'blockT'];
 // campos de las entidades de los especiales (los que no existan cuentan como "undefined")
 const ENTITY = ['x', 'y', 'y0', 'vx', 'vy', 't', 'dead', 'dangerous', 'hit', 'left', 'tail', 'landT', 'delay', 'tx', 'punchT'];
 
@@ -39,7 +39,7 @@ export function hashState(m) {
     h = mix(h, l.x, l.jump, l.punch, l.kick, l.special);
     h = mix(h, f.buf.jump, f.buf.punch, f.buf.kick, f.buf.special);
     const a = f.action;
-    h = mix(h, a?.kind, a?.t, a?.hit, a?.keepVel);
+    h = mix(h, a?.kind, a?.t, a?.hit, a?.keepVel, a?.chain, a?.chains);
     if (a?.s) {
       for (const k of Object.keys(a.s).sort()) {
         const v = a.s[k];

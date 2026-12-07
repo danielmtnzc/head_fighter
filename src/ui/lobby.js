@@ -24,8 +24,10 @@ class Stand {
   }
 
   set(cfg, side) {
-    if (this.cfg === cfg && this.side === side) return;
+    // tu luchador es el mismo objeto con otro cuerpo al editarlo
+    if (this.cfg === cfg && this.body === cfg.body && this.side === side) return;
     this.cfg = cfg;
+    this.body = cfg.body;
     this.side = side;
     this.fighter = new Fighter(cfg, side);
     this.fighter.state = 'idle';

@@ -5,6 +5,7 @@
 import { AIController } from '../ai/ai.js';
 import { Match } from '../engine/match.js';
 import { ROSTER } from '../characters/roster.js';
+import { PLANTILLA } from '../characters/custom.js';
 import { STEP, rand } from '../config.js';
 import { ERRORS } from './online.js';
 
@@ -71,7 +72,8 @@ export class BotGame {
     this.on = on;
     this.side = from.side ?? between(0, 1);
     this.pick = from.pick ?? pickFor?.(this.side) ?? 0;
-    this.rivalPick = from.rivalPick ?? randomPick();
+    // si el rival llevaba su luchador propio, aquí no se tiene: se sortea otro
+    this.rivalPick = ROSTER[from.rivalPick] ? from.rivalPick : randomPick();
     this.level = randomLevel();
     this.matchId = 0;
     this.match = null;
@@ -155,7 +157,7 @@ export class BotGame {
     this.doneT = 0;
     const cfgs = [];
     const controllers = [];
-    cfgs[this.side] = ROSTER[this.pick];
+    cfgs[this.side] = PLANTILLA[this.pick];
     cfgs[1 - this.side] = ROSTER[this.rivalPick];
     controllers[this.side] = new Delayed(this.controller, MY_DELAY);
     controllers[1 - this.side] = new Delayed(new Hesitant(new AIController(this.level)), between(...BOT_DELAY));
@@ -175,7 +177,7 @@ export class BotGame {
 
   // ------------------------------------------------------------ acciones del jugador
   setPick(i) {
-    if (this.closed || this.phase !== 'select' || this.isReady || !ROSTER[i]) return;
+    if (this.closed || this.phase !== 'select' || this.isReady || !PLANTILLA[i]) return;
     this.pick = i;
     this.on.change?.();
   }

@@ -300,13 +300,24 @@
       <div class="aj-card">
         <div class="aj-row"><span>SONIDO</span><button id="btn-mute" class="aj-switch" role="switch" aria-label="Sonido"></button></div>
         <div class="aj-row" id="row-full"><span>PANTALLA COMPLETA</span><button id="btn-full" class="aj-switch" role="switch" aria-label="Pantalla completa"></button></div>
+        <div class="aj-row hidden" id="row-analytics"><span>ANALÍTICA</span><button id="btn-analytics" class="aj-switch" role="switch" aria-label="Analítica"></button></div>
         <div class="aj-row"><span>IDIOMA</span><div class="diff"><button class="on" aria-pressed="true">ESPAÑOL</button><button disabled>ENGLISH<small>PRONTO</small></button></div></div>
       </div>
       <div class="aj-links">
+        <button id="btn-account" class="aj-link hidden"><b>CUENTA Y AMIGOS</b><small>Tu código, tus amigos y la copia del progreso</small></button>
         <button id="btn-profile" class="aj-link"><b>MI PERFIL</b><small>Tus números y tus luchadores más usados</small></button>
         <button id="btn-privacy" class="aj-link"><b>PRIVACIDAD</b><small>Qué se guarda y qué se envía</small></button>
       </div>
     </div>
+  </section>
+
+  <!-- Cuenta, amigos y copia del progreso (src/ui/perfil.js) -->
+  <section id="screen-account" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-account-back" class="btn-small btn-back">◀ VOLVER</button>
+      <h2>CUENTA Y AMIGOS</h2>
+    </div>
+    <div class="cu-body"></div>
   </section>
 
   <!-- Privacidad: si cambia lo que se guarda o se envía, hay que actualizar este texto -->
@@ -317,14 +328,16 @@
     </div>
     <div class="pv-body">
       <h3>EN TU DISPOSITIVO</h3>
-      <p>Tu progreso (monedas, trofeos, luchadores, estadísticas y ajustes) se guarda solo en este navegador. No hay cuentas y no te pedimos nombre, correo ni ningún otro dato personal. Si borras los datos del navegador, se pierde.</p>
+      <p>Tu progreso (monedas, trofeos, luchadores, estadísticas y ajustes) se guarda en este navegador. Si no creas un perfil, no sale de él y se pierde al borrar los datos del navegador.</p>
+      <h3>SI CREAS UN PERFIL</h3>
+      <p>Es opcional (Ajustes, Cuenta y amigos). Se crea una cuenta en Google (Firebase) y nuestro servidor de Cloudflare guarda un nombre al azar, tu código de amigo, tu lista de amigos y una copia de tu progreso. Tus amigos ven tu nombre, tu código y tus trofeos, y quien tenga tu código puede añadirte. Al usar el perfil, Firebase y nuestro servidor reciben tu dirección IP y datos técnicos del dispositivo. No te pedimos nombre ni correo; si decides guardar la cuenta con Google, Firebase recibe tu correo, que nuestro servidor no guarda. Puedes borrar tu cuenta y tus datos desde esa misma pantalla.</p>
       <h3>AL JUGAR ONLINE</h3>
       <p>El juego se conecta a un servidor de Cloudflare para buscar rival o abrir la sala. El servidor usa tu dirección IP para conectarte y para frenar abusos. La partida va directa entre los dos dispositivos siempre que se puede, así que tu rival podría llegar a ver tu dirección IP.</p>
       <p>Algunas partidas pueden enfrentarte a rivales controlados por el juego.</p>
       <h3>SERVICIOS DE OTROS</h3>
       <p>La página se sirve desde GitHub Pages y las tipografías desde Google Fonts. Como cualquier web, reciben tu dirección IP al cargar.</p>
       <h3>ANUNCIOS Y SEGUIMIENTO</h3>
-      <p>Ahora mismo los anuncios son de prueba y no hay herramientas de seguimiento ni de analítica.</p>
+      <p id="pv-analytics">Ahora mismo los anuncios son de prueba y no hay herramientas de seguimiento ni de analítica.</p>
     </div>
   </section>
 
@@ -339,6 +352,24 @@
     <p class="st-save" role="status"></p>
   </section>
 
+  <!-- Mi luchador: editor con la biblioteca de piezas (src/ui/editor.js) -->
+  <section id="screen-editor" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-editor-back" class="btn-small btn-back">◀ VOLVER</button>
+      <h2>MI LUCHADOR</h2>
+      <div class="st-wallet ed-wallet"></div>
+    </div>
+    <div class="ed-body">
+      <div class="ed-side">
+        <canvas width="504" height="576"></canvas>
+        <div class="ed-name"></div>
+        <p class="ed-note"></p>
+        <div class="ed-actions"><button id="btn-ed-buy" class="btn-small hidden">COMPRAR</button><button id="btn-ed-save" class="btn-big">GUARDAR</button></div>
+      </div>
+      <div class="ed-main"><div class="ed-tabs"></div><div class="ed-options"></div></div>
+    </div>
+  </section>
+
   <!-- Luchadores: colección, maestría y atuendos (src/ui/fighters.js) -->
   <section id="screen-fighters" class="screen hidden">
     <div class="st-head">
@@ -346,6 +377,7 @@
       <h2>LUCHADORES</h2>
       <div class="st-wallet fg-wallet"></div>
     </div>
+    <button id="btn-editor" class="btn-small ed-open">✎ MI LUCHADOR</button>
     <div class="fg-body">
       <div class="fg-side"><div class="fg-groups"></div><div class="fg-grid"></div><p class="fg-foot"><span class="fg-count"></span><span class="fg-beta">BETA: todos abiertos para probar.</span></p></div>
       <div class="fg-detail"></div>

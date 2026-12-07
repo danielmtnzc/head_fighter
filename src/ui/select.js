@@ -4,6 +4,7 @@ import { Fighter } from '../characters/fighter.js';
 import { drawFighterPreview } from '../characters/fighterRenderer.js';
 import { drawHead } from '../characters/heads.js';
 import { GROUPS, groupsOf, groupBadges } from '../characters/groups.js';
+import { buildCustom } from '../characters/custom.js';
 import { sfx } from '../engine/audio.js';
 
 export const STATS = [['VIDA', 'health', 180], ['VELOCIDAD', 'speed', 1.35], ['FUERZA', 'power', 1.3], ['SALTO', 'jump', 1.2]];
@@ -108,6 +109,9 @@ export class SelectScreen {
       this.refresh(side);
     });
     picks.prepend(random);
+    // tu luchador va el primero, junto al «?»
+    const mine = buttons.findIndex((b, i) => this.roster[i].propio);
+    if (mine >= 0) random.after(buttons[mine]);
     // avisa de que hay más retratos a los lados
     const hints = () => {
       const max = picks.scrollWidth - picks.clientWidth;
@@ -140,7 +144,7 @@ export class SelectScreen {
   showGroup(side, id) {
     const s = this.sides[side];
     s.tabs.forEach((b, i) => b.classList.toggle('on', GROUPS[i].id === id));
-    s.buttons.forEach((b, i) => b.classList.toggle('hidden', !groupsOf(this.roster[i]).some((g) => g.id === id)));
+    s.buttons.forEach((b, i) => b.classList.toggle('hidden', !this.roster[i].propio && !groupsOf(this.roster[i]).some((g) => g.id === id)));
     s.picks.scrollLeft = 0;
     s.hints();
   }
@@ -171,6 +175,12 @@ export class SelectScreen {
     );
   }
 
+  /** Personaje de la posición `i` visto desde ese lado: el propio del rival online es el suyo. */
+  cfgAt(side, i) {
+    const rival = this.online && side !== this.online.side ? this.online.rivalCfg : null;
+    return this.roster[i].propio && rival ? rival : this.roster[i];
+  }
+
   /** true si ese lado está en «aleatorio»; online no existe. */
   isRandom(side) {
     return this.random[side] && !this.online;
@@ -190,7 +200,7 @@ export class SelectScreen {
     const random = this.isRandom(side);
     const cfg = random
       ? { name: 'ALEATORIO', tagline: 'Se sortea al empezar el combate', color: 'var(--cyan)', special: { name: '???' } }
-      : this.roster[this.picks[side]];
+      : this.cfgAt(side, this.picks[side]);
     s.el.style.setProperty('--c', cfg.color);
     s.el.classList.toggle('mystery', random);
     const mine = side === (this.online?.side ?? 0);
@@ -204,7 +214,10 @@ export class SelectScreen {
     });
     s.el.querySelector('.sp').textContent = `★ ${cfg.special.name}`;
     s.el.querySelector('.spd').textContent = cfg.special.description || '';
-    s.buttons.forEach((b, i) => b.classList.toggle('on', !random && i === this.picks[side]));
+    s.buttons.forEach((b, i) => {
+      b.classList.toggle('on', !random && i === this.picks[side]);
+      if (this.roster[i].propio) b.style.setProperty('--pc', this.cfgAt(side, i).color); // cambia al editarlo
+    });
     s.random.classList.toggle('on', random);
     s.fighter = random ? null : new Fighter(this.look && this.isMine(side) && !this.online ? this.look(cfg) : cfg, side);
     this.applyLocks();
@@ -235,11 +248,18 @@ export class SelectScreen {
   }
 
   /** Estado que llega de la partida online. */
-  sync({ picks, ready }) {
+  sync({ picks, ready, fichas = [] }) {
     const o = this.online;
     if (!o) return;
+    const ficha = fichas[1 - o.side];
+    const key = ficha ? JSON.stringify(ficha) : '';
+    const edited = key !== (o.rivalKey || '');
+    if (edited) {
+      o.rivalKey = key;
+      o.rivalCfg = ficha ? buildCustom(ficha) : null;
+    }
     this.sides.forEach((s, i) => {
-      if (picks[i] !== undefined && picks[i] !== this.picks[i]) {
+      if (picks[i] !== undefined && (picks[i] !== this.picks[i] || (edited && i !== o.side))) {
         this.picks[i] = picks[i];
         this.refresh(i);
         this.showPick(i);
@@ -263,7 +283,8 @@ export class SelectScreen {
       // cualquiera menos el del otro lado (si ese también se sortea, aún no cuenta el primero)
       const taken = side === 0 && this.isRandom(1) ? null : cfgs[1 - side];
       // tu lado solo sortea entre los que puedes usar
-      const others = this.roster.filter((c) => c !== taken && (side !== 0 || !this.locks || this.locks.canPlay(c.id)));
+      // el rival al azar nunca es tu propio luchador
+      const others = this.roster.filter((c) => c !== taken && (side !== 0 ? !c.propio : !this.locks || this.locks.canPlay(c.id)));
       cfgs[side] = others[Math.floor(Math.random() * others.length)] ?? cfgs[side];
     });
     return { mode: this.mode, level: this.level, cfgs };
@@ -287,7 +308,7 @@ export class SelectScreen {
         pc.setTransform(2, 0, 0, 2, 0, 0);
         pc.clearRect(0, 0, 96, 96);
         pc.translate(46, 54);
-        drawHead(pc, this.roster[i], 30, !this.isRandom(side) && i === this.picks[side] ? 'win' : 'idle', this.t, 1);
+        drawHead(pc, this.cfgAt(side, i), 30, !this.isRandom(side) && i === this.picks[side] ? 'win' : 'idle', this.t, 1);
       });
     });
   }

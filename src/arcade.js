@@ -2,6 +2,7 @@
 // La escalera se guarda en el progreso desde el primer combate, así que se puede salir y seguir luego.
 // También se guardan el mejor puesto y si se ha completado.
 import { ROSTER } from './characters/roster.js';
+import { PLANTILLA } from './characters/custom.js';
 import tanque from './characters/defs/tanque.js';
 import * as progreso from './progreso.js';
 import { LOCURAS } from './diario.js';
@@ -127,7 +128,7 @@ function save() {
 export function resume() {
   const e = progreso.get().arcade.escalera;
   if (!e) return null;
-  const find = (id) => (id === BOSS.id ? BOSS : ROSTER.find((c) => c.id === id));
+  const find = (id) => (id === BOSS.id ? BOSS : PLANTILLA.find((c) => c.id === id));
   const me = find(e.me);
   const rivals = e.rivales.map(find);
   // personaje que ya no existe, o caído sin continuaciones: se descarta

@@ -2,13 +2,13 @@
 // Sin servidor: se sortean con la fecha (la Locura, igual para todos; los retos, con la semilla del
 // jugador). Las locuras solo se juegan en local: online no hay forma de pactarlas sin tocar el protocolo.
 import * as progreso from './progreso.js';
-import { getCharacter } from './characters/roster.js';
+import { PLANTILLA } from './characters/custom.js';
 import { GROUPS } from './characters/groups.js';
 import { seeded, daySeed, gainXp } from './coleccion.js';
 
 const groupName = (id) => GROUPS.find((g) => g.id === id)?.name ?? id;
 const inGroup = (c, g) => {
-  const cfg = getCharacter(c.yo);
+  const cfg = PLANTILLA.find((x) => x.id === c.yo) || PLANTILLA[0];
   return !cfg.groups || cfg.groups.includes(g);
 };
 

@@ -1,7 +1,7 @@
 // Entidad luchador: estado, movimiento, ataques y animación.
 // No sabe nada de un personaje concreto: todo lo lee de su configuración (cfg).
 import { BASE_SPEED, BASE_JUMP, HEALTH_SCALE, approach } from '../config.js';
-import { MOVES } from '../combat/moves.js';
+import { MOVES, BLOCK, CHAIN_MAX, CHAIN_SCALE, CHAIN_LINK } from '../combat/moves.js';
 import { SPECIALS } from '../combat/specials/index.js';
 import { SpeechBubble } from '../combat/specials/bubble.js';
 import { makePose, targetPose, lerpPose } from './poses.js';
@@ -53,6 +53,8 @@ export class Fighter {
     this.dizzyT = 0; // mareado: controles invertidos y más lento
     this.paleT = 0; // blancazo: pálido, sin fuerzas y sin poder moverse
     this.burpeeT = 0; // castigado haciendo burpees: no puede moverse
+    this.guarding = false; // anda hacia atrás: frena lo que venga de frente
+    this.blockT = 0; // acaba de bloquear: no puede actuar
     this.flashT = 0;
     this.kneeOutT = 0; // solo dibujo: le falta la rótula
     this.legStretchT = 0; // solo dibujo: tiene la pierna delantera estirada fuera (especial rubberLeg)
@@ -75,7 +77,7 @@ export class Fighter {
   }
 
   get canAct() {
-    return !this.action && this.state === 'idle';
+    return !this.action && this.state === 'idle' && this.blockT <= 0;
   }
 
   /** @param input mandos de este paso: { x, jump, punch, kick, special } */
@@ -89,6 +91,7 @@ export class Fighter {
     this.dizzyT = Math.max(0, this.dizzyT - dt);
     this.paleT = Math.max(0, this.paleT - dt);
     this.burpeeT = Math.max(0, this.burpeeT - dt);
+    this.blockT = Math.max(0, this.blockT - dt);
 
     const live = world.phase === 'fight';
     let inp = live && this.state !== 'ko' ? input : NEUTRAL;
@@ -132,6 +135,10 @@ export class Fighter {
       this.vx = approach(this.vx, 0, (this.state === 'ko' ? 1100 : 1800) * dt);
     }
 
+    // en pleno bloqueo la guardia se mantiene aunque se suelte la dirección
+    this.guarding = this.onGround && this.state === 'idle' && !this.action && (this.blockT > 0 || inp.x * this.facing < -0.3);
+
+    if (this.action?.chains) this.tryChain();
     const a = this.action;
     if (a) {
       a.t += dt;
@@ -142,18 +149,30 @@ export class Fighter {
         if (!a.hit && a.t >= m.startup && a.t < m.startup + m.active) {
           const hb = m.hitbox;
           const box = { x: this.facing > 0 ? this.x + hb.x : this.x - hb.x - hb.w, y: this.y + hb.y, w: hb.w, h: hb.h };
-          const spec = { ...m.hit, damage: m.hit.damage * this.cfg.stats.power };
-          if (world.tryHit(this, opp, box, spec)) a.hit = true;
+          const link = a.kind === 'punch' && a.chain < CHAIN_MAX - 1;
+          const spec = { ...m.hit, damage: m.hit.damage * this.cfg.stats.power * CHAIN_SCALE[a.chain], breaksGuard: m.breaksGuard, chain: a.chain, ...(link && CHAIN_LINK) };
+          if (world.tryHit(this, opp, box, spec)) {
+            a.hit = true;
+            a.chains = link && opp.blockT <= 0; // bloqueado no se enlaza
+          }
         }
         if (a.t >= m.startup + m.active + m.recovery) this.endAction();
       }
     }
   }
 
-  startMove(name) {
+  /** Enlaza el siguiente golpe del combo si se ha pedido y el anterior ya ha terminado de pegar. */
+  tryChain() {
+    const a = this.action;
+    if (a.t < a.move.startup + a.move.active) return;
+    const next = this.buf.kick > 0 ? 'kick' : this.buf.punch > 0 ? 'punch' : null;
+    if (next) this.startMove(next, a.chain + 1);
+  }
+
+  startMove(name, chain = 0) {
     const move = MOVES[name];
     this.buf[name] = 0;
-    this.action = { kind: name, move, t: 0, hit: false };
+    this.action = { kind: name, move, t: 0, hit: false, chain, chains: false };
     if (this.onGround) this.vx = this.facing * move.lunge;
     sfx.swing();
   }
@@ -178,6 +197,10 @@ export class Fighter {
 
   /** Aplica un golpe ya confirmado por el sistema de combate. */
   takeHit(spec, dir) {
+    // `dir` es hacia dónde empuja: de frente es contrario a donde mira
+    if (this.guarding && !spec.breaksGuard && dir === -this.facing) return this.block(spec, dir);
+    this.guarding = false;
+    this.blockT = 0;
     this.hp = Math.max(0, this.hp - spec.damage);
     if (this.action?.kind === 'special') this.action.handler.cancel?.(this, this.action);
     this.endAction();
@@ -205,6 +228,16 @@ export class Fighter {
       this.hurtT = spec.hitstun;
       this.invulnT = spec.invuln ?? spec.hitstun + 0.14;
     }
+  }
+
+  /** Golpe frenado: poco daño (nunca deja K.O.), menos empuje y sin efectos de estado. */
+  block(spec, dir) {
+    this.hp = Math.max(Math.min(this.hp, 1), this.hp - spec.damage * (spec.special ? BLOCK.specialDamage : BLOCK.damage));
+    this.vx = (dir * spec.knockback.x * BLOCK.knockback) / this.cfg.stats.weight;
+    this.blockT = BLOCK.stun;
+    // un especial bloqueado protege tanto como recibido: sus otras partes no vuelven a pegar
+    this.invulnT = spec.invuln ?? (spec.special ? spec.hitstun + 0.14 : BLOCK.stun);
+    return true;
   }
 
   onLand(world, bounce) {
@@ -243,6 +276,7 @@ export class Fighter {
       return 'recover';
     }
     if (!this.onGround) return this.vy < 0 ? 'jumpUp' : 'jumpDown';
+    if (this.blockT > 0) return 'block';
     if (this.paleT > 0) return 'pale';
     if (this.burpeeT > 0) return 'burpee';
     if (Math.abs(this.vx) > 30) return 'walk';

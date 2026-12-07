@@ -2,6 +2,15 @@
 
 Cada personaje es un objeto de configuración en `src/characters/defs/<id>.js`. El motor lo interpreta; añadir un personaje no requiere tocar el motor.
 
+## Luchador propio (editor)
+
+Cada jugador compone el suyo con piezas de `src/characters/piezas.js`; `custom.js` convierte la ficha (solo ids) en una configuración normal con `id: 'propio'`. Reglas:
+
+- `MIO` es siempre el mismo objeto y es el último de `PLANTILLA` (`ROSTER` + 1): selección, online, arcade y estadísticas usan `PLANTILLA`; colección, tienda, cofres de fichas y rivales usan `ROSTER`.
+- Solo se vende aspecto (`precio`; se guarda en `compras` como `pz:<grupo>-<id>`, y los cofres de plata, oro y épico pueden regalarlo). Estilos (4), ultis (7), remates (4) y entradas (5) son gratis y reutilizan los tipos de especial y las escenas de los personajes ficticios.
+- Todo lo que llega de fuera pasa por `limpiarFicha`.
+- Pantalla `src/ui/editor.js` (desde Luchadores o tocando tu luchador en el inicio). Se guarda en `progreso.luchador` (v5).
+
 ## Añadir un amigo
 
 El proceso habitual (caricatura a partir de la foto) está en docs/claude/monigotes.md. Alternativa con foto recortada:

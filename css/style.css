@@ -1613,7 +1613,7 @@ button.on-side { cursor: pointer; }
 
 /* ------------------------------------------------------------ Pantallas secundarias: fondo, cabecera y controles comunes */
 /* fondo con viñeta y rayas suaves (CSS estático: no cuesta nada por fotograma) */
-#screen-stats, #screen-fighters, #screen-daily, #screen-arcade, #screen-road, #screen-shop, #screen-select, #screen-online, #screen-settings, #screen-privacy {
+#screen-stats, #screen-fighters, #screen-daily, #screen-arcade, #screen-road, #screen-shop, #screen-select, #screen-online, #screen-settings, #screen-privacy, #screen-account {
   background:
     repeating-linear-gradient(-45deg, #ffffff07 0 1.4rem, transparent 1.4rem 2.8rem),
     radial-gradient(120% 90% at 50% -10%, #3b1c70f2 0, #1a0b3cf5 55%, #0d0624fa 100%);
@@ -1625,7 +1625,7 @@ button.on-side { cursor: pointer; }
   position: absolute; z-index: 2; bottom: calc(1rem + env(safe-area-inset-bottom)); left: calc(1.5rem + env(safe-area-inset-left));
   width: 11.5rem; height: 4.4rem; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 1.8rem; padding: .3rem 0 0;
 }
-#screen-road, #screen-shop, #screen-settings, #screen-privacy, #screen-online { padding-bottom: calc(6.2rem + env(safe-area-inset-bottom)); }
+#screen-road, #screen-shop, #screen-settings, #screen-privacy, #screen-account, #screen-online { padding-bottom: calc(6.2rem + env(safe-area-inset-bottom)); }
 /* en Luchadores basta con el hueco en la columna izquierda */
 .fg-side { margin-bottom: 5rem; }
 /* en HOY el hueco está en el bloque de premios (.dy-prizes), debajo de la ruleta */
@@ -1668,7 +1668,7 @@ button.on-side { cursor: pointer; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
 
 /* ------------------------------------------------------------ Ajustes y privacidad */
-#screen-settings, #screen-privacy { justify-content: flex-start; padding-top: calc(1rem + env(safe-area-inset-top)); }
+#screen-settings, #screen-privacy, #screen-account { justify-content: flex-start; padding-top: calc(1rem + env(safe-area-inset-top)); }
 .aj-body { align-self: center; width: 100%; max-width: 62rem; flex: 1; min-height: 0; display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.2rem; align-content: center; }
 .aj-card, .aj-link, .pv-body { background: #0006; border: .2rem solid #5a3d8a; border-radius: 1rem; box-shadow: 0 .45rem 0 #000a, inset 0 .2rem 0 #ffffff1f; }
 .aj-card { display: flex; flex-direction: column; justify-content: space-around; padding: .6rem 1.2rem; }
@@ -1691,3 +1691,51 @@ button.on-side { cursor: pointer; }
 .pv-body, .pv-body * { touch-action: pan-y; }
 .pv-body h3 { font-weight: 400; font-size: 1.9rem; color: var(--cyan); margin: 1rem 0 .3rem; }
 .pv-body h3:first-child { margin-top: 0; }
+
+/* ---------- Mi luchador (editor) ---------- */
+.ed-open { align-self: flex-start; font-size: 1.8rem; }
+#screen-editor { background: #160a35f2; gap: .7rem; justify-content: flex-start; padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(6.2rem + env(safe-area-inset-bottom)); }
+.ed-wallet { font-size: 2rem; color: var(--yellow); }
+.ed-body { flex: 1; min-height: 0; align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: .8rem; }
+.ed-side { display: flex; flex-direction: column; align-items: center; gap: .4rem; min-height: 0; }
+.ed-side canvas { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.ed-name { font-size: 2.2rem; line-height: 1; text-align: center; color: var(--yellow); }
+.ed-note { margin: 0; min-height: 2.6em; font-family: system-ui, sans-serif; font-size: 1.2rem; text-align: center; color: #d9caf5; }
+.ed-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.ed-actions .btn-big { font-size: 2.4rem; }
+.ed-actions button:disabled { opacity: .45; }
+.ed-main { display: flex; flex-direction: column; gap: .5rem; min-height: 0; }
+.ed-tabs { display: flex; gap: .4rem; }
+.ed-tabs button { flex: 1; height: 3.6rem; border: .2rem solid #5a3d8a; border-radius: .8rem; background: #0006; color: #b9abd6; font-size: 1.7rem; }
+.ed-tabs button.on { color: var(--ink); background: var(--yellow); border-color: var(--ink); }
+.ed-options { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; padding: .4rem .8rem; background: #0006; border: .2rem solid #5a3d8a; border-radius: 1rem; }
+.ed-group h4 { margin: .6rem 0 .4rem; font-weight: 400; font-size: 1.6rem; color: #d9caf5; }
+.ed-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ed-chip { min-height: 3.8rem; padding: .3rem 1rem; border: .2rem solid var(--ink); border-radius: .8rem; background: #3a2166; color: #fff; font-size: 1.5rem; }
+.ed-chip small { display: block; font-size: 1rem; color: var(--yellow); }
+.ed-chip.locked { background: #231444; }
+.ed-color { width: 3.8rem; height: 3.8rem; border: .25rem solid var(--ink); border-radius: 50%; }
+.ed-chip.on, .ed-color.on { outline: .3rem solid var(--yellow); outline-offset: .1rem; }
+
+/* ------------------------------------------------------------ Cuenta y amigos */
+.cu-body { align-self: center; width: 100%; max-width: 74rem; flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.2rem; padding: .2rem 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #5a3d8a transparent; }
+.cu-col { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.cu-card { display: flex; flex-direction: column; gap: .35rem; padding: .5rem 1rem .7rem; background: #0006; border: .2rem solid #5a3d8a; border-radius: 1rem; }
+.cu-center { grid-column: 1 / -1; align-self: center; justify-self: center; max-width: 52rem; align-items: center; text-align: center; }
+.cu-card h3 { font-weight: 400; font-size: 2rem; color: var(--yellow); }
+.cu-card p, .cu-empty { font-family: system-ui, sans-serif; font-weight: 600; letter-spacing: 0; font-size: 1.3rem; line-height: 1.4; color: #d9caf5; }
+.cu-row, .cu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.cu-actions { justify-content: center; gap: 1.4rem; }
+.cu-row .btn-small { font-size: 1.5rem; padding: .5rem 1rem .3rem; }
+.cu-select, .cu-input { min-width: 0; height: 3.6rem; padding: .2rem 1rem; font: inherit; font-size: 1.9rem; color: #fff; background: #2a1245; border: .22rem solid var(--ink); border-radius: .8rem; }
+.cu-select { flex: 1; }
+.cu-input { flex: 1; width: 10rem; text-transform: uppercase; user-select: text; }
+.cu-code { font-weight: 400; font-size: 2.4rem; letter-spacing: .15em; user-select: text; }
+.cu-link { align-self: flex-start; font-size: 1.4rem; color: #ff9aa8; text-decoration: underline; padding: .3rem 0 0; }
+.cu-list { min-height: 0; }
+.cu-friends { list-style: none; overflow: auto; min-height: 0; flex: 1; }
+.cu-friends li { display: flex; align-items: center; gap: .8rem; padding: .5rem 0; font-size: 1.9rem; }
+.cu-friends li + li { border-top: .1rem solid #ffffff14; }
+.cu-friends b { font-weight: 400; flex: 1; }
+.cu-friends small { color: #b9abd6; font-size: 1.4rem; }
+.cu-x { width: 3.6rem; height: 3.6rem; font-size: 1.8rem; color: #ff9aa8; }

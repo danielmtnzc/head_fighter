@@ -3,6 +3,7 @@ import * as col from '../coleccion.js';
 import * as progreso from '../progreso.js';
 import { canShowAd, showAd } from '../ads.js';
 import { getCharacter } from '../characters/roster.js';
+import { MIO } from '../characters/custom.js';
 import { drawHead } from '../characters/heads.js';
 import { sfx, tone, noise } from '../engine/audio.js';
 import { toast, adLabel } from './modal.js';
@@ -263,6 +264,7 @@ export function openChest(r, done) {
     const cfg = getCharacter(r.atuendo.id);
     cards.push(`<div class="loot outfit" style="--pc:${cfg.color}"><canvas width="140" height="140" data-id="${cfg.id}"></canvas><b>ATUENDO</b><span>${ATUENDO_NOMBRE(r.atuendo.atuendo)}</span><small>${cfg.name}</small></div>`);
   }
+  if (r.pieza) cards.push(`<div class="loot outfit" style="--pc:${MIO.color}"><canvas width="140" height="140" data-id="${MIO.id}"></canvas><b>PIEZA</b><span>${r.pieza.nombre}</span><small>TU LUCHADOR</small></div>`);
   el.style.setProperty('--carga', `${CARGA[r.tipo]}ms`);
   const $ = (q) => el.querySelector(q);
   const timers = [];
@@ -284,7 +286,7 @@ export function openChest(r, done) {
     loot.querySelectorAll('canvas').forEach((cv) => {
       const c = cv.getContext('2d');
       c.translate(70, 78);
-      drawHead(c, getCharacter(cv.dataset.id), 48, 'win', 0, 1);
+      drawHead(c, cv.dataset.id === MIO.id ? MIO : getCharacter(cv.dataset.id), 48, 'win', 0, 1);
     });
   };
 

@@ -1,5 +1,6 @@
-// Salas de Head Fighter. No sabe nada del juego: junta a dos jugadores por un código, reenvía
-// sus mensajes de señalización WebRTC y les da los servidores STUN/TURN.
+// Servidor de Head Fighter. Las salas no saben nada del juego: juntan a dos jugadores por un código, reenvía
+// sus mensajes de señalización WebRTC y les da los servidores STUN/TURN. Las cuentas van aparte,
+// en /api/ (api.js).
 //
 // WebSocket en /sala/ABCD (con código) o /partida/<id> (emparejados por la cola, ver cola.js),
 // mensajes JSON:
@@ -11,7 +12,9 @@
 // por caído. Una señal enviada mientras el rival no está se pierde: tras cada `emparejados`
 // (ronda nueva) hay que negociar de cero.
 import { DurableObject } from 'cloudflare:workers';
-import { PROTO, send, close } from './comun.js';
+import { PROTO, send, close, originAllowed, within } from './comun.js';
+import { handleApi } from './api.js';
+import { createVerifier } from './firebase.js';
 
 export { Cola } from './cola.js';
 
@@ -23,25 +26,6 @@ const TURN_REUSE_MS = 30 * 60_000; // se reutilizan mientras les quede al menos 
 const STUN = { urls: ['stun:stun.cloudflare.com:3478'] };
 const ROOM_ROUTE = /^\/sala\/([A-HJ-NP-Z]{4})$/;
 const MATCH_ROUTE = /^\/partida\/([A-Za-z0-9_-]{22})$/;
-const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2})$/;
-
-/**
- * Impide que otras webs usen las salas desde el navegador. Sin cabecera Origin (apps nativas,
- * scripts) se admite: no se puede comprobar. Contra el abuso están los límites por IP.
- */
-function originAllowed(origin, env) {
-  if (!origin) return true;
-  if ((env.ALLOWED_ORIGINS || '').split(',').some((o) => o.trim() === origin)) return true;
-  try {
-    return LOCAL_HOST.test(new URL(origin).hostname);
-  } catch {
-    return false;
-  }
-}
-
-/** true si la clave sigue dentro del límite (o no hay limitador configurado). */
-const within = async (limiter, key) => !limiter || (await limiter.limit({ key })).success;
-
 /** Acepta la conexión solo para explicar el rechazo (el navegador no deja leer un error HTTP). */
 function refuse(code) {
   const [client, server] = Object.values(new WebSocketPair());
@@ -51,9 +35,12 @@ function refuse(code) {
   return new Response(null, { status: 101, webSocket: client });
 }
 
+const verify = createVerifier(); // guarda las claves de Google entre peticiones
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/api/')) return handleApi(request, env, verify);
     const code = pathname.match(ROOM_ROUTE)?.[1];
     const matched = pathname.match(MATCH_ROUTE)?.[1];
     const queue = pathname === '/cola';

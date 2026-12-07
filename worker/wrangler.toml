@@ -36,6 +36,20 @@ name = "COLA_LIMIT"
 namespace_id = "1003"
 simple = { limit = 30, period = 60 }
 
+[[ratelimits]]
+name = "API_LIMIT"
+namespace_id = "1004"
+simple = { limit = 60, period = 60 }
+
+# Cuentas (api.js). Mientras falte algo, /api/ responde 503 y el online funciona igual.
+# 1) npx wrangler d1 create head-fighter   2) descomentar con el id que devuelve
+# 3) npx wrangler d1 migrations apply head-fighter --remote
+# 4) añadir en [vars]: FIREBASE_PROJECT_ID = "<id del proyecto de Firebase>"
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "head-fighter"
+# database_id = ""
+
 # El plan gratuito exige Durable Objects con SQLite
 [[migrations]]
 tag = "v1"

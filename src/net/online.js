@@ -9,10 +9,10 @@
 //
 // Mensajes ctl:
 //   hola{v, rosterHash, uid}                        al abrirse (o rehacerse) la conexión
-//   yo{pick, sel, listo, revancha, preparado, ausente, fin}
+//   yo{pick, ficha?, sel, listo, revancha, preparado, ausente, fin}   ficha: solo con luchador propio
 //        estado completo de quien lo manda; se repite en cada cambio, así que no se pierde nada
 //        al reconectar. Los campos numéricos llevan el número de combate al que se refieren.
-//   empezar{to, seed, delay, matchId, picks}        lo decide el anfitrión
+//   empezar{to, seed, delay, matchId, picks, fichas} lo decide el anfitrión
 //   adios                                           salida voluntaria (abandona)
 //   corte{fin}                                      cierra por un fallo, no abandona
 // Señales por la sala: sigo{fin} («sigo aquí» mientras la conexión directa no responde) y
@@ -25,6 +25,8 @@ import { randomSeed } from './rng.js';
 import { mix, HASH_START } from './checksum.js';
 import { Match } from '../engine/match.js';
 import { ROSTER } from '../characters/roster.js';
+import { buildCustom } from '../characters/custom.js';
+import { ESTILOS, ULTIS, REMATES, limpiarFicha } from '../characters/piezas.js';
 
 const SLOW_S = 1; // espera a partir de la cual se avisa
 const SILENT_MS = 3000; // sin recibir nada: la conexión no responde
@@ -42,7 +44,11 @@ const REASONS = ['ko', 'time', 'abandono'];
 // si los dos no tienen los mismos personajes y reglas (otra versión de la web), el combate divergiría
 // `entrance` (la presentación) es solo imagen: no cuenta, para que juegue quien no la tenga igual
 const VISUAL_ONLY = new Set(['entrance']);
-export const rosterHash = () => mix(HASH_START, RULES, JSON.stringify(ROSTER, (k, v) => (VISUAL_ONLY.has(k) ? undefined : v)));
+// del luchador propio cuenta lo que afecta al combate: estilos, ultis y remates
+export const rosterHash = () => mix(HASH_START, RULES, JSON.stringify([ROSTER, ESTILOS, ULTIS, REMATES], (k, v) => (VISUAL_ONLY.has(k) ? undefined : v)));
+
+/** Posición que significa «mi luchador propio»: va detrás de la plantilla. */
+const PROPIO = ROSTER.length;
 
 export const ERRORS = {
   'no-existe': 'No hay ninguna sala con ese código',
@@ -58,7 +64,7 @@ export const ERRORS = {
 };
 
 // Todo lo que llega del otro dispositivo se comprueba antes de usarlo.
-const isPick = (i) => Number.isInteger(i) && i >= 0 && i < ROSTER.length;
+const isPick = (i) => Number.isInteger(i) && i >= 0 && i <= PROPIO;
 const num = (n) => (Number.isInteger(n) && n >= 0 ? n : null);
 
 const validSetup = ({ seed, delay, matchId, picks }) =>
@@ -74,6 +80,8 @@ const readVerdict = (v) =>
 
 const readState = (m) => ({
   pick: isPick(m.pick) ? m.pick : 0,
+  // del rival solo se aceptan ids de la biblioteca
+  ficha: m.pick === PROPIO ? limpiarFicha(m.ficha) : null,
   sel: num(m.sel),
   listo: num(m.listo),
   revancha: num(m.revancha),
@@ -93,9 +101,11 @@ export class OnlineGame {
    *                      end(códigoDeError)  la partida queda cerrada sin resultado
    *                      fallback({side, pick, rivalPick, ready})  seguir contra el bot; vacío
    *                      si no se llegó a conectar }
+   * @param ficha       la de mi luchador propio
    * @param deaf        pruebas: ignora al rival, como si no se pudiera conectar con él
    */
-  constructor({ controller, matchOpts, pickFor, on, deaf = false }) {
+  constructor({ controller, matchOpts, pickFor, on, ficha, deaf = false }) {
+    this.ficha = limpiarFicha(ficha);
     this.controller = controller;
     this.matchOpts = matchOpts;
     this.pickFor = pickFor;
@@ -223,6 +233,7 @@ export class OnlineGame {
     this.peer?.sendCtl({
       t: 'yo',
       pick: this.pick,
+      ficha: this.pick === PROPIO ? this.ficha : undefined,
       sel: this.phase === 'select' ? this.matchId : null,
       listo: this.phase === 'select' && this.isReady ? this.matchId + 1 : null,
       revancha: this.phase === 'result' && this.wantsRematch ? this.matchId : null,
@@ -354,13 +365,15 @@ export class OnlineGame {
   /** El anfitrión decide el combate. */
   propose(again) {
     const picks = again ? this.proposal.picks : [this.pick, this.them.pick];
+    const mine = this.pick === PROPIO ? this.ficha : null; // el anfitrión es el lado 0
+    const fichas = again ? this.proposal.fichas : [mine, this.them.ficha];
     // `to`: que un rival nuevo no empiece un combate propuesto al anterior
-    this.proposal = { t: 'empezar', to: this.rivalUid, seed: randomSeed(), delay: delayFor(this.peer.rtt ?? 100), matchId: this.matchId + 1, picks };
+    this.proposal = { t: 'empezar', to: this.rivalUid, seed: randomSeed(), delay: delayFor(this.peer.rtt ?? 100), matchId: this.matchId + 1, picks, fichas };
     this.peer.sendCtl(this.proposal);
     this.prepare(this.proposal);
   }
 
-  prepare({ seed, delay, matchId, picks }) {
+  prepare({ seed, delay, matchId, picks, fichas }) {
     this.session?.close();
     this.session = null;
     this.delay = delay;
@@ -375,7 +388,7 @@ export class OnlineGame {
     this.desynced = false;
     this.doneT = 0;
     this.clearAway();
-    this.match = new Match({ ...this.matchOpts(seed), cfgs: picks.map((i) => ROSTER[i]), seed });
+    this.match = new Match({ ...this.matchOpts(seed), cfgs: picks.map((i, side) => (i === PROPIO ? buildCustom(fichas?.[side]) : ROSTER[i])), seed });
     this.sendState();
     this.on.screen?.('vs');
   }
@@ -534,7 +547,9 @@ export class OnlineGame {
     ready[this.side] = this.isReady;
     picks[1 - this.side] = this.them?.pick;
     ready[1 - this.side] = this.them?.listo === this.matchId + 1;
-    return { picks, ready };
+    const fichas = [];
+    fichas[1 - this.side] = this.them?.ficha;
+    return { picks, ready, fichas };
   }
 
   get rivalWantsRematch() {

@@ -10,6 +10,9 @@ src/main.js                   arranque, flujo de pantallas, bucle principal
 src/config.js                 constantes globales y utilidades (clamp, lerp, rand, approach)
 src/progreso.js               progreso guardado en el dispositivo (único módulo que usa localStorage; ver «Progreso»)
 src/ads.js                    anuncios con recompensa: puntos, topes diarios y proveedor (ahora simulado)
+src/firebaseConfig.js         configuración pública de Firebase (null = sin analítica ni cuentas); firebaseApp.js carga el SDK
+src/analitica.js              Google Analytics, solo con consentimiento
+src/cuenta.js                 perfil, amigos y copia del progreso contra worker/src/api.js (pantalla en ui/perfil.js)
 src/coleccion.js              bloqueo (BETA_TODO_ABIERTO), rotación, prueba, atuendos, nivel, maestría y cofres
 src/diario.js                 retos diarios y Locura del día (reglas locas, solo local)
 src/arcade.js                 escalera del arcade, el jefe (El Buitre) y la ascensión (vueltas sin fin, con Locuras)

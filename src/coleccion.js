@@ -2,6 +2,8 @@
 // cofres. Todo es local y estético: no cambia la simulación online ni el protocolo (los atuendos solo
 // se ven en el propio móvil). Economía y decisiones: docs/claude/plan-enganche.md.
 import { ROSTER } from './characters/roster.js';
+import { ID_PROPIO } from './characters/custom.js';
+import { PIEZAS, clavePieza } from './characters/piezas.js';
 import * as progreso from './progreso.js';
 import { applyTrophies } from './escalera.js';
 
@@ -50,7 +52,7 @@ const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
 const owned = (id) => INICIALES.includes(id) || !!progreso.get().desbloqueados[id];
 
 /** Es tuyo para siempre (en la beta, todos). */
-export const isUnlocked = (id) => BETA_TODO_ABIERTO || owned(id);
+export const isUnlocked = (id) => BETA_TODO_ABIERTO || id === ID_PROPIO || owned(id);
 
 /** Tres bloqueados gratis hoy, iguales en todos los móviles (sorteo con la fecha). */
 export function rotation() {
@@ -341,10 +343,16 @@ export function openFinisherChest() {
 /** Cofre que se abre al momento (premios de retos, arcade, Locura). */
 export const openPrize = (tipo) => progreso.mutate((d) => roll(d, tipo));
 
-/** Contenido de un cofre: monedas, fichas (2–3 personajes) y quizá un atuendo. */
+/** Probabilidad de que un cofre traiga una pieza. */
+const PIEZA_COFRE = { plata: 0.15, oro: 0.5, epico: 1 };
+/** Piezas de pago del luchador propio que aún no se tienen. */
+const lockedPieces = (d) =>
+  Object.entries(PIEZAS).flatMap(([grupo, list]) => list.filter((x) => x.precio && !d.compras[clavePieza(grupo, x.id)]).map((x) => ({ grupo, ...x })));
+
+/** Contenido de un cofre: monedas, fichas (2–3 personajes), quizá un atuendo y una pieza. */
 export function roll(d, tipo) {
   const c = COFRES[tipo];
-  const out = { tipo, monedas: between(...c.monedas), fichas: [], atuendo: null, desbloqueos: [] };
+  const out = { tipo, monedas: between(...c.monedas), fichas: [], atuendo: null, pieza: null, desbloqueos: [] };
   d.monedas += out.monedas;
   d.monedasTotal += out.monedas;
   // reparto de fichas: sin bloqueo, todas a personajes (maestría); con bloqueo, la mitad a bloqueados
@@ -380,6 +388,12 @@ export function roll(d, tipo) {
       out.monedas += 300;
     }
   }
+  // los cofres de oro y épico pueden traer además una pieza para tu luchador
+  const pieces = lockedPieces(d);
+  if (pieces.length && Math.random() < (PIEZA_COFRE[tipo] || 0)) {
+    out.pieza = pickOne(pieces);
+    d.compras[clavePieza(out.pieza.grupo, out.pieza.id)] = 1;
+  }
   return out;
 }
 
@@ -394,7 +408,8 @@ export function afterMatch(c, premio) {
     const xp = premio.abandono ? 0 : XP[c.resultado] || 0;
     premio.xp = xp;
     premio.subeNivel = gainXp(d, xp);
-    if (!premio.abandono) {
+    // tu luchador no tiene maestría: no está en Luchadores y sus atuendos no se le podrían poner
+    if (!premio.abandono && c.yo !== ID_PROPIO) {
       const before = mastery(c.yo).nivel;
       addMxp(d, c.yo, MXP.combate + (win ? MXP.victoria : 0) + (c.remate ? MXP.remate : 0));
       const after = mastery(c.yo).nivel;

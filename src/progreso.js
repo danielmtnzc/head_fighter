@@ -3,8 +3,14 @@
 // sigue en memoria si el navegador bloquea el almacenamiento. No afecta a la simulación ni al online.
 // Plan y economía: docs/claude/plan-enganche.md.
 
-const KEY = 'hf.progreso';
-export const VERSION = 4;
+import { limpiarFicha } from './characters/piezas.js';
+
+// Las ramas de prueba (…/ramas/<rama>/) comparten dominio con la web de los amigos (main y progreso):
+// cada una guarda aparte, partiendo de una copia, para que un guardado más nuevo no les afecte.
+const MAIN_KEY = 'hf.progreso';
+const branch = globalThis.location?.pathname.match(/\/ramas\/([^/]+)\//)?.[1];
+const KEY = branch && branch !== 'progreso' ? `${MAIN_KEY}.${branch}` : MAIN_KEY;
+export const VERSION = 5;
 
 /** Monedas por combate. Ver la tabla de docs/claude/plan-enganche.md. */
 export const REWARDS = {
@@ -53,7 +59,9 @@ function blank() {
     entrada: {}, // id → entrada puesta (clave de ENTRANCES)
     // v4: ascensión del arcade (arcade.vueltaMax) y luchador del inicio
     inicio: '', // id del luchador elegido para el inicio ('' = el más usado)
-    ajustes: { silencio: false }, // opciones del dispositivo (pantalla AJUSTES)
+    // v5: ficha del luchador propio (characters/piezas.js)
+    luchador: limpiarFicha(),
+    ajustes: { silencio: false, analitica: '', cuenta: false, copia: false, base: 0, intento: 0 }, // del dispositivo: no viajan en la copia (src/cuenta.js)
   };
 }
 
@@ -118,6 +126,7 @@ const MIGRATIONS = {
   2: (d) => ({ ...d, v: 3 }), // v3 también
   // v4: ascensión del arcade y luchador del inicio; quien ya lo había completado tiene hecha la vuelta 1
   3: (d) => ({ ...d, v: 4, arcade: { ...(d.arcade || {}), vueltaMax: d.arcade?.completado === true ? 1 : 0 } }),
+  4: (d) => ({ ...d, v: 5 }), // v5 solo añade el luchador propio
 };
 
 let persist = true; // false si localStorage no funciona (o el guardado es de una versión futura): se sigue en memoria
@@ -144,6 +153,7 @@ function normalize(raw) {
   out.accesorio = dyn(data.accesorio, idStr);
   out.entrada = dyn(data.entrada, idStr);
   out.inicio = idStr(data.inicio) || '';
+  out.luchador = limpiarFicha(data.luchador);
   out.arcade.escalera = ladder(data.arcade?.escalera, idStr);
   out.dia.tienda = dyn(data.dia?.tienda, (n) => (n ? 1 : 0));
   out.dia.vendido = dyn(data.dia?.vendido, (s) => (typeof s === 'string' && /^[\w:-]{1,65}$/.test(s) ? s : null));
@@ -174,7 +184,7 @@ function ladder(e, idStr) {
 
 function read() {
   try {
-    const text = localStorage.getItem(KEY);
+    const text = localStorage.getItem(KEY) ?? localStorage.getItem(MAIN_KEY);
     return normalize(text ? JSON.parse(text) : null);
   } catch {
     // bloqueado (modo privado, permisos) o JSON roto

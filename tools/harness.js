@@ -3,13 +3,21 @@
 // dispositivo.
 import { Match } from '../src/engine/match.js';
 import { ROSTER } from '../src/characters/roster.js';
+import { buildCustom } from '../src/characters/custom.js';
+import { ULTIS, ESTILOS, REMATES } from '../src/characters/piezas.js';
 import { createRng } from '../src/net/rng.js';
 import { hashState, mix, HASH_START } from '../src/net/checksum.js';
 
 const MAX_TICKS = 60 * 150;
 
 /** Todos los cruces posibles, incluidos los de un personaje contra sí mismo. */
-export const PAIRS = ROSTER.flatMap((a) => ROSTER.map((b) => [a, b]));
+// luchadores propios: uno por ulti, repartiendo estilos y remates
+const pick = (table, i) => Object.keys(table)[i % Object.keys(table).length];
+export const PROPIOS = Object.keys(ULTIS).map((ulti, i) => buildCustom({ ulti, estilo: pick(ESTILOS, i), remate: pick(REMATES, i) }));
+export const PAIRS = [
+  ...ROSTER.flatMap((a) => ROSTER.map((b) => [a, b])),
+  ...PROPIOS.flatMap((a, i) => [[a, PROPIOS[(i + 1) % PROPIOS.length]], [a, ROSTER[i]], [ROSTER[i], a]]),
+];
 
 /** Mandos inventados: tienden a acercarse al rival para que haya golpes. */
 function makeInput(rng, held, match, side) {

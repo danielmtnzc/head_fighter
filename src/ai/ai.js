@@ -13,6 +13,8 @@ export class AIController {
     this.queue = null;
     this.airPlan = false;
     this.seen = new WeakSet();
+    this.judged = new WeakSet(); // golpes (propios y ajenos) sobre los que ya ha decidido
+    this.guardT = 0;
   }
 
   poll(self, world) {
@@ -35,6 +37,22 @@ export class AIController {
       }
     }
 
+    this.guardT -= STEP;
+    // ante un puñetazo cercano a veces se cubre (la patada no se puede bloquear)
+    const incoming = opp.action;
+    if (incoming?.kind === 'punch' && d < 140 && !this.judged.has(incoming)) {
+      this.judged.add(incoming);
+      if (self.onGround && Math.random() < [0.08, 0.28, 0.5][this.level]) this.guardT = 0.25;
+    }
+    // si le entra un puñetazo, a veces enlaza el combo
+    if (self.action?.chains && !this.judged.has(self.action)) {
+      this.judged.add(self.action);
+      if (Math.random() < [0.15, 0.45, 0.75][this.level]) {
+        out[self.action.chain === 0 && Math.random() < 0.6 ? 'punch' : 'kick'] = true;
+        return out;
+      }
+    }
+
     if (self.canAct && this.timer <= 0) this.decide(self, opp, d, dir);
 
     // patada aérea al caer sobre el rival
@@ -46,7 +64,7 @@ export class AIController {
       out[this.queue] = true;
       this.queue = null;
     }
-    out.x = this.moveX;
+    out.x = this.guardT > 0 ? -dir : this.moveX;
     return out;
   }
 

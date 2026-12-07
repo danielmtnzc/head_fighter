@@ -72,3 +72,7 @@ Pantallas en `interfaz.md`. Sin nombres ni avatares de otros jugadores (exigen m
 - El rediseño de las pantallas online no se ha probado con dos jugadores conectados (llegada del rival a una sala, «¡A PELEAR!» y paso a la selección) ni la parada de la ruleta en silueta.
 - `?debug=1` muestra ida y vuelta, retraso, fotograma, esperas y sincronía.
 - Sin probar: cortar la red del móvil a mitad de combate en la web publicada, publicar el Worker durante una partida, y en iPhone que `pagehide` no salte al cambiar de app.
+
+## Luchador propio
+
+La posición `ROSTER.length` significa «mi luchador propio»: `yo` lleva su `ficha` (ids) y `empezar` las dos (`fichas`). El rival la pasa por `limpiarFicha` y construye la configuración con `buildCustom`. Estilos, ultis y remates de `piezas.js` entran en `rosterHash`.

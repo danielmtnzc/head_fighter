@@ -9,6 +9,15 @@ Cada movimiento tiene `startup` → `active` → `recovery` (segundos), `lunge` 
 - Ambos se pueden usar en el aire; se cortan al aterrizar.
 - Se puede andar mientras se pega, al 70 % de la velocidad (`ATTACK_WALK` en `fighter.js`); con el especial no.
 
+## Bloqueo y combos (valores en `moves.js`)
+
+- **Bloqueo:** andando hacia atrás en el suelo, sin atacar. Frena lo que venga de frente: puñetazo al 20 % del daño y especial al 45 %, con menos empuje, sin efectos de estado y sin poder dejar K.O. Un especial bloqueado da la misma invulnerabilidad que recibido. Tras bloquear, 0,16 s sin actuar (`Fighter.blockT`, pose `block`).
+- La **patada** rompe la guardia (`breaksGuard`).
+- **Combos:** un puñetazo que entra (no bloqueado) se enlaza con otro puñetazo o una patada al acabar su fase activa, hasta 3 golpes, con el daño al 100, 85 y 70 %. Solo el golpe enlazado atraviesa la invulnerabilidad del anterior; uno suelto no.
+- La IA se cubre ante puñetazos y enlaza más cuanto mayor es su nivel.
+- `guarding`, `blockT`, `action.chain` y `action.chains` entran en el hash online.
+- Pruebas: `node tools/combate-test.mjs` (de media, un combate IA contra IA dura unos 66 s).
+
 ## Impactos (`src/combat/combat.js`)
 
 `tryHit(world, att, def, box, spec)` comprueba el solape entre la caja de ataque y la caja del defensor (`BODY` en `config.js`). Si hay contacto: `def.takeHit` (daño, retroceso dividido por `weight`, estado `hurt`) y `world.onHit` (estallido, congelación, sacudida, texto cómic, sonido, energía).

@@ -90,6 +90,17 @@ export class Match {
     if (def.hp <= 0) this.finish(att.side, 'ko');
   }
 
+  onBlock(att, def, spec, x, y) {
+    this.fx.impact(x, y, 1, '#cfe8ff');
+    this.hitstop = Math.max(this.hitstop, (spec.hitstop || 0) * 0.6);
+    this.camera.shake((spec.shake || 0) * 0.3);
+    this.fx.text(x, y - 46, '¡PARADO!', '#cfe8ff', 30, 0.5);
+    if (!this.silent) sfx.hit(1);
+    if (!spec.special) att.energy = Math.min(100, att.energy + spec.damage * 0.25);
+    def.energy = Math.min(100, def.energy + spec.damage * 0.5);
+    this.hooks.onDamage?.(def.side);
+  }
+
   onSpecialStart(f, sp) {
     // pausa dramática con el fondo oscurecido y el nombre del golpe
     this.hitstop = Math.max(this.hitstop, 0.28);
