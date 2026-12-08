@@ -204,7 +204,8 @@ export class SelectScreen {
     s.el.style.setProperty('--c', cfg.color);
     s.el.classList.toggle('mystery', random);
     const mine = side === (this.online?.side ?? 0);
-    s.el.querySelector('h3').textContent = mine ? 'TÚ' : this.online || this.mode === 'cpu' ? 'RIVAL' : 'JUGADOR 2';
+    const [myName, rivalName] = this.online?.names ?? [];
+    s.el.querySelector('h3').textContent = mine ? (myName ? `TÚ · ${myName}` : 'TÚ') : rivalName || (this.online || this.mode === 'cpu' ? 'RIVAL' : 'JUGADOR 2');
     s.el.querySelector('.nm').textContent = cfg.name;
     s.el.querySelector('.badges').innerHTML = random ? '' : groupBadges(cfg);
     s.el.querySelector('.tag').textContent = cfg.tagline || '';
@@ -224,14 +225,14 @@ export class SelectScreen {
   }
 
   /** Entra en la selección online manejando el lado `side`; con null vuelve a la local. */
-  setOnline(side, pick, onPick) {
+  setOnline(side, pick, onPick, names) {
     if (side === null) {
       if (!this.online) return;
       this.online = null;
       this.picks = this.localPicks;
     } else {
       if (!this.online) this.localPicks = [...this.picks];
-      this.online = { side, onPick, locked: false };
+      this.online = { side, onPick, names, locked: false };
       this.picks[side] = pick;
     }
     const on = !!this.online;

@@ -8,7 +8,7 @@
 // la partida se cierra y se pide seguir contra el bot (on.fallback).
 //
 // Mensajes ctl:
-//   hola{v, rosterHash, uid}                        al abrirse (o rehacerse) la conexión
+//   hola{v, rosterHash, uid, nombre?}               al abrirse (o rehacerse) la conexión
 //   yo{pick, ficha?, sel, listo, revancha, preparado, ausente, fin}   ficha: solo con luchador propio
 //        estado completo de quien lo manda; se repite en cada cambio, así que no se pierde nada
 //        al reconectar. Los campos numéricos llevan el número de combate al que se refieren.
@@ -26,6 +26,7 @@ import { mix, HASH_START } from './checksum.js';
 import { Match } from '../engine/match.js';
 import { ROSTER } from '../characters/roster.js';
 import { buildCustom } from '../characters/custom.js';
+import { mostrable } from '../nombreUsuario.js';
 import { ESTILOS, ULTIS, REMATES, limpiarFicha } from '../characters/piezas.js';
 
 const SLOW_S = 1; // espera a partir de la cual se avisa
@@ -102,9 +103,14 @@ export class OnlineGame {
    *                      fallback({side, pick, rivalPick, ready})  seguir contra el bot; vacío
    *                      si no se llegó a conectar }
    * @param ficha       la de mi luchador propio
+   * @param nombre      mi nombre de usuario ('' sin perfil)
+   * @param oculto      (nombre) → true si no se quiere ver ese nombre de rival
    * @param deaf        pruebas: ignora al rival, como si no se pudiera conectar con él
    */
-  constructor({ controller, matchOpts, pickFor, on, ficha, deaf = false }) {
+  constructor({ controller, matchOpts, pickFor, on, ficha, nombre = '', oculto = () => false, deaf = false }) {
+    this.oculto = oculto;
+    this.name = nombre;
+    this.rivalName = '';
     this.ficha = limpiarFicha(ficha);
     this.controller = controller;
     this.matchOpts = matchOpts;
@@ -224,7 +230,7 @@ export class OnlineGame {
   /** Conexión directa abierta (o rehecha: se repite lo que haya podido perderse). */
   opened() {
     if (this.closed) return;
-    this.peer.sendCtl({ t: 'hola', v: PROTO, rosterHash: rosterHash(), uid: this.uid });
+    this.peer.sendCtl({ t: 'hola', v: PROTO, rosterHash: rosterHash(), uid: this.uid, nombre: this.name || undefined });
     if (this.rivalUid !== null) this.sendState();
     if (this.proposal) this.peer.sendCtl(this.proposal);
   }
@@ -265,6 +271,8 @@ export class OnlineGame {
     const someoneElse = this.rivalUid !== null; // ha recargado la página o es otro
     if (someoneElse) this.reset();
     this.rivalUid = msg.uid;
+    const name = mostrable(msg.nombre); // lo manda el otro dispositivo: se vuelve a filtrar
+    this.rivalName = this.oculto(name) ? '' : name;
     this.enterSelect();
   }
 
@@ -597,7 +605,7 @@ export class OnlineGame {
   /** El rival de la cola no ha llegado a pelear: se cierra sin avisar de ningún error. */
   handOver() {
     const met = this.rivalUid !== null;
-    const from = met ? { side: this.side, pick: this.pick, rivalPick: this.them?.pick, ready: this.isReady } : {};
+    const from = met ? { side: this.side, pick: this.pick, rivalPick: this.them?.pick, ready: this.isReady, rivalName: this.rivalName } : {};
     this.leave(false);
     this.on.fallback?.(from);
   }

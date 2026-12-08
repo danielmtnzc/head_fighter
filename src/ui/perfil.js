@@ -1,11 +1,10 @@
 // Pantalla CUENTA Y AMIGOS (src/cuenta.js). Sin perfil, explica qué se guarda y lo crea; con perfil,
 // nombre, código, amigos, copia del progreso y borrado.
 import * as cuenta from '../cuenta.js';
-import { NOMBRES, APODOS } from '../characters/piezas.js'; // las mismas listas que worker/src/api.js
 import { sfx } from '../engine/audio.js';
 import { ask, toast } from './modal.js';
 
-const MARCA = { google: 'GOOGLE', apple: 'APPLE' };
+export const MARCA = { google: 'GOOGLE', apple: 'APPLE' };
 const EN_USO = 'Ese correo ya tiene cuenta. Entra como la creaste (Google o Apple).';
 
 const ERRORS = {
@@ -22,13 +21,16 @@ const ERRORS = {
   conflicto: 'La copia ha cambiado desde otro dispositivo. Elige cuál se queda.',
   parcial: 'Datos borrados, pero queda tu acceso con Google o Apple. Entra otra vez y bórralo de nuevo.',
   sesion: 'Tu sesión ha caducado. Vuelve a entrar.',
+  'nombre-formato': 'De 3 a 14 letras o números.',
+  prohibido: 'Ese nombre no está permitido.',
+  espera: 'Todavía no puedes cambiar de nombre.',
   'auth/email-already-in-use': EN_USO,
   'auth/account-exists-with-different-credential': EN_USO,
 };
 const CLOSED = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'];
 
 /** Elemento con clase, texto y hijos. Todo lo que viene del servidor entra como texto. */
-function el(tag, cls, text, ...children) {
+export function el(tag, cls, text, ...children) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text) e.textContent = text;
@@ -37,8 +39,8 @@ function el(tag, cls, text, ...children) {
 }
 
 export class ProfileScreen {
-  constructor() {
-    this.body = document.querySelector('#screen-account .cu-body');
+  constructor(body = document.querySelector('#screen-account .cu-body')) {
+    this.body = body;
     this.turn = 0; // lo que llega tarde (tras salir o volver a entrar) se descarta
     this.busy = false;
   }
@@ -122,26 +124,12 @@ export class ProfileScreen {
     this.body.replaceChildren(
       el('div', 'cu-card cu-center', '',
         el('h3', '', 'TU PERFIL'),
-        el('p', '', 'Con un perfil puedes añadir amigos y guardar una copia de tu progreso. Para crearlo no pedimos nombre ni correo: se crea una cuenta anónima en Google (Firebase) y se guardan en nuestro servidor un nombre al azar, tu código, tus amigos y tu progreso. Puedes borrar la cuenta cuando quieras.'),
+        el('p', '', 'Con un perfil puedes añadir amigos y guardar una copia de tu progreso. Para crearlo no pedimos nombre ni correo: se crea una cuenta anónima en Google (Firebase) y se guardan en nuestro servidor un nombre (al azar hasta que elijas otro en Ajustes), tu código, tus amigos y tu progreso. Puedes borrar la cuenta cuando quieras.'),
         actions),
     );
   }
 
   cardMe() {
-    const [first, second] = this.me.nombre.split(' ');
-    const select = (list, value) => {
-      const s = el('select', 'cu-select', '', ...list.map((n, i) => new Option(n, i)));
-      s.value = Math.max(0, list.indexOf(value));
-      return s;
-    };
-    const a = select(NOMBRES, first);
-    const b = select(APODOS, second);
-    for (const s of [a, b]) {
-      s.addEventListener('change', () => this.run(() => cuenta.cambiarNombre(+a.value, +b.value), (me) => {
-        this.me = me;
-        toast('Nombre cambiado');
-      }));
-    }
     const copy = async () => {
       try {
         await navigator.clipboard.writeText(this.me.codigo);
@@ -160,8 +148,6 @@ export class ProfileScreen {
       close: 'NO',
     });
     return el('div', 'cu-card', '',
-      el('h3', '', 'TU NOMBRE'),
-      el('div', 'cu-row', '', a, b),
       el('h3', '', 'TU CÓDIGO'),
       el('div', 'cu-row', '', el('b', 'cu-code', this.me.codigo), this.button('COPIAR', copy), this.button('CAMBIAR', renew)));
   }

@@ -11,5 +11,8 @@ const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|10(\.\d+){3}|192\.168(\.\d+
 
 const host = globalThis.location?.hostname || 'localhost';
 
+// la app se sirve desde https://localhost y tiene que usar el publicado
+const nativa = !!globalThis.Capacitor?.isNativePlatform?.();
+
 /** En el PC o en la red local se usa el Worker de desarrollo (`npm run dev` en worker/). */
-export const WORKER_URL = LOCAL_HOST.test(host) ? `ws://${host}:8787` : PRODUCTION_URL;
+export const WORKER_URL = !nativa && LOCAL_HOST.test(host) ? `ws://${host}:8787` : PRODUCTION_URL;

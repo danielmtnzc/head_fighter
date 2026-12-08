@@ -102,6 +102,13 @@ export async function startMatch(db, uid, room, n, now = Date.now()) {
   }
   await db.prepare('DELETE FROM partidas WHERE (a = ?1 OR b = ?1) AND creada < ?2').bind(uid, now - KEEP_MS).run();
   const [mine, other] = room?.seat === 1 ? ['b', 'a'] : ['a', 'b'];
+  if (room) {
+    // el asiento queda para la primera cuenta que lo usa: si no, un solo jugador podría sentar a
+    // varias suyas contra el mismo rival (trofeos y denuncias). «;» es el carácter tras «:»
+    const prefix = `${room.id}:${room.round}`;
+    const taken = await db.prepare(`SELECT 1 AS si FROM partidas WHERE id >= ?1 AND id < ?2 AND ${mine} <> ?3`).bind(`${prefix}:`, `${prefix};`, uid).first();
+    if (taken) throw new Fail(409, 'ocupada');
+  }
   await db.prepare('INSERT OR IGNORE INTO partidas (id, creada) VALUES (?, ?)').bind(id, now).run();
   await db.prepare(`UPDATE partidas SET ${mine} = ?2 WHERE id = ?1 AND estado = 'abierta' AND ${mine} IS NULL AND IFNULL(${other}, '') <> ?2`).bind(id, uid).run();
   const row = await db.prepare('SELECT * FROM partidas WHERE id = ?').bind(id).first();

@@ -6,14 +6,19 @@
 import { FIREBASE } from './firebaseConfig.js';
 import { cargarFirebase } from './firebaseApp.js';
 import { WORKER_URL } from './net/config.js';
+import { NATIVA, tokenGoogle } from './app.js';
 import * as progreso from './progreso.js';
+import { mostrable } from './nombreUsuario.js';
 
 const API = `${WORKER_URL.replace(/^ws/, 'http')}/api`;
 
 export const disponible = !!FIREBASE;
-export const PROVEEDORES = ['google', 'apple'].filter((p) => FIREBASE?.[p]); // los activados
+// los activados; en la app solo Google, que tiene acceso nativo (Apple llegará con el iPhone)
+export const PROVEEDORES = (NATIVA ? ['google'] : ['google', 'apple']).filter((p) => FIREBASE?.[p]);
 export const tienePerfil = () => progreso.get().ajustes.cuenta;
 export const copiaActiva = () => progreso.get().ajustes.copia;
+/** El nombre que verán los rivales ('' sin perfil). */
+export const miNombre = () => (disponible && tienePerfil() ? mostrable(progreso.get().ajustes.nombre) : '');
 
 let carga = null; // promesa de { api, auth }
 
@@ -21,7 +26,8 @@ let carga = null; // promesa de { api, auth }
 export function preparar() {
   carga ??= cargarFirebase('auth')
     .then(async ({ api, app }) => {
-      const auth = api.getAuth(app);
+      // en la app, getAuth intenta preparar las ventanas de acceso y puede quedarse colgado
+      const auth = NATIVA ? api.initializeAuth(app, { persistence: api.indexedDBLocalPersistence }) : api.getAuth(app);
       await auth.authStateReady();
       return { api, auth };
     })
@@ -76,7 +82,13 @@ async function comprobarServidor() {
 
 const marcar = (cambios) => progreso.mutate((d) => Object.assign(d.ajustes, cambios));
 
-/** Mi ficha {codigo, nombre, trofeos}, o null si la sesión se ha perdido. */
+/** Guarda el nombre para tenerlo al jugar online sin volver a pedirlo. */
+function recordarNombre(me) {
+  marcar({ nombre: me.nombre });
+  return me;
+}
+
+/** Mi ficha {codigo, nombre, trofeos, nombreGratis, nombreLibre}, o null si la sesión se ha perdido. */
 export async function yo() {
   const { auth } = await listo();
   if (!auth.currentUser) {
@@ -84,7 +96,7 @@ export async function yo() {
     return null;
   }
   try {
-    return await pedir('GET', '/yo');
+    return recordarNombre(await pedir('GET', '/yo'));
   } catch (e) {
     if (e.code !== 'sin-cuenta') throw e;
     marcar({ cuenta: false, copia: false }); // borrada desde otro dispositivo: no se vuelve a crear sola
@@ -96,7 +108,7 @@ export async function crear() {
   const { api, auth } = await listo();
   await comprobarServidor();
   if (!auth.currentUser) await api.signInAnonymously(auth);
-  const me = await pedir('POST', '/yo');
+  const me = recordarNombre(await pedir('POST', '/yo'));
   olvidarCopia();
   marcar({ cuenta: true });
   await revisarCopia();
@@ -131,11 +143,12 @@ export async function acceder(nombre) {
   const { api, auth } = sesion;
   const provider = nuevoProveedor(api, nombre);
   await trasEntrar(async () => {
-    if (!auth.currentUser) return api.signInWithPopup(auth, provider);
+    const nativa = NATIVA && api.GoogleAuthProvider.credential(await tokenGoogle());
+    if (!auth.currentUser) return nativa ? api.signInWithCredential(auth, nativa) : api.signInWithPopup(auth, provider);
     try {
-      return await api.linkWithPopup(auth.currentUser, provider);
+      return await (nativa ? api.linkWithCredential(auth.currentUser, nativa) : api.linkWithPopup(auth.currentUser, provider));
     } catch (e) {
-      const credencial = e.code === 'auth/credential-already-in-use' && claseDe(api, nombre).credentialFromError(e);
+      const credencial = e.code === 'auth/credential-already-in-use' && (nativa || claseDe(api, nombre).credentialFromError(e));
       if (!credencial) throw e;
       throw Object.assign(new ErrorCuenta('ocupada'), { credencial });
     }
@@ -167,13 +180,13 @@ async function trasEntrar(entrar) {
     if (auth.currentUser?.uid === anterior) marcar({ copia });
   }
   if (auth.currentUser.uid !== anterior) olvidarCopia();
-  await pedir('POST', '/yo');
+  recordarNombre(await pedir('POST', '/yo'));
   marcar({ cuenta: true });
   if (!copiaActiva()) await revisarCopia();
 }
 
 // ------------------------------------------------------------ nombre, código y amigos
-export const cambiarNombre = (a, b) => pedir('PUT', '/nombre', { a, b });
+export const cambiarNombre = async (nombre) => recordarNombre(await pedir('PUT', '/nombre', { nombre }));
 export const cambiarCodigo = () => pedir('POST', '/codigo');
 /** Tú y tus amigos esta semana: { filas, dias }. */
 export const liga = () => pedir('GET', '/liga');
@@ -216,7 +229,10 @@ export async function copiar(extra) {
 export function calentar() {
   if (!disponible || !tienePerfil()) return;
   listo()
-    .then(({ auth }) => auth.currentUser?.getIdToken())
+    .then(async ({ auth }) => {
+      await auth.currentUser?.getIdToken();
+      if (!progreso.get().ajustes.nombre) await yo(); // perfiles de antes de guardar el nombre aquí
+    })
     .catch(() => {});
 }
 
@@ -257,7 +273,9 @@ export async function borrar() {
   const user = auth.currentUser;
   const con = proveedor();
   if (user && con) {
-    const res = await api.reauthenticateWithPopup(user, nuevoProveedor(api, con));
+    const res = NATIVA
+      ? await api.reauthenticateWithCredential(user, api.GoogleAuthProvider.credential(await tokenGoogle()))
+      : await api.reauthenticateWithPopup(user, nuevoProveedor(api, con));
     // Apple exige revocar su permiso al borrar la cuenta
     const token = con === 'apple' && api.OAuthProvider.credentialFromResult(res)?.accessToken;
     if (token) await api.revokeAccessToken(auth, token).catch(() => {});

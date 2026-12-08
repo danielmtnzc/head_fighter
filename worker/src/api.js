@@ -1,7 +1,8 @@
 // API de cuentas, amigos y copia del progreso (D1). Todas las rutas llevan
 // `Authorization: Bearer <token de Firebase>` y actúan solo sobre la cuenta de ese token.
 //   POST   /api/yo            crea la cuenta si no existe → {codigo, nombre, trofeos} · GET no crea
-//   PUT    /api/nombre        {a, b}: posiciones en las listas de nombres
+//   PUT    /api/nombre        {nombre} (src/nombreUsuario.js); 400 `nombre-formato` o `prohibido`, 409 `espera`
+//          /api/yo da además {nombreGratis, nombreLibre}: cambios sin plazo y desde cuándo puede el siguiente
 //   POST   /api/codigo        cambia tu código de amigo (si se ha difundido)
 //   DELETE /api/cuenta        borra todo lo guardado → {usuario}: si también el de Firebase (usuario.js)
 //   GET    /api/progreso      → {json, actualizado}
@@ -12,26 +13,22 @@
 //   POST   /api/partida       combate online que empieza: {sala, token, emparejado, n} o {} (bot) → {id}
 //   POST   /api/resultado     {id, resultado} → {estado, trofeos}  (liga.js)
 //   GET    /api/liga          tú y tus amigos esta semana
+//   POST   /api/denuncia      {id} de una partida: denuncia el nombre del rival (denuncias.js)
 // Errores: {error}. Sin D1 o sin FIREBASE_PROJECT_ID responde 503.
 import { originAllowed, within } from './comun.js';
 import { Fail } from './fallo.js';
 import { startMatch, report, league } from './liga.js';
 import { deleteAuthUser } from './usuario.js';
+import { accuse } from './denuncias.js';
+import { revisar, nombreAlAzar, CAMBIOS_GRATIS, ESPERA_MS } from '../../src/nombreUsuario.js';
 
 const MAX_SAVE = 32 * 1024;
 export const MAX_FRIENDS = 100;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32: sin 0/O ni 1/I
 const CODE = new RegExp(`^[${ALPHABET}]{8}$`);
-// los nombres salen de listas: no hay texto libre que moderar
-export const NOMBRES = ['Botijo', 'Jamón', 'Tractor', 'Cometa', 'Pimiento', 'Trueno', 'Melón', 'Búho', 'Rayo', 'Garbanzo', 'Yunque', 'Erizo'];
-export const APODOS = ['Veloz', 'Feroz', 'Legendario', 'Imparable', 'Valiente', 'Sigiloso', 'Colosal', 'Eléctrico', 'Audaz', 'Brillante', 'Tenaz', 'Estelar'];
-
 const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
 const newCode = () => Array.from(randomBytes(8), (b) => ALPHABET[b & 31]).join('');
-const newName = () => {
-  const [a, b] = randomBytes(2);
-  return `${NOMBRES[a % NOMBRES.length]} ${APODOS[b % APODOS.length]}`;
-};
+const newName = () => nombreAlAzar(() => randomBytes(1)[0] / 256);
 
 /** Cuerpo de la petición como objeto JSON, sin leer más de `max` bytes. */
 async function readObject(request, max) {
@@ -58,7 +55,13 @@ async function readObject(request, max) {
   return data;
 }
 
-const player = (db, uid) => db.prepare('SELECT codigo, nombre, trofeos FROM jugadores WHERE uid = ?').bind(uid).first();
+async function player(db, uid) {
+  const row = await db.prepare('SELECT codigo, nombre, trofeos, nombre_cambios, nombre_desde FROM jugadores WHERE uid = ?').bind(uid).first();
+  if (!row) return null;
+  const { nombre_cambios: changes, nombre_desde: since, ...me } = row;
+  const free = Math.max(0, CAMBIOS_GRATIS - changes);
+  return { ...me, nombreGratis: free, nombreLibre: free ? 0 : since + ESPERA_MS };
+}
 
 async function createPlayer(db, uid) {
   for (let i = 0; i < 5; i++) {
@@ -92,6 +95,7 @@ async function route(request, env, uid, path) {
       db.prepare('DELETE FROM progreso WHERE uid = ?').bind(uid),
       db.prepare('DELETE FROM partidas WHERE a = ?1 OR b = ?1').bind(uid),
       db.prepare('DELETE FROM parejas WHERE a = ?1 OR b = ?1').bind(uid),
+      db.prepare('DELETE FROM denuncias WHERE denunciado = ?1 OR denunciante = ?1').bind(uid),
       db.prepare('DELETE FROM jugadores WHERE uid = ?').bind(uid),
     ]);
     return { ok: true, usuario: await deleteAuthUser(env, uid) };
@@ -102,6 +106,7 @@ async function route(request, env, uid, path) {
   if (is('GET', '/yo')) return player(db, uid);
   if (is('GET', '/liga')) return league(db, uid);
   if (is('POST', '/resultado')) return report(db, uid, await readObject(request, 256));
+  if (is('POST', '/denuncia')) return accuse(db, uid, await readObject(request, 256), newName);
   if (is('POST', '/partida')) {
     const body = await readObject(request, 256);
     if (!body.sala) return startMatch(db, uid, null, 0);
@@ -110,10 +115,17 @@ async function route(request, env, uid, path) {
   }
 
   if (is('PUT', '/nombre')) {
-    const { a, b } = await readObject(request, 256);
-    if (!Number.isInteger(a) || !Number.isInteger(b) || !NOMBRES[a] || !APODOS[b]) throw new Fail(400, 'formato');
-    await db.prepare('UPDATE jugadores SET nombre = ? WHERE uid = ?').bind(`${NOMBRES[a]} ${APODOS[b]}`, uid).run();
-    return player(db, uid);
+    const { nombre, error } = revisar((await readObject(request, 256)).nombre);
+    if (error) throw new Fail(400, error === 'formato' ? 'nombre-formato' : error);
+    const now = Date.now();
+    // el plazo va en el WHERE: dos peticiones a la vez no se lo saltan
+    await db
+      .prepare('UPDATE jugadores SET nombre = ?1, nombre_cambios = nombre_cambios + 1, nombre_desde = ?3 WHERE uid = ?2 AND nombre <> ?1 AND (nombre_cambios < ?4 OR nombre_desde <= ?5)')
+      .bind(nombre, uid, now, CAMBIOS_GRATIS, now - ESPERA_MS)
+      .run();
+    const me = await player(db, uid);
+    if (me.nombre !== nombre) throw new Fail(409, 'espera');
+    return me;
   }
   if (is('POST', '/codigo')) {
     for (let i = 0; i < 5; i++) {

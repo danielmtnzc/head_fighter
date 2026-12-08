@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Icono de Head Fighter: dos cabezones chocando. Para el icono adaptable de Android hay
+       que reducir las cabezas (círculo central de radio 338) o se recortan. -->
+  <defs>
+    <radialGradient id="cielo" cx="50%" cy="50%" r="70%">
+      <stop offset="0" stop-color="#ff7a8a"/>
+      <stop offset=".45" stop-color="#6a1fa0"/>
+      <stop offset="1" stop-color="#160a35"/>
+    </radialGradient>
+  </defs>
+
+  <g id="fondo">
+    <rect width="1024" height="1024" fill="url(#cielo)"/>
+    <g fill="#fff" opacity=".07">
+      <path id="rayo" d="M512 512 L440 -220 L584 -220 Z"/>
+      <use href="#rayo" transform="rotate(36 512 512)"/>
+      <use href="#rayo" transform="rotate(72 512 512)"/>
+      <use href="#rayo" transform="rotate(108 512 512)"/>
+      <use href="#rayo" transform="rotate(144 512 512)"/>
+      <use href="#rayo" transform="rotate(180 512 512)"/>
+      <use href="#rayo" transform="rotate(216 512 512)"/>
+      <use href="#rayo" transform="rotate(252 512 512)"/>
+      <use href="#rayo" transform="rotate(288 512 512)"/>
+      <use href="#rayo" transform="rotate(324 512 512)"/>
+    </g>
+  </g>
+
+  <g transform="translate(512 512) scale(1.18) translate(-512 -512)" stroke="#1a1026" stroke-width="18" stroke-linejoin="round" stroke-linecap="round">
+    <!-- estallido del choque, detrás de las cabezas -->
+    <path fill="#fff" d="M512 150 L552 318 L660 218 L628 372 L790 340 L664 450 L860 512 L664 574 L790 700 L628 656 L668 820 L552 710 L512 880 L472 710 L356 820 L396 656 L234 700 L360 574 L164 512 L360 450 L234 340 L396 372 L364 218 L472 318 Z"/>
+
+    <!-- cabeza izquierda: cinta amarilla -->
+    <g transform="rotate(9 340 530)">
+      <path fill="#ffd23f" d="M200 462 L92 410 L132 478 L78 520 L196 520 Z"/>
+      <circle cx="340" cy="530" r="178" fill="#f2c39b"/>
+      <path fill="#4a2c20" d="M170 480 C150 380 220 322 262 330 L268 288 L316 322 L352 270 L386 326 L452 300 L440 352 C490 372 512 420 510 458 C420 418 270 420 170 480 Z"/>
+      <path fill="#ffd23f" d="M166 466 C260 410 420 404 512 452 L515 498 C420 456 270 462 164 520 Z"/>
+      <circle cx="226" cy="570" r="38" fill="#f2c39b"/>
+      <path fill="none" stroke-width="12" d="M218 556 Q244 570 226 590"/>
+      <ellipse cx="420" cy="548" rx="40" ry="34" fill="#fff" stroke-width="12"/>
+      <circle cx="438" cy="552" r="17" fill="#1a1026" stroke="none"/>
+      <path fill="none" stroke-width="28" d="M364 492 L472 530"/>
+      <path fill="#fff" stroke-width="14" d="M372 622 Q430 640 494 614 Q484 672 430 678 Q386 674 372 622 Z"/>
+      <path fill="none" stroke-width="9" d="M382 646 Q432 658 486 638 M412 632 L414 672 M450 630 L452 670"/>
+    </g>
+
+    <!-- cabeza derecha: cresta y cinta roja -->
+    <g transform="rotate(-9 684 530)">
+      <path fill="#ff3d5a" d="M824 462 L932 410 L892 478 L946 520 L828 520 Z"/>
+      <circle cx="684" cy="530" r="178" fill="#a86a45"/>
+      <path fill="#221535" d="M572 396 L548 300 L624 332 L636 244 L698 314 L750 238 L762 332 L840 304 L810 400 C740 350 640 346 572 396 Z"/>
+      <path fill="#ff3d5a" d="M858 466 C764 410 604 404 512 452 L509 498 C604 456 754 462 860 520 Z"/>
+      <circle cx="798" cy="570" r="38" fill="#a86a45"/>
+      <path fill="none" stroke-width="12" d="M806 556 Q780 570 798 590"/>
+      <ellipse cx="604" cy="548" rx="40" ry="34" fill="#fff" stroke-width="12"/>
+      <circle cx="586" cy="552" r="17" fill="#1a1026" stroke="none"/>
+      <path fill="none" stroke-width="28" d="M660 492 L552 530"/>
+      <path fill="#fff" stroke-width="14" d="M652 622 Q594 640 530 614 Q540 672 594 678 Q638 674 652 622 Z"/>
+      <path fill="none" stroke-width="9" d="M642 646 Q592 658 538 638 M612 632 L610 672 M574 630 L572 670"/>
+    </g>
+
+    <!-- chispas del cabezazo -->
+    <path fill="#ffd23f" stroke-width="14" d="M512 296 L532 372 L592 352 L552 408 L512 394 L472 408 L432 352 L492 372 Z"/>
+  </g>
+</svg>

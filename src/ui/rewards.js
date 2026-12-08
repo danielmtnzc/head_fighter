@@ -57,7 +57,10 @@ export class RewardPanel {
   renderSeries(s) {
     this.series.classList.toggle('hidden', !s || s.yo + s.rival + s.empates < 1);
     if (!s) return;
-    this.series.innerHTML = `<span class="s-me">TÚ</span><b class="s-score"><em class="${s.yo > s.rival ? 'lead' : ''}">${s.yo}</em>–<em class="${s.rival > s.yo ? 'lead' : ''}">${s.rival}</em></b><span class="s-rival">${s.rivalName}</span>`;
+    this.series.innerHTML = `<span class="s-me"></span><b class="s-score"><em class="${s.yo > s.rival ? 'lead' : ''}">${s.yo}</em>–<em class="${s.rival > s.yo ? 'lead' : ''}">${s.rival}</em></b><span class="s-rival"></span>`;
+    // los nombres son de jugadores: como texto, nunca como HTML
+    this.series.querySelector('.s-me').textContent = s.meName;
+    this.series.querySelector('.s-rival').textContent = s.rivalName;
   }
 
   renderStreak() {

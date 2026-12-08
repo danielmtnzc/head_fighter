@@ -10,12 +10,13 @@ import { sfx } from '../engine/audio.js';
 import { chestHTML } from './chests.js';
 import { STATS } from './select.js';
 import { PATH_SVG } from './stats.js';
-import { adLabel } from './modal.js';
+import { adLabel, ask } from './modal.js';
 import { canShowAd } from '../ads.js';
 
 const LEVELS = ['FÁCIL', 'NORMAL', 'DIFÍCIL'];
 const { w: W, h: H } = POSE_BOX;
-const ROOM = 300; // alto disponible para el luchador
+const ROOM = 318; // alto disponible para el luchador
+const FEET = 14; // margen bajo los pies
 const heightOf = ({ head, body }) => (88 + 40 * (head.size || 1) + ((body.legs || 1) - 1) * 21) * (body.scale || 1);
 
 export class ArcadeScreen {
@@ -61,7 +62,12 @@ export class ArcadeScreen {
     // ascensión: elegir vuelta antes del primer combate
     this.asc.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-v]');
-      if (!b || b.disabled) return;
+      if (!b) {
+        // todo lo que no son flechas abre la explicación
+        sfx.select();
+        return this.help();
+      }
+      if (b.disabled) return;
       sfx.select();
       const run = arcade.current();
       arcade.startRun(run.me, Number(b.dataset.v));
@@ -121,7 +127,20 @@ export class ArcadeScreen {
     s.look = look;
     s.fighter = new Fighter(look, s.side);
     s.fighter.state = 'idle';
-    s.scale = Math.min(2.3, ROOM / heightOf(look)) * (s === this.preview ? 0.8 : 1); // la ficha celebra con los brazos abiertos
+    // pelos, coronas y sombreros sobresalen de la altura teórica: se mide para no cortar cabezas
+    s.scale = Math.min(2.3, ROOM / heightOf(look), (H - FEET - 6) / this.topOf(s)) * (s === this.preview ? 0.8 : 1); // la ficha celebra con los brazos abiertos
+  }
+
+  /** Alto real del luchador a escala 1, de los pies al píxel más alto que se pinta. */
+  topOf({ canvas, ctx, fighter }) {
+    const base = canvas.height - 20;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawFighterPreview(ctx, fighter, canvas.width / 2, base, 2);
+    const { data } = ctx.getImageData(0, 0, canvas.width, base);
+    let i = 3;
+    while (i < data.length && data[i] < 60) i += 4;
+    return (base - Math.floor(i / 4 / canvas.width)) / 2;
   }
 
   draw(s, dt) {
@@ -135,7 +154,7 @@ export class ArcadeScreen {
     const c = s.ctx;
     c.setTransform(2, 0, 0, 2, 0, 0);
     c.clearRect(0, 0, W, H);
-    drawFighterPreview(c, f, W / 2, H - 14, s.scale);
+    drawFighterPreview(c, f, W / 2, H - FEET, s.scale);
   }
 
   tick(dt) {
@@ -144,25 +163,69 @@ export class ArcadeScreen {
   }
 
   /**
-   * Selector de vuelta (solo antes del primer combate y con la 2.ª abierta): ⏮ a la 1, ◀ ▶ de una en
-   * una y ⏭ a la más alta abierta. Debajo, el tramo de la curva, lo que endurece y la Locura si la hay.
+   * Selector de vuelta (flechas solo antes del primer combate y con la 2.ª abierta): ⏮ a la 1, ◀ ▶ de
+   * una en una y ⏭ a la más alta abierta. El centro (vuelta, tramo, Locura y «?») abre la explicación.
    */
   renderAscension(run) {
     const open = arcade.vueltaAbierta();
     const v = run.vuelta;
     const choosing = !arcade.saved() && open > 1;
-    const h = arcade.dureza(v);
-    const x = (n) => `×${n.toFixed(n < 10 ? 2 : 1).replace(/\.?0+$/, '').replace('.', ',')}`;
+    const { locura } = arcade.dureza(v);
     const tramo = arcade.tramo(v);
-    const info = v > 1 ? `<small>Rivales: vida ${x(h.vida)} · pegada ${x(h.pegada)} · CPU difícil · puntos ${x(h.trofeos)}</small>` : `<small>${open > 1 ? 'El arcade de siempre' : 'Vence al jefe y se abre la vuelta 2: más dura, y así sin fin'}</small>`;
-    const loc = h.locura ? `<i class="asc-loc" style="--lc:${h.locura.color}">${h.locura.nombre}</i>` : '';
+    const loc = locura ? `<i class="asc-loc" style="--lc:${locura.color}">${locura.nombre}</i>` : '';
     const btn = (to, label, aria, off) => `<button data-v="${to}" aria-label="${aria}" ${off ? 'disabled' : ''}>${label}</button>`;
-    this.asc.classList.remove('hidden');
     this.asc.classList.toggle('locked', !choosing);
     this.asc.dataset.tramo = tramo;
     this.asc.innerHTML = `${choosing ? btn(1, '⏮', 'Primera vuelta', v <= 1) + btn(v - 1, '◀', 'Vuelta anterior', v <= 1) : ''}
-      <div class="asc-mid"><b>VUELTA ${v} <em>${tramo}</em>${loc}</b>${info}</div>
+      <button class="asc-help" aria-label="Vuelta ${v}: qué son las vueltas">
+        <span class="asc-mid"><b>VUELTA ${v}</b><span><em>${tramo}</em>${loc}</span></span><i>?</i>
+      </button>
       ${choosing ? btn(v + 1, '▶', 'Vuelta siguiente', v >= open) + btn(open, '⏭', 'Vuelta más alta', v >= open) : ''}`;
+  }
+
+  /** Ventana del «?»: el recorrido, lo que tiene la vuelta elegida, las reglas y la escala de tramos. */
+  help() {
+    const v = arcade.current().vuelta;
+    const h = arcade.dureza(v);
+    const a = progreso.get().arcade;
+    const first = v <= 1 ? !a.completado : v > (a.vueltaMax || 0);
+    const premio = arcade.premioVuelta(v, first);
+    const x = (n) => `×${n.toFixed(n < 10 ? 2 : 1).replace(/\.?0+$/, '').replace('.', ',')}`;
+    const tile = (label, val, note = '') => `<div><small>${label}</small><b>${val}</b>${note && `<i>${note}</i>`}</div>`;
+    const tiles = v > 1
+      ? tile('VIDA RIVAL', x(h.vida), `Jefe ${x(h.vidaJefe)}`) + tile('PEGADA RIVAL', x(h.pegada), `Jefe ${x(h.pegadaJefe)}`) + tile('CPU', 'DIFÍCIL') + tile('PUNTOS', x(h.trofeos))
+      : tile('VIDA RIVAL', 'NORMAL') + tile('PEGADA RIVAL', 'NORMAL') + tile('CPU', 'SUBE', 'de fácil a difícil') + tile('PUNTOS', 'NORMAL');
+    const next = (Math.floor(v / 3) + 1) * 3;
+    const locura = h.locura ? `Esta vuelta lleva <b>${h.locura.nombre}</b>` : `La próxima, <b>${arcade.locuraDe(next).nombre}</b> en la vuelta ${next}`;
+    const rule = (icon, title, text) => `<li><span>${icon}</span><p><b>${title}</b>${text}</p></li>`;
+    const tramos = [['1', 'NORMAL'], ['2-5', 'ASUMIBLE'], ['6-10', 'DURA'], ['11-15', 'EL MURO'], ['16+', 'IMPOSIBLE']]
+      .map(([n, t]) => `<div data-tramo="${t}" class="${t === arcade.tramo(v) ? 'on' : ''}"><b>${t}</b><small>${n}</small></div>`)
+      .join('');
+    ask({
+      title: 'LAS VUELTAS',
+      cls: 'asc-modal',
+      close: '¡ENTENDIDO!',
+      html: `<div class="am-path"><span>8 RIVALES</span><i>▶</i><span class="boss">EL BUITRE</span><i>▶</i><span class="open">SE ABRE LA SIGUIENTE VUELTA</span></div>
+        <div class="am-cols">
+          <section>
+            <h4>TU VUELTA ${v}</h4>
+            <div class="am-tiles">${tiles}</div>
+            <div class="am-prize">${chestHTML(premio.cofre, 3.4)}
+              <p><b>Al vencer al jefe${first ? ' por primera vez' : ' (repetida)'}</b>Cofre ${premio.cofre === 'epico' ? 'épico' : 'de oro'} y ${premio.monedas} monedas<br>Cada victoria: ${PATH_SVG}+${arcadeTrofeos(false, v)} (jefe +${arcadeTrofeos(true, v)})</p>
+            </div>
+            <div class="am-scale">${tramos}</div>
+          </section>
+          <section>
+            <h4>REGLAS</h4>
+            <ul>
+              ${rule('♥', `Tienes ${arcade.CONTINUES} corazones`, 'Si pierdes, ves un anuncio, gastas uno y repites ese rival. Sin corazones, empiezas de cero.')}
+              ${rule('⚠', 'Salir a medias es perder', 'Abandonar un combate cuenta como derrota. Entre combates puedes salir y seguir luego. El empate se repite gratis.')}
+              ${rule('⇄', 'Elige antes de empezar', 'Vuelta y luchador se fijan al primer combate. Puedes repetir vueltas.')}
+              ${rule('★', 'Locura cada 3 vueltas', `Reglas raras que valen para los dos. ${locura}.`)}
+            </ul>
+          </section>
+        </div>`,
+    });
   }
 
   /** Camino de casillas: vencidos con sello, el actual encendido y los que faltan en silueta. */

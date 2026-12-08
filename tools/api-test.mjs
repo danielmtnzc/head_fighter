@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { handleApi, MAX_FRIENDS } from '../worker/src/api.js';
 import { createVerifier } from '../worker/src/firebase.js';
+import { REPORTS } from '../worker/src/denuncias.js';
+import { revisar, mostrable } from '../src/nombreUsuario.js';
 import { startMatch, report, league, PAIR_CAP, DAY_CAP, MIN_MS, ALONE_MS, LEFT_MS } from '../worker/src/liga.js';
 
 let failures = 0;
@@ -13,7 +15,7 @@ const check = (name, ok, detail = '') => {
 };
 
 const sqlite = new DatabaseSync(':memory:');
-for (const file of ['0001_cuentas.sql', '0002_liga.sql']) sqlite.exec(readFileSync(new URL(`../worker/migrations/${file}`, import.meta.url), 'utf8'));
+for (const file of ['0001_cuentas.sql', '0002_liga.sql', '0003_nombre.sql', '0004_denuncias.sql']) sqlite.exec(readFileSync(new URL(`../worker/migrations/${file}`, import.meta.url), 'utf8'));
 /** Lo que usa la API de D1: prepare().bind().first/all/run y batch(). */
 const DB = {
   prepare(sql) {
@@ -91,9 +93,20 @@ const a2 = (await call('POST', '/yo', ana)).body;
 const b1 = (await call('POST', '/yo', bea)).body;
 check('crea la cuenta una sola vez', a1.codigo?.length === 8 && a1.codigo === a2.codigo && a1.codigo !== b1.codigo);
 check('no enseña el uid', !('uid' in a1));
-check('cambia el nombre', (await call('PUT', '/nombre', ana, { a: 0, b: 0 })).body.nombre === 'Botijo Veloz');
-check('nombre fuera de lista', (await call('PUT', '/nombre', ana, { a: 999, b: 0 })).status === 400);
-check('nombre con texto libre', (await call('PUT', '/nombre', ana, { a: 'push', b: 0 })).status === 400);
+const rename = (nombre) => call('PUT', '/nombre', ana, { nombre });
+check('de entrada, dos cambios sin plazo', a1.nombreGratis === 2 && a1.nombreLibre === 0);
+check('nombre corto, largo o con símbolos', (await rename('ab')).status === 400 && (await rename('a'.repeat(15))).status === 400 && (await rename('<b>Ana</b>')).status === 400);
+for (const malo of ['PutaAna', 'p.u.t.4', 'Mieeerda', 'el culo', 'Admin', 'Coño99', 'Admin2', 'Soporte9', 'Culo2']) check(`filtra «${malo}»`, (await rename(malo)).body.error === 'prohibido');
+for (const bueno of ['Mariano', 'Vehículo', 'Icono', 'Vergara']) check(`admite «${bueno}»`, revisar(bueno).nombre === bueno);
+check('un rival no cuela HTML tras un nombre al azar', mostrable('Botijo Veloz  <img src=x onerror=alert(1)>') === '' && mostrable('Botijo Veloz') === 'Botijo Veloz');
+const n1 = (await rename('  Ana   Pro ')).body;
+check('cambia el nombre y lo limpia', n1.nombre === 'Ana Pro' && n1.nombreGratis === 1, JSON.stringify(n1));
+check('repetir el mismo no gasta cambio', (await rename('Ana Pro')).body.nombreGratis === 1);
+const n2 = (await rename('Anita')).body;
+check('segunda corrección: ya hay plazo', n2.nombreGratis === 0 && n2.nombreLibre > Date.now() + 29 * 86400_000);
+check('antes del plazo no deja', (await rename('Otra')).status === 409);
+sqlite.exec(`UPDATE jugadores SET nombre_desde = nombre_desde - ${31 * 86400_000}`);
+check('pasado el plazo deja', (await rename('Otra')).body.nombre === 'Otra');
 
 // progreso
 check('sin copia aún', (await call('GET', '/progreso', ana)).body.json === null);
@@ -176,6 +189,7 @@ check('cara a cara desde mi lado', rival.perdidas > PAIR_CAP && rival.ganadas ==
 check('la semana siguiente la liga vuelve a cero', (await league(DB, 'ana', now + 7 * 86400_000)).filas.every((f) => f.puntos === 0));
 const ajeno = await startMatch(DB, 'ana', room('t', 0), 1, later());
 check('nadie informa por otro', await fails(report(DB, 'bea', { id: ajeno.id, resultado: 'victoria' }, later()), 404));
+check('un asiento no cambia de cuenta en la misma sala', await fails(startMatch(DB, 'carla', room('t', 0), 2, later()), 409));
 check('la misma cuenta no ocupa los dos asientos', await fails(startMatch(DB, 'ana', room('t', 1), 1, later()), 409));
 await startMatch(DB, 'ana', null, 0, later());
 check('dos altas seguidas se frenan', await fails(startMatch(DB, 'ana', null, 0, now + 1000), 429));
@@ -247,6 +261,31 @@ googleStatus = 403;
 const kept = await call('DELETE', '/cuenta', cleo, undefined, { e: admin });
 check('si Google lo rechaza, los datos se borran igual', kept.status === 200 && kept.body.usuario === false);
 globalThis.fetch = realFetch;
+
+// denuncias: hacen falta REPORTS personas que hayan jugado con el denunciado
+const ins = sqlite.prepare('INSERT INTO jugadores (uid, codigo, nombre, creado) VALUES (?, ?, ?, 0)');
+ins.run('malo', 'MALOMALO', 'Feucho');
+const nameOfBad = () => sqlite.prepare("SELECT nombre FROM jugadores WHERE uid = 'malo'").get().nombre;
+check('no se denuncia una partida ajena', (await call('POST', '/denuncia', bea, { id: 'no:1:1' })).status === 404);
+for (let i = 0; i < REPORTS; i++) {
+  const uid = `juez${i}`;
+  ins.run(uid, `JUEZJUE${i + 2}`, 'Juez');
+  sqlite.prepare('INSERT INTO partidas (id, a, b, creada) VALUES (?, ?, ?, 0)').run(`d:${i}`, uid, 'malo');
+  const tok = await token(uid);
+  await call('POST', '/denuncia', tok, { id: `d:${i}` });
+  await call('POST', '/denuncia', tok, { id: `d:${i}` }); // repetir no cuenta doble
+  check(`con ${i + 1} denuncias ${i + 1 < REPORTS ? 'sigue' : 'cambia'} el nombre`, (nameOfBad() === 'Feucho') === (i + 1 < REPORTS), nameOfBad());
+}
+ins.run('malo2', 'MALOMAL2', 'Feote');
+for (let i = 0; i < REPORTS; i++) {
+  const uid = `nuevo${i}`;
+  sqlite.prepare('INSERT INTO jugadores (uid, codigo, nombre, creado) VALUES (?, ?, ?, ?)').run(uid, `NUEVONU${i + 2}`, 'Nuevo', Date.now());
+  sqlite.prepare('INSERT INTO partidas (id, a, b, creada) VALUES (?, ?, ?, 0)').run(`n:${i}`, uid, 'malo2');
+  await call('POST', '/denuncia', await token(uid), { id: `n:${i}` });
+}
+check('las cuentas recién creadas no bastan', sqlite.prepare("SELECT nombre FROM jugadores WHERE uid = 'malo2'").get().nombre === 'Feote');
+const punished = (await call('GET', '/yo', await token('malo'))).body;
+check('el sancionado espera una semana', punished.nombreLibre > Date.now() + 6 * 86400_000 && punished.nombreLibre <= Date.now() + 7 * 86400_000);
 
 // borrado
 sqlite.prepare("INSERT OR IGNORE INTO amigos VALUES ('bea', 'ana')").run(); // fila suelta, sin pareja

@@ -5,7 +5,8 @@ import { PLANTILLA, ponerMio } from './characters/custom.js';
 import { EditorScreen } from './ui/editor.js';
 import { preloadHeads } from './characters/heads.js';
 import { Match } from './engine/match.js';
-import { initAudio, sfx, setMuted, isMuted } from './engine/audio.js';
+import { initAudio, sfx, setMuted, isMuted, suspendAudio } from './engine/audio.js';
+import { alPulsarAtras, minimizar } from './app.js';
 import { KeyboardController, MergedController, SCHEMES, clearPressed } from './input/keyboard.js';
 import { TouchControls } from './input/touch.js';
 import { blockZoom } from './input/noZoom.js';
@@ -24,13 +25,15 @@ import * as progreso from './progreso.js';
 import * as analitica from './analitica.js';
 import * as cuenta from './cuenta.js';
 import * as partidas from './partidas.js';
+import * as denuncias from './denuncias.js';
+import { SettingsCard } from './ui/ajustes.js';
 import { ProfileScreen } from './ui/perfil.js';
 import { StatsScreen, renderWallet } from './ui/stats.js';
 import { RewardPanel } from './ui/rewards.js';
 import * as col from './coleccion.js';
 import * as diario from './diario.js';
 import * as arcade from './arcade.js';
-import { canShowAd, showAd } from './ads.js';
+import { canShowAd, showAd, isShowingAd } from './ads.js';
 import { ChestRow, openChest } from './ui/chests.js';
 import { FightersScreen } from './ui/fighters.js';
 import { DailyScreen } from './ui/daily.js';
@@ -142,6 +145,17 @@ function resize() {
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', resize);
 resize();
+
+// El teclado del móvil reduce el alto y con él la letra raíz (toda la interfaz va en rem):
+// mientras se escribe se deja fija la que había.
+const root = document.documentElement;
+const typing = (e) => !!e?.matches('input, textarea');
+document.addEventListener('focusin', (e) => {
+  if (typing(e.target) && !root.style.fontSize) root.style.fontSize = getComputedStyle(root).fontSize;
+});
+window.addEventListener('resize', () => {
+  if (!typing(document.activeElement)) root.style.fontSize = '';
+});
 
 function show(name) {
   for (const s of screens) $(`screen-${s}`).classList.toggle('hidden', s !== name);
@@ -325,6 +339,8 @@ function gameSetup() {
     matchOpts: (seed) => ({ stage: forced || (seed === undefined ? esc.arenaStage() : stageFor(seed)), finishers: true, hooks: matchHooks() }),
     pickFor: () => myPick(),
     ficha: progreso.get().luchador,
+    nombre: cuenta.miNombre(),
+    oculto: denuncias.oculto,
   };
 }
 
@@ -389,7 +405,7 @@ function leaveOnline() {
 function onlineScreen(game, phase) {
   // en una sala con código, un momento para ver llegar al otro antes de elegir
   if (phase === 'select' && state === 'online' && lobby.meeting) {
-    lobby.connected();
+    lobby.connected(game.rivalName);
     setTimeout(() => online === game && game.phase === 'select' && onlineScreen(game, 'select'), 900);
     return;
   }
@@ -398,13 +414,13 @@ function onlineScreen(game, phase) {
   hud.clearBanner();
   if (phase === 'select') {
     startAttract();
-    select.setOnline(game.side, game.pick, (i) => game.setPick(i));
+    select.setOnline(game.side, game.pick, (i) => game.setPick(i), [game.name, game.rivalName]);
     setState('select');
     show('select');
     renderOnline();
   } else if (phase === 'vs') {
     match = game.match;
-    hud.bind(match, game.side);
+    hud.bind(match, game.side, [game.name, game.rivalName]);
     touch.reset();
     playIntro(() => {
       clearPressed();
@@ -422,6 +438,7 @@ function renderOnline() {
     for (const id of ['btn-rematch', 'btn-change']) $(id).classList.toggle('hidden', online.rivalGone);
     $('btn-rematch').disabled = online.wantsRematch;
     $('btn-rematch').textContent = online.wantsRematch ? 'ESPERANDO…' : 'REVANCHA';
+    $('btn-report').classList.toggle('hidden', !denuncias.denunciable(online.rivalName));
   }
 }
 
@@ -488,7 +505,7 @@ function recordResult(result) {
     series = recorded.seriesBefore;
   }
   const key = seriesKey();
-  if (series?.key !== key) series = { key, yo: 0, rival: 0, empates: 0, rivalName: online ? 'RIVAL' : 'CPU' };
+  if (series?.key !== key) series = { key, yo: 0, rival: 0, empates: 0, meName: online?.name || 'TÚ', rivalName: online ? online.rivalName || 'RIVAL' : 'CPU' };
   const seriesBefore = { ...series };
   if (outcome === 'victoria') series.yo++;
   else if (outcome === 'derrota') series.rival++;
@@ -544,7 +561,7 @@ function showResult(result) {
   const title = $('screen-result').querySelector('.res-title');
   const sub = $('screen-result').querySelector('.res-sub');
   for (const id of ['btn-rematch', 'btn-change']) $(id).classList.remove('hidden');
-  for (const id of ['btn-arc-next', 'btn-arc-continue']) $(id).classList.add('hidden');
+  for (const id of ['btn-arc-next', 'btn-arc-continue', 'btn-report']) $(id).classList.add('hidden');
   delete $('btn-arc-next').dataset.vuelta;
   $('btn-rematch').disabled = false;
   $('btn-rematch').textContent = 'REVANCHA';
@@ -869,6 +886,29 @@ click('btn-change', () => {
   startAttract();
 });
 click('btn-menu', toTitle);
+// el nombre deja de verse aquí siempre; con perfil, además se denuncia al servidor
+click('btn-report', () => {
+  const game = online;
+  const name = game?.rivalName;
+  const played = partidas.registro(match);
+  if (!name) return;
+  ask({
+    title: '¿DENUNCIAR NOMBRE?',
+    html: '<p>Dejarás de ver ese nombre. Con perfil, además lo revisaremos.</p>',
+    buttons: [{
+      label: 'DENUNCIAR',
+      cls: 'btn-big',
+      fn: async () => {
+        denuncias.ocultar(name);
+        game.rivalName = '';
+        $('btn-report').classList.add('hidden');
+        const sent = await partidas.denunciar(played).catch(() => false);
+        toast(sent ? 'Denuncia enviada' : 'Nombre ocultado', 'gold');
+      },
+    }],
+    close: 'NO',
+  });
+});
 // las estadísticas se abren desde el inicio o desde Ajustes (MI PERFIL): VOLVER regresa al origen
 let statsFrom = 'title';
 function openScreen(name) {
@@ -882,11 +922,19 @@ function openStats(from) {
 }
 click('btn-stats', () => openStats('title'));
 click('btn-stats-back', () => openScreen(statsFrom));
-click('btn-settings', () => openScreen('settings'));
+click('btn-settings', openSettings);
 click('btn-settings-back', () => openScreen('title'));
 click('btn-profile', () => openStats('settings'));
 // cuenta y amigos: solo con proyecto de Firebase configurado
 const profile = new ProfileScreen();
+const settingsCard = new SettingsCard({
+  hero: () => pickHero(PLANTILLA, PLANTILLA[select.picks[0]]),
+  signIn: () => $('btn-account').click(),
+});
+function openSettings() {
+  openScreen('settings');
+  settingsCard.open();
+}
 let accountFrom = 'settings';
 for (const [id, from] of [['btn-account', 'settings'], ['btn-league', 'title']]) {
   $(id).classList.toggle('hidden', !cuenta.disponible);
@@ -896,7 +944,7 @@ for (const [id, from] of [['btn-account', 'settings'], ['btn-league', 'title']])
     profile.open();
   });
 }
-click('btn-account-back', () => openScreen(accountFrom));
+click('btn-account-back', () => (accountFrom === 'settings' ? openSettings() : openScreen(accountFrom)));
 document.addEventListener('visibilitychange', () => (document.hidden ? cuenta.copiarAlSalir() : cuenta.calentar()));
 cuenta.calentar();
 click('btn-privacy', () => openScreen('privacy'));
@@ -934,7 +982,7 @@ function setAnalytics(on) {
   setSwitch('btn-analytics', on);
 }
 if (analitica.disponible) {
-  $('row-analytics').classList.remove('hidden');
+  $('btn-analytics').classList.remove('hidden');
   $('pv-analytics').textContent = 'Ahora mismo los anuncios son de prueba. Si lo aceptas, Google Analytics (Firebase) recibe cuándo juegas, el resultado de los combates y datos técnicos del dispositivo. Puedes cambiarlo en Ajustes.';
   setSwitch('btn-analytics', analitica.consentimiento() === 'si');
   click('btn-analytics', () => setAnalytics(analitica.consentimiento() !== 'si'));
@@ -948,22 +996,6 @@ if (analitica.disponible) {
     });
   } else analitica.iniciar();
 }
-// iPhone no permite pantalla completa en páginas web: se oculta la fila
-$('row-full').classList.toggle('hidden', !document.documentElement.requestFullscreen);
-setSwitch('btn-full', false);
-document.addEventListener('fullscreenchange', () => setSwitch('btn-full', !!document.fullscreenElement));
-click('btn-full', async () => {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else {
-      await document.documentElement.requestFullscreen();
-      await screen.orientation?.lock?.('landscape');
-    }
-  } catch {
-    /* no disponible en este navegador */
-  }
-});
-
 // al cerrar o salir de la página se abandona la partida; si el navegador la recupera, se avisa
 let leftByPagehide = false;
 window.addEventListener('pagehide', () => {
@@ -987,6 +1019,19 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') togglePause();
   if (e.code === 'Enter' && state === 'title') $('btn-play').click();
 });
+// Android: atrás cierra lo que esté encima, pausa el combate o vuelve a la pantalla anterior
+alPulsarAtras(() => {
+  if (isShowingAd()) return;
+  const aviso = document.querySelector('.modal .modal-actions button:last-child');
+  if (aviso) return aviso.click();
+  if (!$('chest-sheet').classList.contains('hidden')) return $('chest-sheet').classList.add('hidden');
+  if (intro) return intro.skip();
+  if (state === 'fight') return togglePause();
+  const volver = [...document.querySelectorAll('.screen:not(.hidden) .btn-back, #screen-result:not(.hidden) #btn-menu')].find((b) => b.offsetParent);
+  if (volver) return volver.click();
+  if (state === 'title') minimizar();
+});
+document.addEventListener('visibilitychange', () => suspendAudio(document.hidden));
 // un toque salta la presentación (Pointer Events: noZoom.js cancela los touchstart, no estos)
 window.addEventListener('pointerdown', (e) => {
   if (intro && !e.target.closest?.('button')) intro.skip();

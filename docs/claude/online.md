@@ -63,7 +63,7 @@ Con el ganador ya decidido (ventana de remate, escena o K.O.), si el rival lleva
 
 ## Interfaz
 
-Pantallas en `interfaz.md`. Sin nombres ni avatares de otros jugadores (exigen moderación y decidir qué datos se comparten), sin contador de jugadores conectados y sin unirse solo al escribir la cuarta letra (el usuario quiere revisar el código antes).
+Pantallas en `interfaz.md`. Los nombres de usuario de los rivales sí se ven (viajan en el mensaje `hola` y se vuelven a filtrar al recibirlos; sin avatares), sin contador de jugadores conectados y sin unirse solo al escribir la cuarta letra (el usuario quiere revisar el código antes).
 
 ## Probado y pendiente
 

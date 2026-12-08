@@ -1,5 +1,6 @@
 // Pantalla online: menú (buscar, o jugar con un amigo), invitación por enlace y el duelo de espera
 // (búsqueda de rival, sala creada y entrada en una sala). Solo DOM y los dibujos de los luchadores.
+import * as cuenta from '../cuenta.js';
 import { parseCode } from '../net/signaling.js';
 import { drawHead } from '../characters/heads.js';
 import { Fighter } from '../characters/fighter.js';
@@ -7,6 +8,8 @@ import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
 import { initAudio, sfx } from '../engine/audio.js';
 import * as progreso from '../progreso.js';
 import { STATS } from './select.js';
+import { ask, close, toast } from './modal.js';
+import { NATIVA, compartir } from '../app.js';
 
 const REEL_SPEED = 7; // cabezas por segundo de la ruleta del rival
 const BRAKE_S = 0.8; // lo que tarda en frenar al encontrar rival
@@ -85,7 +88,6 @@ export class Lobby {
     this.codeEl = $('.on-room .on-code');
     this.stepEls = [...this.root.querySelectorAll('.on-steps li')];
     this.statusEl = $('.on-status');
-    this.input = $('#room-input');
     this.backEl = $('#btn-online-back');
     this.menuStand = new Stand($('#btn-me canvas'));
     this.menuName = $('#btn-me .on-name');
@@ -128,7 +130,7 @@ export class Lobby {
     click($('#btn-decline'), () => this.menu());
     click($('#btn-retry'), () => {
       this.menu();
-      this.input.focus();
+      this.enterCode();
     });
     this.panels.forEach((p, i) =>
       p.el.addEventListener('click', () => {
@@ -138,17 +140,31 @@ export class Lobby {
         this.pickFighter();
       }),
     );
-    const paste = $('#btn-paste');
+    click($('#btn-code'), () => this.enterCode());
+  }
+
+  /** Ventana para meter el código: como la del nombre, baja y arriba para que quepa sobre el teclado. */
+  enterCode() {
+    const join = () => {
+      const code = parseCode(input.value);
+      if (!code) return toast('El código son 4 letras', 'bad');
+      input.blur();
+      close();
+      this.onJoin(code);
+    };
+    const buttons = [{ label: 'UNIRSE', cls: 'btn-big', keep: true, fn: join }];
     // leer el portapapeles solo se puede en webs seguras (https o localhost)
-    paste.classList.toggle('hidden', !navigator.clipboard?.readText);
-    paste.addEventListener('click', () => this.paste());
-    $('#form-join').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const code = parseCode(this.input.value);
-      this.input.blur();
-      if (code) onJoin(code);
-      else this.status('El código son 4 letras');
+    if (navigator.clipboard?.readText) buttons.push({ label: 'PEGAR', keep: true, fn: () => this.paste(input) });
+    const modal = ask({
+      title: 'CÓDIGO DE SALA',
+      cls: 'modal-name modal-code',
+      html: '<input class="aj-input" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Código de sala"><p>Las 4 letras que te ha mandado tu amigo.</p>',
+      buttons,
+      close: 'CANCELAR',
     });
+    const input = modal.querySelector('input');
+    input.addEventListener('keydown', (e) => e.key === 'Enter' && join());
+    input.focus();
   }
 
   /** Deja la pantalla en un modo: menu | invite | search | found | host | join | met | failed. */
@@ -165,7 +181,6 @@ export class Lobby {
   menu(message = '') {
     this.show('menu');
     this.code = '';
-    this.input.value = '';
     const d = progreso.get();
     const { partidas, victorias } = d.online;
     const { actual, mejor } = d.racha.online;
@@ -201,7 +216,7 @@ export class Lobby {
       const me = i === mine;
       p.el.dataset.show = me ? 'me' : 'shadow';
       p.el.classList.remove('in');
-      p.label.textContent = me ? 'TÚ' : rivalLabel;
+      p.label.textContent = me ? cuenta.miNombre() || 'TÚ' : rivalLabel;
       if (me) p.stand.set(this.roster[this.myPick()], i);
     });
   }
@@ -269,14 +284,14 @@ export class Lobby {
   }
 
   /** Ya estamos los dos: se llena el hueco del rival. */
-  connected() {
+  connected(rivalName) {
     const rival = this.panels[1 - this.mine];
     const joining = this.mode === 'join';
     this.show('met');
     this.root.classList.toggle('met-join', joining);
     this.titleEl.textContent = '¡A PELEAR!';
     rival.el.classList.add('in');
-    rival.label.textContent = 'RIVAL';
+    rival.label.textContent = rivalName || 'RIVAL';
     this.step(this.stepEls.length);
     sfx.go();
   }
@@ -393,10 +408,12 @@ export class Lobby {
     this.picker.classList.add('hidden');
   }
 
-  /** Envía el código y el enlace por la app que se elija; si no se puede, los copia. */
+  /** Envía el código por la app que se elija; si no se puede, lo copia. */
   async share() {
-    const url = `${location.origin}${location.pathname}?sala=${this.code}`;
     const text = `¡Pelea conmigo en Head Fighter! Código de sala: ${this.code}`;
+    // dentro de la app la dirección de la página es localhost: no sirve como enlace
+    if (NATIVA) return compartir(text).catch(() => this.copy(text, 'Mensaje copiado: pégalo en un chat'));
+    const url = `${location.origin}${location.pathname}?sala=${this.code}`;
     if (!navigator.share) return this.copy(`${text}\n${url}`, 'Mensaje copiado: pégalo en un chat');
     try {
       await navigator.share({ title: 'Head Fighter', text, url });
@@ -414,16 +431,15 @@ export class Lobby {
     }
   }
 
-  async paste() {
+  async paste(input) {
     let code = null;
     try {
       code = codeIn(await navigator.clipboard.readText());
     } catch {
-      return this.status('No se puede pegar: escribe el código');
+      return toast('No se puede pegar: escribe el código', 'bad');
     }
-    if (!code) return this.status('No hay ningún código copiado');
-    this.input.value = code;
-    this.status('Pulsa UNIRSE para entrar en la sala');
+    if (!code) return toast('No hay ningún código copiado', 'bad');
+    input.value = code;
   }
 
   status(text) {

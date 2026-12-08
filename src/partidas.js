@@ -18,6 +18,17 @@ export function empezar(match, game) {
   current = { match, id };
 }
 
+/** Alta de ese combate, para denunciar después aunque ya haya empezado otro. */
+export const registro = (match) => (current?.match === match ? current.id : null);
+
+/** Denuncia el nombre del rival. → false si el combate no quedó registrado en el servidor. */
+export async function denunciar(registrado) {
+  const alta = await registrado;
+  if (!alta) return false;
+  await cuenta.pedir('POST', '/denuncia', { id: alta.key });
+  return true;
+}
+
 /** → { estado, trofeos }, o null si ese combate no se registró o no hay conexión. */
 export function terminar(match, resultado) {
   if (current?.match !== match) return Promise.resolve(null);

@@ -61,7 +61,7 @@ function blank() {
     inicio: '', // id del luchador elegido para el inicio ('' = el más usado)
     // v5: ficha del luchador propio (characters/piezas.js)
     luchador: limpiarFicha(),
-    ajustes: { silencio: false, analitica: '', cuenta: false, copia: false, base: 0, intento: 0 }, // del dispositivo: no viajan en la copia (src/cuenta.js)
+    ajustes: { silencio: false, analitica: '', cuenta: false, copia: false, base: 0, intento: 0, nombre: '', ocultos: '' }, // del dispositivo: no viajan en la copia (src/cuenta.js)
   };
 }
 

@@ -1,0 +1,10 @@
+{
+  "appId": "com.aevloop.headfighter",
+  "appName": "Head Fighter",
+  "webDir": "www",
+  "backgroundColor": "#160a35",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] }
+  }
+}

@@ -32,3 +32,11 @@ Progreso y anuncios: `HF.progreso.get()` muestra lo guardado y `HF.progreso.rese
 En la consola del navegador, `HF.match` es el combate en curso y `HF.ROSTER` la plantilla. Ejemplos: `HF.match.fighters[0].energy = 100`, `HF.match.fighters[1].hp = 5`.
 
 Simular combates IA contra IA sin dibujar (para equilibrar): crear `new Match({cfgs, controllers:[new AIController(1), new AIController(1)], stage:{drawBackground(){},drawFloor(){}}, silent:true})`, asignar `m.view = {w:960,h:540,groundY:430}`, llamar `m.startCountdown()` y repetir `m.tick()` hasta `m.phase === 'over'`; el resultado queda en `m.result`.
+
+## App Android (Capacitor)
+
+- Probar en el móvil (conectado por USB): `npm run movil` compila, instala y abre la app (`tools/movil.mjs`, que pone solo `JAVA_HOME` y `ANDROID_HOME`). Es lo equivalente a `flutter run`, sin recarga en caliente.
+- `npm run apk` en la raíz copia el juego a `www/`, lo sincroniza y compila `android/app/build/outputs/apk/debug/app-debug.apk`. Necesita `JAVA_HOME` con JDK 21 (en este PC apunta al 17: `$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot"`) y `ANDROID_HOME`.
+- Capacitor pide Node 24; `npm run sync` lo usa con `npx -p node@24` sin cambiar el Node del sistema.
+- Móvil por USB con depuración activada: `adb install -r <apk>`; inspeccionar en `chrome://inspect`.
+- Lo propio de la app está en `src/app.js` y `android/app/src/main/java/`.

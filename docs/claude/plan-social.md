@@ -19,6 +19,8 @@
 3. Probar con dos móviles: perfil, código de amigo, partida online, liga, luchador propio, bloqueo y combos. En producción solo se ha comprobado que la API responde 401 sin sesión válida y que las salas aceptan conexiones.
 4. Después: fase 6 (ranking y disputas).
 
+- Hecho (2026-12-08): nombre de usuario libre (`src/nombreUsuario.js`, `PUT /nombre {nombre}`), filtrado en el servidor, con el primer nombre y una corrección libres y después un cambio cada 30 días (migraciones `0003` y `0004`, aplicadas y Worker publicado el 2026-12-08). Se muestra a los rivales online y se puede denunciar (ver `interfaz.md`). Los términos de aevloop.com prohíben los nombres ofensivos.
+
 Por revisar: los bots puntúan y se presentan como personas, lo que contradice las reglas contra el engaño de `plan-enganche.md`. El Worker no tiene los secretos TURN (son opcionales).
 
 Se construye encima de `plan-enganche.md`: sustituye su fase 4 en perfiles, ranking y liga, cambia cómo se ganan los trofeos y desarrolla su fase 3 (bloqueo y combos).
@@ -75,7 +77,7 @@ Reglas: escribir solo al empezar y acabar una partida online; copiar el progreso
 
 ### 1 · Cuentas y amigos
 
-- Cuenta anónima al crear el perfil; «Guardar con Google o Apple» opcional (si hay Google en iPhone, Apple 4.8 pide una opción equivalente). Borrar cuenta (Apple 5.1.1(v)). Nombre elegido de una lista. Código de amigo de 8 caracteres. Pantalla Perfil. Copia del progreso.
+- Cuenta anónima al crear el perfil; «Guardar con Google o Apple» opcional (si hay Google en iPhone, Apple 4.8 pide una opción equivalente). Borrar cuenta (Apple 5.1.1(v)). Nombre de usuario (al azar al crear; después texto libre, ver arriba). Código de amigo de 8 caracteres. Pantalla Perfil. Copia del progreso.
 - El Worker verifica el token de Firebase con las claves públicas de Google. Comprobar que Firebase no borre las cuentas anónimas antiguas.
 - Archivos: `src/cuenta.js`, `src/ui/perfil.js`, `worker/src/api.js`, `worker/src/firebase.js`, `worker/migrations/0001_cuentas.sql`, `wrangler.toml`.
 - La copia lleva la marca de la que sustituye (`PUT /progreso?marca=&base=&previo=`): si otro dispositivo escribió entre medias, 409 y el jugador elige. `GET /yo` no crea cuentas.

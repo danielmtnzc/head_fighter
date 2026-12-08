@@ -8,6 +8,7 @@ import { ROSTER } from '../characters/roster.js';
 import { PLANTILLA } from '../characters/custom.js';
 import { STEP, rand } from '../config.js';
 import { ERRORS } from './online.js';
+import { nombreAlAzar } from '../nombreUsuario.js';
 
 const MY_DELAY = 3; // fotogramas: los mandos se sienten como en una partida online
 const BOT_DELAY = [6, 12]; // lo que tarda en reaccionar
@@ -63,10 +64,12 @@ export class BotGame {
    * @param pickFor     (side) → personaje marcado de entrada
    * @param on          { screen('select' | 'vs' | 'result'), change(), end(códigoDeError) }
    * @param from        lo ya elegido con una persona que no llegó a jugar:
-   *                    { side, pick, rivalPick, ready }
+   *                    { side, pick, rivalPick, ready, rivalName }
    * La pantalla de selección la abre quien lo crea; las siguientes las pide on.screen.
    */
-  constructor({ controller, matchOpts, pickFor, on, from = {} }) {
+  constructor({ controller, matchOpts, pickFor, on, nombre = '', from = {} }) {
+    this.name = nombre;
+    this.rivalName = from.rivalName || nombreAlAzar();
     this.controller = controller;
     this.matchOpts = matchOpts;
     this.on = on;

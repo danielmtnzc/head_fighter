@@ -206,15 +206,17 @@
       </div>
       <div class="on-card friend">
         <h3>CON UN AMIGO</h3>
-        <button id="btn-create" class="btn-big">CREAR SALA</button>
-        <form id="form-join">
-          <p>¿Te han mandado un código?</p>
-          <div class="on-entry">
-            <input id="room-input" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de sala">
-            <button type="button" id="btn-paste" class="btn-small">PEGAR</button>
-          </div>
-          <button type="submit" class="btn-big">UNIRSE</button>
-        </form>
+        <button id="btn-create" class="on-pick make">
+          <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i>
+          <span>CREAR SALA<small>Tú invitas</small></span>
+          <b aria-hidden="true">▶</b>
+        </button>
+        <em class="on-or" aria-hidden="true">O</em>
+        <button id="btn-code" class="on-pick">
+          <i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.5 12 8-8M16 7.500l3 3M13.500 10l2 2"/></svg></i>
+          <span>METER CÓDIGO<small>Te han invitado</small></span>
+          <b aria-hidden="true">▶</b>
+        </button>
       </div>
     </div>
     <div class="on-invite on-card">
@@ -291,26 +293,31 @@
       <button id="btn-rematch" class="btn-big">REVANCHA</button>
       <button id="btn-change" class="btn-small">CAMBIAR LUCHADORES</button>
       <button id="btn-menu" class="btn-small">MENÚ</button>
+      <button id="btn-report" class="res-report hidden">⚑ DENUNCIAR NOMBRE</button>
     </div>
   </section>
 
-  <!-- Ajustes: opciones del dispositivo y acceso al perfil y a la privacidad -->
+  <!-- Ajustes: tarjeta de jugador (src/ui/ajustes.js), opciones del dispositivo y accesos -->
   <section id="screen-settings" class="screen hidden">
     <div class="st-head">
       <button id="btn-settings-back" class="btn-small btn-back">◀ VOLVER</button>
       <h2>AJUSTES</h2>
     </div>
     <div class="aj-body">
-      <div class="aj-card">
-        <div class="aj-row"><span>SONIDO</span><button id="btn-mute" class="aj-switch" role="switch" aria-label="Sonido"></button></div>
-        <div class="aj-row" id="row-full"><span>PANTALLA COMPLETA</span><button id="btn-full" class="aj-switch" role="switch" aria-label="Pantalla completa"></button></div>
-        <div class="aj-row hidden" id="row-analytics"><span>ANALÍTICA</span><button id="btn-analytics" class="aj-switch" role="switch" aria-label="Analítica"></button></div>
-        <div class="aj-row"><span>IDIOMA</span><div class="diff"><button class="on" aria-pressed="true">ESPAÑOL</button><button disabled>ENGLISH<small>PRONTO</small></button></div></div>
-      </div>
-      <div class="aj-links">
-        <button id="btn-account" class="aj-link hidden"><b>AMIGOS Y LIGA</b><small>Tu código, la liga semanal y la copia del progreso</small></button>
-        <button id="btn-profile" class="aj-link"><b>MI PERFIL</b><small>Tus números y tus luchadores más usados</small></button>
-        <button id="btn-privacy" class="aj-link"><b>PRIVACIDAD</b><small>Qué se guarda y qué se envía</small></button>
+      <div class="aj-player"></div>
+      <div class="aj-side">
+        <div class="aj-tiles">
+        <button id="btn-mute" class="aj-tile" role="switch" style="--a:#ff9f1c"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></i><span>SONIDO</span><i class="aj-switch"></i></button>
+        <button id="btn-analytics" class="aj-tile hidden" role="switch" style="--a:#2fbf71"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg></i><span>ANALÍTICA</span><i class="aj-switch"></i></button>
+        <div class="aj-tile" style="--a:#b06bff"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></i><span>IDIOMA<small>Inglés, pronto</small></span><b>ESPAÑOL</b></div>
+        <!-- Reabrirá el formulario de consentimiento de anuncios; todavía no hace nada -->
+        <button id="btn-ads" class="aj-tile" style="--a:#3ab4ff"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5L7 10zM7 14l1.5 6H11M19.5 9.5a4 4 0 0 1 0 5"/></svg></i><span>ANUNCIOS<small>Consentimiento</small></span><b>REVISAR</b></button>
+        </div>
+        <div class="aj-links">
+        <button id="btn-account" class="aj-link hidden" style="--a:#ffd23f"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-4 2.7-6 6-6s6 2 6 6M16 5a3.2 3.2 0 0 1 0 6M18 14.5c2 .8 3 2.700 3 5.500"/></svg></i><b>AMIGOS Y LIGA</b><small>Código, liga y copia</small></button>
+        <button id="btn-profile" class="aj-link" style="--a:#ff5d8f"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg></i><b>MIS NÚMEROS</b><small>Victorias y luchadores</small></button>
+        <button id="btn-privacy" class="aj-link" style="--a:#3ad6c4"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6z"/><path d="m8.500 12 2.500 2.500 4.500-5"/></svg></i><b>PRIVACIDAD</b><small>Qué se guarda</small></button>
+        </div>
       </div>
     </div>
   </section>
@@ -334,7 +341,7 @@
       <h3>EN TU DISPOSITIVO</h3>
       <p>Tu progreso (monedas, trofeos, luchadores, estadísticas y ajustes) se guarda en este navegador. Si no creas un perfil, no sale de él y se pierde al borrar los datos del navegador.</p>
       <h3>SI CREAS UN PERFIL</h3>
-      <p>Es opcional (Amigos y liga). Se crea una cuenta en Google (Firebase) y nuestro servidor de Cloudflare guarda un nombre al azar, tu código de amigo, tu lista de amigos, los resultados de tus partidas online, tus trofeos y puntos de liga y una copia de tu progreso. Tus amigos ven tu nombre, tu código, tus trofeos y puntos y vuestro cara a cara, y quien tenga tu código puede añadirte. Al usar el perfil, Firebase y nuestro servidor reciben tu dirección IP y datos técnicos del dispositivo. No te pedimos nombre ni correo; si decides guardar la cuenta con Google o Apple, Firebase recibe tu correo y los datos básicos de esa cuenta, que nuestro servidor no guarda. Puedes borrar tu cuenta y tus datos desde esa misma pantalla.</p>
+      <p>Es opcional (Amigos y liga). Se crea una cuenta en Google (Firebase) y nuestro servidor de Cloudflare guarda tu nombre de usuario (al azar hasta que elijas otro), tu código de amigo, tu lista de amigos, los resultados de tus partidas online, tus trofeos y puntos de liga y una copia de tu progreso. Tus rivales online ven tu nombre. Tus amigos ven tu nombre, tu código, tus trofeos y puntos y vuestro cara a cara, y quien tenga tu código puede añadirte. Al usar el perfil, Firebase y nuestro servidor reciben tu dirección IP y datos técnicos del dispositivo. No te pedimos nombre real ni correo; si decides guardar la cuenta con Google o Apple, Firebase recibe tu correo y los datos básicos de esa cuenta, que nuestro servidor no guarda. Si denuncias el nombre de un rival, se guarda quién lo denunció, a quién y qué nombre era, para revisarlo y retirar los ofensivos. Puedes borrar tu cuenta y tus datos desde esa misma pantalla.</p>
       <h3>AL JUGAR ONLINE</h3>
       <p>El juego se conecta a un servidor de Cloudflare para buscar rival o abrir la sala. El servidor usa tu dirección IP para conectarte y para frenar abusos. La partida va directa entre los dos dispositivos siempre que se puede, así que tu rival podría llegar a ver tu dirección IP.</p>
       <p>Algunas partidas pueden enfrentarte a rivales controlados por el juego, que también cuentan para los trofeos y la liga.</p>
@@ -456,9 +463,6 @@
         <small class="ar-info"></small>
       </div>
     </div>
-    <!-- Ascensión: vuelta elegida y cuánto se endurece (src/ui/arcadeScreen.js) -->
-    <div class="ar-asc hidden"></div>
-    <button class="ar-change">⇄ CAMBIAR LUCHADOR</button>
     <!-- Elegir luchador (solo antes del primer combate): ficha a la izquierda y cartas a la derecha -->
     <div class="ar-chooser hidden">
       <div class="ar-show">
@@ -476,6 +480,11 @@
       <button class="btn-small btn-back ar-close">◀ VOLVER</button>
     </div>
     <div class="ar-foot">
+      <div class="ar-tools">
+        <!-- Ascensión: vuelta elegida; el «?» explica cuánto se endurece (src/ui/arcadeScreen.js) -->
+        <div class="ar-asc"></div>
+        <button class="ar-change">⇄ CAMBIAR<span> LUCHADOR</span></button>
+      </div>
       <button id="btn-arcade-reset" class="btn-small hidden">EMPEZAR DE CERO</button>
       <button id="btn-arcade-fight" class="btn-big">¡A PELEAR!</button>
     </div>

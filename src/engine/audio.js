@@ -16,6 +16,11 @@ export function initAudio() {
   master.connect(ac.destination);
 }
 
+/** Con la app en segundo plano no debe sonar nada. */
+export function suspendAudio(hidden) {
+  if (ac) hidden ? ac.suspend() : ac.resume();
+}
+
 export function setMuted(m) {
   muted = m;
 }
