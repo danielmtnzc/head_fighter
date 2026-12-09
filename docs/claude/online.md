@@ -44,6 +44,7 @@ El juego va a ser una app pública. Entre desconocidos, sin TURN cada uno puede 
 - Lo que llega del otro dispositivo se valida antes de usarlo (`online.js`).
 - La progresión (`progreso.js`, `coleccion.js`, `diario.js`) no entra en el protocolo: online se juega con `ROSTER[i]` tal cual, sin atuendos ni locuras (`Match` sin `mods`). Con bloqueo de personajes, cada uno solo puede marcar los suyos en la selección, pero el rival puede llevar cualquiera. Pendiente (plan-enganche.md): que el rival vea tu atuendo, que exige enviarlo en la selección y subir `PROTO`. Lo único que la progresión cambia en online es local a tu móvil: contra el bot, su nivel sale de tus trofeos (`escalera.botLevel`, se asigna a `BotGame.level` al crearlo) y el escenario de tus arenas; contra una persona el escenario sigue siendo `stageFor(semilla)`.
 - El juego se publica con `git push`; el Worker, con `npm run deploy`. Son independientes.
+- Invitaciones en la app: «Enviar código» manda `https://<worker>/s/ABCD` (`enlaceSala` en `src/net/config.js`). Android abre la app (`intent-filter` con `autoVerify` y `assetlinks.json` de `worker/src/invitacion.js`) y `src/main.js` entra en la sala; si no, se ve una página con el código. La huella de `FIRMAS` es la de depuración: al publicar en Google Play, añadir la de Play y quitar esa. El dominio está repetido en `AndroidManifest.xml`. La vista previa del enlace usa `worker/public/og.png`, copia de la de `main`.
 
 ## Desconexiones
 

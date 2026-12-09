@@ -2,14 +2,13 @@
 import * as arcade from '../arcade.js';
 import * as col from '../coleccion.js';
 import * as progreso from '../progreso.js';
-import { arcadeTrofeos } from '../escalera.js';
+import { arcadePuntos } from '../escalera.js';
 import { Fighter } from '../characters/fighter.js';
 import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
 import { drawHead } from '../characters/heads.js';
 import { sfx } from '../engine/audio.js';
 import { chestHTML } from './chests.js';
 import { STATS } from './select.js';
-import { PATH_SVG } from './stats.js';
 import { adLabel, ask } from './modal.js';
 import { canShowAd } from '../ads.js';
 
@@ -211,7 +210,7 @@ export class ArcadeScreen {
             <h4>TU VUELTA ${v}</h4>
             <div class="am-tiles">${tiles}</div>
             <div class="am-prize">${chestHTML(premio.cofre, 3.4)}
-              <p><b>Al vencer al jefe${first ? ' por primera vez' : ' (repetida)'}</b>Cofre ${premio.cofre === 'epico' ? 'épico' : 'de oro'} y ${premio.monedas} monedas<br>Cada victoria: ${PATH_SVG}+${arcadeTrofeos(false, v)} (jefe +${arcadeTrofeos(true, v)})</p>
+              <p><b>Al vencer al jefe${first ? ' por primera vez' : ' (repetida)'}</b>Cofre ${premio.cofre === 'epico' ? 'épico' : 'de oro'} y ${premio.monedas} monedas<br>Cada victoria: +${arcadePuntos(false, v)} puntos del pase (jefe +${arcadePuntos(true, v)})</p>
             </div>
             <div class="am-scale">${tramos}</div>
           </section>
@@ -271,7 +270,7 @@ export class ArcadeScreen {
     this.root.querySelector('.ar-best').textContent = !d.arcade.completado
       ? d.arcade.mejor ? `Tu récord: rival ${d.arcade.mejor}` : 'Cofre épico al vencer al jefe'
       : run.vuelta > vmax ? `Vuelta nueva: ${run.vuelta >= 4 ? 'cofre épico' : 'cofre de oro'} y ${arcade.premioVuelta(run.vuelta, true).monedas} monedas` : `★ Récord: vuelta ${vmax}`;
-    this.root.querySelector('.ar-reward').innerHTML = `Si ganas <span>${PATH_SVG}+${arcadeTrofeos(boss, run.vuelta)}</span>`;
+    this.root.querySelector('.ar-reward').innerHTML = `Si ganas <span>+${arcadePuntos(boss, run.vuelta)} pase</span>`;
     this.renderAscension(run);
     this.renderLadder(run, advanced);
 

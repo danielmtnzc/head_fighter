@@ -1,4 +1,4 @@
-// Cuenta (Firebase Authentication), amigos y copia del progreso (API del Worker, worker/src/api.js).
+// Cuenta (Firebase Authentication), ligas y copia del progreso (API del Worker, worker/src/api.js).
 // No se crea ni se carga nada hasta que el jugador entra en CUENTA Y AMIGOS y crea su perfil.
 // `ajustes.cuenta`: este dispositivo tiene perfil. `ajustes.copia`: puede subir su progreso; queda en
 // false al entrar en una cuenta que ya tenía copia, para no pisarla sin preguntar.
@@ -8,6 +8,7 @@ import { cargarFirebase } from './firebaseApp.js';
 import { WORKER_URL } from './net/config.js';
 import { NATIVA, tokenGoogle } from './app.js';
 import * as progreso from './progreso.js';
+import { sincronizar } from './reloj.js';
 import { mostrable } from './nombreUsuario.js';
 
 const API = `${WORKER_URL.replace(/^ws/, 'http')}/api`;
@@ -53,6 +54,7 @@ export async function pedir(method, path, body, extra = {}) {
   if (!auth.currentUser) throw new ErrorCuenta('sesion');
   const token = await auth.currentUser.getIdToken();
   let res;
+  const enviado = Date.now();
   try {
     res = await fetch(API + path, {
       method,
@@ -66,6 +68,7 @@ export async function pedir(method, path, body, extra = {}) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ErrorCuenta(data.error || 'servidor');
+  sincronizar(data.ahora, enviado, Date.now());
   return data;
 }
 
@@ -85,10 +88,11 @@ const marcar = (cambios) => progreso.mutate((d) => Object.assign(d.ajustes, camb
 /** Guarda el nombre para tenerlo al jugar online sin volver a pedirlo. */
 function recordarNombre(me) {
   marcar({ nombre: me.nombre });
+  progreso.setTrofeos(me.trofeos, me.trofeosMax);
   return me;
 }
 
-/** Mi ficha {codigo, nombre, trofeos, nombreGratis, nombreLibre}, o null si la sesión se ha perdido. */
+/** Mi ficha {nombre, trofeos, trofeosMax, nombreGratis, nombreLibre}, o null si la sesión se ha perdido. */
 export async function yo() {
   const { auth } = await listo();
   if (!auth.currentUser) {
@@ -156,16 +160,14 @@ export async function acceder(nombre) {
 }
 
 /**
- * Pasa del perfil anónimo a uno que ya existía, llevándose los amigos. Primero se entra y después se
+ * Pasa del perfil anónimo a uno que ya existía (sus ligas y trofeos se pierden). Primero se entra y después se
  * borra el anónimo (con su token, que sigue valiendo): si el acceso falla no se pierde nada.
  */
 export async function cambiarCuenta(credencial) {
   const { api, auth } = await listo();
   const anterior = await auth.currentUser.getIdToken();
-  const { amigos } = await pedir('GET', '/amigos');
   await trasEntrar(() => api.signInWithCredential(auth, credencial));
   await pedir('DELETE', '/cuenta', undefined, { headers: { Authorization: `Bearer ${anterior}` } }).catch(() => {});
-  for (const { codigo } of amigos) await anadirAmigo(codigo).catch(() => {});
 }
 
 /** Mientras cambia la sesión no se sube nada: podría pisar la copia de la otra cuenta. */
@@ -185,13 +187,17 @@ async function trasEntrar(entrar) {
   if (!copiaActiva()) await revisarCopia();
 }
 
-// ------------------------------------------------------------ nombre, código y amigos
+// ------------------------------------------------------------ nombre y ligas
 export const cambiarNombre = async (nombre) => recordarNombre(await pedir('PUT', '/nombre', { nombre }));
-export const cambiarCodigo = () => pedir('POST', '/codigo');
-/** Tú y tus amigos esta semana: { filas, dias }. */
-export const liga = () => pedir('GET', '/liga');
-export const anadirAmigo = (codigo) => pedir('POST', '/amigos', { codigo });
-export const quitarAmigo = (codigo) => pedir('DELETE', `/amigos/${encodeURIComponent(codigo)}`);
+/** Mis ligas, la temporada y mi cupo de hoy (worker/src/ligas.js). */
+export const ligas = () => pedir('GET', '/ligas');
+export const crearLiga = (nombre) => pedir('POST', '/ligas', { nombre });
+export const unirseLiga = (codigo) => pedir('POST', '/ligas/unirse', { codigo });
+export const verLiga = (codigo) => pedir('GET', `/ligas/${encodeURIComponent(codigo)}`);
+export const renombrarLiga = (codigo, nombre) => pedir('PUT', `/ligas/${encodeURIComponent(codigo)}`, { nombre });
+export const nuevoCodigoLiga = (codigo) => pedir('POST', `/ligas/${encodeURIComponent(codigo)}/codigo`);
+export const salirLiga = (codigo) => pedir('DELETE', `/ligas/${encodeURIComponent(codigo)}/yo`);
+export const expulsar = (codigo, alias) => pedir('DELETE', `/ligas/${encodeURIComponent(codigo)}/miembros/${Number(alias)}`);
 
 // ------------------------------------------------------------ copia del progreso
 let enviado = '';

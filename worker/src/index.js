@@ -11,6 +11,7 @@
 // El texto 'ping' se contesta con 'pong' sin despertar la sala; quien deja de mandarlo se da
 // por caído. Una señal enviada mientras el rival no está se pierde: tras cada `emparejados`
 // (ronda nueva) hay que negociar de cero.
+import { invitacion } from './invitacion.js';
 import { DurableObject } from 'cloudflare:workers';
 import { PROTO, send, close, originAllowed, within } from './comun.js';
 import { handleApi } from './api.js';
@@ -41,6 +42,8 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/')) return handleApi(request, env, verify);
+    const link = invitacion(request.url);
+    if (link) return link;
     const code = pathname.match(ROOM_ROUTE)?.[1];
     const matched = pathname.match(MATCH_ROUTE)?.[1];
     const queue = pathname === '/cola';

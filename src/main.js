@@ -1,12 +1,12 @@
 // Arranque y flujo de pantallas: título → selección → presentación → combate → resultado.
 import { VIEW_H } from './config.js';
 import { ROSTER } from './characters/roster.js';
-import { PLANTILLA, ponerMio } from './characters/custom.js';
+import { PLANTILLA, ponerMio, LUCHADOR_PROPIO } from './characters/custom.js';
 import { EditorScreen } from './ui/editor.js';
 import { preloadHeads } from './characters/heads.js';
 import { Match } from './engine/match.js';
 import { initAudio, sfx, setMuted, isMuted, suspendAudio } from './engine/audio.js';
-import { alPulsarAtras, minimizar } from './app.js';
+import { alAbrirEnlace, alPulsarAtras, minimizar } from './app.js';
 import { KeyboardController, MergedController, SCHEMES, clearPressed } from './input/keyboard.js';
 import { TouchControls } from './input/touch.js';
 import { blockZoom } from './input/noZoom.js';
@@ -38,7 +38,7 @@ import { ChestRow, openChest } from './ui/chests.js';
 import { FightersScreen } from './ui/fighters.js';
 import { DailyScreen } from './ui/daily.js';
 import { ArcadeScreen } from './ui/arcadeScreen.js';
-import { ask, toast, adLabel } from './ui/modal.js';
+import { ask, close as closeModal, toast, adLabel } from './ui/modal.js';
 import * as esc from './escalera.js';
 import { RoadScreen } from './ui/road.js';
 import { ShopScreen } from './ui/shop.js';
@@ -102,10 +102,12 @@ const hero = new Hero($('btn-hero'));
 const screens = ['title', 'select', 'online', 'result', 'pause', 'stats', 'fighters', 'daily', 'arcade', 'road', 'shop', 'settings', 'privacy', 'editor', 'account'];
 // tu luchador en local lleva su atuendo; los bloqueados (sin la beta) se ofrecen a prueba
 select.look = (cfg) => col.withOutfit(cfg);
+// los invitados del día solo valen en JUGAR (entrenamiento): online, no
 select.setLocks({
-  canPlay: col.canPlay,
-  isFree: (id) => !col.isUnlocked(id) && col.rotation().includes(id),
+  canPlay: (id) => col.canPlay(id, !select.online),
+  isFree: (id) => !select.online && !col.isUnlocked(id) && col.rotation().includes(id),
   onLocked: (i, side) => offerTrial(i, side),
+  onGet: (i) => openFighters(i),
 });
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
@@ -534,14 +536,21 @@ function recordResult(result) {
   if (recorded?.match !== match) analitica.evento('combate_fin', { modo: c.modo, tipo: kind, resultado: outcome });
   col.afterMatch(c, premio);
   diario.afterMatch(c, premio);
-  col.useTrial(me.cfg.id); // la prueba de un bloqueado vale un combate
+  col.useTrial(me.cfg.id, !online); // la prueba de un bloqueado vale un combate
   recorded = { match, outcome, snap, seriesBefore, premio };
   return premio;
 }
 
-/** Lo que contesta el servidor sobre los trofeos del combate (los suma él, no el móvil). */
+/** Lo que contesta el servidor sobre los trofeos del combate (los suma él, no el móvil): son los del camino. */
 function showTrophies(r) {
-  if (r?.estado === 'hecha') toast(`Trofeos: ${r.trofeos}`);
+  if (r?.estado === 'hecha') {
+    const arenas = esc.arenas().length;
+    progreso.setTrofeos(r.trofeos);
+    const liga = r.liga ? (r.liga.hoy >= r.liga.cupo ? ' · cupo de liga de hoy completo' : ` · liga ${r.liga.hoy}/${r.liga.cupo} hoy`) : '';
+    toast(`Trofeos: ${r.trofeos}${liga}`);
+    if (esc.arenas().length > arenas) toast(`¡Arena nueva: ${esc.arenaName(esc.arenas().at(-1))}!`, 'gold');
+    refreshHub();
+  }
   else if (r?.estado === 'pendiente') toast('Trofeos en unos minutos');
   else if (r?.estado === 'tope') toast('Por ahora no sumas más trofeos');
 }
@@ -657,7 +666,7 @@ function playMadness() {
 
 /** Luchadores al azar: tú, uno de los que puedes usar; el rival, cualquier otro. */
 function rouletteCfgs() {
-  const mine = ROSTER.filter((c) => col.canPlay(c.id));
+  const mine = ROSTER.filter((c) => col.canPlay(c.id, true));
   const me = mine[Math.floor(Math.random() * mine.length)];
   const others = ROSTER.filter((c) => c !== me);
   return [me, others[Math.floor(Math.random() * others.length)]];
@@ -671,7 +680,7 @@ function normalPlay() {
 /** Un bloqueado en tu lado de la selección: probarlo con un anuncio o ir a la colección. */
 function offerTrial(i, side) {
   const cfg = ROSTER[i];
-  const free = col.rotation().map((id) => ROSTER.find((c) => c.id === id)?.name).filter(Boolean);
+  const free = online ? [] : col.rotation().map((id) => ROSTER.find((c) => c.id === id)?.name).filter(Boolean);
   const buttons = [];
   if (canShowAd('probar')) {
     buttons.push({
@@ -688,7 +697,7 @@ function offerTrial(i, side) {
   if (!online) buttons.push({ label: 'VER EN LUCHADORES', fn: () => openFighters(i) });
   ask({
     title: `${cfg.name} ESTÁ BLOQUEADO`,
-    html: `<p>Consíguelo con ${col.FICHAS_PERSONAJE} fichas de cofre o ${col.PRECIO_PERSONAJE.toLocaleString('es-ES')} monedas.</p><p>Gratis hoy: <b>${free.join(', ')}</b>.</p>`,
+    html: `<p>Consíguelo con ${col.PRECIO_PERSONAJE.toLocaleString('es-ES')} monedas, en el camino de trofeos o eligiéndolo como objetivo en Luchadores (${col.FICHAS_PERSONAJE} fichas de cofre).</p>${free.length ? `<p>Invitados de hoy, solo en JUGAR: <b>${free.join(', ')}</b>.</p>` : ''}`,
     buttons,
   });
 }
@@ -753,7 +762,7 @@ click('btn-fight', () => {
   if (online) return online.toggleReady();
   choice = { ...select.choice, kind: playKind };
   // marcado un bloqueado cuya prueba ya se gastó
-  if (!col.canPlay(choice.cfgs[0].id)) return offerTrial(ROSTER.indexOf(choice.cfgs[0]), 0);
+  if (!col.canPlay(choice.cfgs[0].id, true)) return offerTrial(ROSTER.indexOf(choice.cfgs[0]), 0);
   if (playKind === 'locura') {
     const { mods } = diario.todayMadness();
     choice.mods = mods;
@@ -765,7 +774,7 @@ click('btn-rematch', () => {
   if (online) return online.rematch();
   if (!choice) return;
   // la prueba de un bloqueado ya se ha gastado: a elegir otra vez
-  if (!col.canPlay(choice.cfgs[0].id)) {
+  if (!col.canPlay(choice.cfgs[0].id, true)) {
     flowToken++;
     setState('select');
     show('select');
@@ -826,6 +835,7 @@ function openEditor(from) {
   editor.open();
   openScreen('editor');
 }
+$('btn-editor').classList.toggle('hidden', !LUCHADOR_PROPIO);
 click('btn-editor', () => openEditor('fighters'));
 click('btn-editor-back', () => {
   if (editorFrom === 'fighters') return openFighters();
@@ -838,7 +848,7 @@ click('btn-hero', () => {
   setTimeout(() => state === 'title' && (hero.cfg.propio ? openEditor('title') : openFighters(i >= 0 ? i : undefined)), 350);
 });
 click('btn-fighters-back', () => {
-  if (fightersFrom === 'stats') return openStats(statsFrom);
+  if (fightersFrom === 'stats') return openStats();
   setState('title');
   show('title');
 });
@@ -909,23 +919,19 @@ click('btn-report', () => {
     close: 'NO',
   });
 });
-// las estadísticas se abren desde el inicio o desde Ajustes (MI PERFIL): VOLVER regresa al origen
-let statsFrom = 'title';
 function openScreen(name) {
   setState(name);
   show(name);
 }
-function openStats(from) {
-  statsFrom = from;
+function openStats() {
   stats.render();
   openScreen('stats');
 }
-click('btn-stats', () => openStats('title'));
-click('btn-stats-back', () => openScreen(statsFrom));
+click('btn-stats', openStats);
+click('btn-stats-back', () => openScreen('title'));
 click('btn-settings', openSettings);
 click('btn-settings-back', () => openScreen('title'));
-click('btn-profile', () => openStats('settings'));
-// cuenta y amigos: solo con proyecto de Firebase configurado
+// ligas y perfil: solo con proyecto de Firebase configurado
 const profile = new ProfileScreen();
 const settingsCard = new SettingsCard({
   hero: () => pickHero(PLANTILLA, PLANTILLA[select.picks[0]]),
@@ -947,6 +953,7 @@ for (const [id, from] of [['btn-account', 'settings'], ['btn-league', 'title']])
 click('btn-account-back', () => (accountFrom === 'settings' ? openSettings() : openScreen(accountFrom)));
 document.addEventListener('visibilitychange', () => (document.hidden ? cuenta.copiarAlSalir() : cuenta.calentar()));
 cuenta.calentar();
+click('btn-delete', () => settingsCard.remove());
 click('btn-privacy', () => openScreen('privacy'));
 click('btn-privacy-back', () => openScreen('settings'));
 click('btn-online', () => openOnline());
@@ -1128,6 +1135,16 @@ if (invited) {
   params.delete('sala');
   history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
 }
+
+// en la app, tocar un enlace de invitación entra directamente en la sala
+alAbrirEnlace((url) => {
+  const code = parseCode(new URL(url).pathname.match(/^\/s\/(\w{4})$/)?.[1] || '');
+  // el propio enlace no saca de la sala; un combate online en marcha tampoco se abandona
+  if (!code || (online && (lobby.code === code || state !== 'online'))) return;
+  closeModal();
+  toTitle();
+  startOnline({ code });
+});
 
 // Acceso para depuración desde la consola
 window.HF = { get match() { return match; }, get online() { return online; }, get intro() { return intro; }, ROSTER, progreso };

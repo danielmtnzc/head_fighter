@@ -1,33 +1,28 @@
-// API de cuentas, amigos y copia del progreso (D1). Todas las rutas llevan
+// API de cuentas, resultados y copia del progreso (D1). Todas las rutas llevan
 // `Authorization: Bearer <token de Firebase>` y actúan solo sobre la cuenta de ese token.
-//   POST   /api/yo            crea la cuenta si no existe → {codigo, nombre, trofeos} · GET no crea
+//   POST   /api/yo            crea la cuenta si no existe → {nombre, trofeos, trofeosMax} · GET no crea
 //   PUT    /api/nombre        {nombre} (src/nombreUsuario.js); 400 `nombre-formato` o `prohibido`, 409 `espera`
 //          /api/yo da además {nombreGratis, nombreLibre}: cambios sin plazo y desde cuándo puede el siguiente
-//   POST   /api/codigo        cambia tu código de amigo (si se ha difundido)
 //   DELETE /api/cuenta        borra todo lo guardado → {usuario}: si también el de Firebase (usuario.js)
 //   GET    /api/progreso      → {json, actualizado}
 //   PUT    /api/progreso?marca=&base=&previo=  (objeto JSON ≤ 32 KB) → {actualizado}; 409 `conflicto` si la
 //          copia guardada no es la `base` ni el `previo` intento de quien escribe (otro dispositivo)
-//   GET    /api/amigos        → {amigos:[{codigo, nombre, trofeos}]}
-//   POST   /api/amigos        {codigo} · DELETE /api/amigos/CODIGO
 //   POST   /api/partida       combate online que empieza: {sala, token, emparejado, n} o {} (bot) → {id}
-//   POST   /api/resultado     {id, resultado} → {estado, trofeos}  (liga.js)
-//   GET    /api/liga          tú y tus amigos esta semana
+//   POST   /api/resultado     {id, resultado} → {estado, trofeos, liga}  (liga.js)
+//   GET|POST /api/ligas…      ligas privadas (ligas.js)
 //   POST   /api/denuncia      {id} de una partida: denuncia el nombre del rival (denuncias.js)
+// Toda respuesta correcta lleva además `ahora`, la hora del servidor.
 // Errores: {error}. Sin D1 o sin FIREBASE_PROJECT_ID responde 503.
 import { originAllowed, within } from './comun.js';
 import { Fail } from './fallo.js';
-import { startMatch, report, league } from './liga.js';
+import { startMatch, report, settleStale } from './liga.js';
 import { deleteAuthUser } from './usuario.js';
 import { accuse } from './denuncias.js';
+import { leagueRoute, deleteAccountStatements } from './ligas.js';
 import { revisar, nombreAlAzar, CAMBIOS_GRATIS, ESPERA_MS } from '../../src/nombreUsuario.js';
 
 const MAX_SAVE = 32 * 1024;
-export const MAX_FRIENDS = 100;
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32: sin 0/O ni 1/I
-const CODE = new RegExp(`^[${ALPHABET}]{8}$`);
 const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
-const newCode = () => Array.from(randomBytes(8), (b) => ALPHABET[b & 31]).join('');
 const newName = () => nombreAlAzar(() => randomBytes(1)[0] / 256);
 
 /** Cuerpo de la petición como objeto JSON, sin leer más de `max` bytes. */
@@ -56,7 +51,7 @@ async function readObject(request, max) {
 }
 
 async function player(db, uid) {
-  const row = await db.prepare('SELECT codigo, nombre, trofeos, nombre_cambios, nombre_desde FROM jugadores WHERE uid = ?').bind(uid).first();
+  const row = await db.prepare('SELECT nombre, trofeos, trofeos_max AS trofeosMax, nombre_cambios, nombre_desde FROM jugadores WHERE uid = ?').bind(uid).first();
   if (!row) return null;
   const { nombre_cambios: changes, nombre_desde: since, ...me } = row;
   const free = Math.max(0, CAMBIOS_GRATIS - changes);
@@ -64,16 +59,10 @@ async function player(db, uid) {
 }
 
 async function createPlayer(db, uid) {
-  for (let i = 0; i < 5; i++) {
-    const found = await player(db, uid);
-    if (found) return found;
-    // OR IGNORE: si el código está cogido (o llegan dos peticiones a la vez) se vuelve a mirar
-    await db.prepare('INSERT OR IGNORE INTO jugadores (uid, codigo, nombre, creado) VALUES (?, ?, ?, ?)').bind(uid, newCode(), newName(), Date.now()).run();
-  }
-  throw new Fail(500, 'interno');
+  // OR IGNORE: pueden llegar dos peticiones a la vez
+  await db.prepare('INSERT OR IGNORE INTO jugadores (uid, nombre, creado) VALUES (?, ?, ?)').bind(uid, newName(), Date.now()).run();
+  return player(db, uid);
 }
-
-const friendCount = async (db, uid) => (await db.prepare('SELECT COUNT(*) AS n FROM amigos WHERE uid = ?').bind(uid).first()).n;
 
 /** Comprueba en la sala que el token de asiento es de quien dice jugar ahí. */
 async function roomSeat(env, { sala, token, emparejado }) {
@@ -90,8 +79,8 @@ async function route(request, env, uid, path) {
   if (is('POST', '/yo')) return createPlayer(db, uid);
   if (is('DELETE', '/cuenta')) {
     await db.batch([
-      db.prepare('DELETE FROM amigos WHERE amigo = ?').bind(uid),
-      db.prepare('DELETE FROM amigos WHERE uid = ?').bind(uid),
+      ...deleteAccountStatements(db, uid),
+      ...['liga_vetos', 'semanas', 'liga_extra', 'palmares'].map((t) => db.prepare(`DELETE FROM ${t} WHERE uid = ?`).bind(uid)),
       db.prepare('DELETE FROM progreso WHERE uid = ?').bind(uid),
       db.prepare('DELETE FROM partidas WHERE a = ?1 OR b = ?1').bind(uid),
       db.prepare('DELETE FROM parejas WHERE a = ?1 OR b = ?1').bind(uid),
@@ -103,8 +92,12 @@ async function route(request, env, uid, path) {
 
   if (!(await player(db, uid))) throw new Fail(404, 'sin-cuenta');
 
-  if (is('GET', '/yo')) return player(db, uid);
-  if (is('GET', '/liga')) return league(db, uid);
+  if (is('GET', '/yo')) {
+    await settleStale(db, uid);
+    return player(db, uid);
+  }
+  const leagues = await leagueRoute({ db, env, request, uid, path, body: (max) => readObject(request, max) });
+  if (leagues) return leagues;
   if (is('POST', '/resultado')) return report(db, uid, await readObject(request, 256));
   if (is('POST', '/denuncia')) return accuse(db, uid, await readObject(request, 256), newName);
   if (is('POST', '/partida')) {
@@ -127,15 +120,6 @@ async function route(request, env, uid, path) {
     if (me.nombre !== nombre) throw new Fail(409, 'espera');
     return me;
   }
-  if (is('POST', '/codigo')) {
-    for (let i = 0; i < 5; i++) {
-      const code = newCode();
-      await db.prepare('UPDATE OR IGNORE jugadores SET codigo = ? WHERE uid = ?').bind(code, uid).run();
-      const me = await player(db, uid);
-      if (me.codigo === code) return me;
-    }
-    throw new Fail(500, 'interno');
-  }
   if (is('GET', '/progreso')) {
     return (await db.prepare('SELECT json, actualizado FROM progreso WHERE uid = ?').bind(uid).first()) || { json: null };
   }
@@ -152,36 +136,6 @@ async function route(request, env, uid, path) {
       .bind(uid, save, marca)
       .run();
     return { actualizado: marca };
-  }
-  if (is('GET', '/amigos')) {
-    const { results } = await db
-      .prepare('SELECT j.codigo, j.nombre, j.trofeos FROM amigos a JOIN jugadores j ON j.uid = a.amigo WHERE a.uid = ? ORDER BY j.trofeos DESC')
-      .bind(uid)
-      .all();
-    return { amigos: results };
-  }
-
-  const removing = request.method === 'DELETE' && path.startsWith('/amigos/');
-  if (is('POST', '/amigos') || removing) {
-    const code = removing ? path.slice('/amigos/'.length) : (await readObject(request, 256)).codigo;
-    if (typeof code !== 'string' || !CODE.test(code)) throw new Fail(400, 'formato');
-    const friend = await db.prepare('SELECT uid, codigo, nombre, trofeos FROM jugadores WHERE codigo = ?').bind(code).first();
-    if (!friend) throw new Fail(404, 'no-existe');
-    const pair = [[uid, friend.uid], [friend.uid, uid]];
-    if (removing) {
-      await db.batch(pair.map((p) => db.prepare('DELETE FROM amigos WHERE uid = ? AND amigo = ?').bind(...p)));
-      return { ok: true };
-    }
-    if (friend.uid === uid) throw new Fail(400, 'eres-tu');
-    const already = await db.prepare('SELECT 1 AS si FROM amigos WHERE uid = ? AND amigo = ?').bind(uid, friend.uid).first();
-    if (!already) {
-      // el tope es aproximado: dos altas a la vez pueden pasarlo por poco
-      if ((await friendCount(db, uid)) >= MAX_FRIENDS || (await friendCount(db, friend.uid)) >= MAX_FRIENDS) throw new Fail(409, 'lleno');
-      // solo si los dos siguen existiendo: uno puede estar borrando su cuenta
-      const add = 'INSERT OR IGNORE INTO amigos (uid, amigo) SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM jugadores WHERE uid IN (?1, ?2)) = 2';
-      await db.batch(pair.map((p) => db.prepare(add).bind(...p)));
-    }
-    return { codigo: friend.codigo, nombre: friend.nombre, trofeos: friend.trofeos };
   }
   throw new Fail(404, 'no-encontrado');
 }
@@ -205,7 +159,8 @@ export async function handleApi(request, env, verify) {
     const token = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
     const uid = token && (await verify(token, env.FIREBASE_PROJECT_ID));
     if (!uid) throw new Fail(401, 'sesion');
-    return reply(200, await route(request, env, uid, new URL(request.url).pathname.slice('/api'.length)));
+    const body = await route(request, env, uid, new URL(request.url).pathname.slice('/api'.length));
+    return reply(200, { ...body, ahora: Date.now() });
   } catch (e) {
     if (e instanceof Fail) return reply(e.status, { error: e.message });
     console.error(`API: ${e.message}`);

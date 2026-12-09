@@ -17,7 +17,7 @@ Principios:
 combate ─► monedas + racha + marcador ─► (x2 con anuncio)
    ▲                 │
    │                 ▼
-   │        cofre al ganar (fase 2) ─► fichas y monedas ─► desbloquear personaje / comprar atuendo, entrada, remate
+   │        cofre al ganar (fase 2) ─► fichas y monedas ─► desbloquear personaje (monedas) / comprar atuendo, entrada, remate
    │                                                         │
    └──── reto diario, Locura del día, arcade ◄────────────────┘ (motivo para la siguiente)
 ```
@@ -52,7 +52,7 @@ Curva: una sesión de 15 min (~8 combates) da ~150–250 monedas, ~300 con la pr
 | Atuendo (paleta del cuerpo: `shirt`, `shorts`, `shoes`, `gloves`, `detailColor`) | 600–1.500 |
 | Marco del retrato y color del nombre | 300 |
 | Entrada alternativa (de la biblioteca de `src/entrances/`) | 2.000 |
-| Personaje bloqueado | 2.500 o 30 fichas suyas |
+| Personaje bloqueado | 2.500, 30 fichas como objetivo o premio del camino |
 | Efecto del especial (color, estela; mismo daño y cajas) | 1.200 |
 | Remate alternativo (escena de otro tipo, misma combinación) | 3.000 |
 
@@ -67,7 +67,7 @@ Hecho en la fase 2a (`COFRES` en `src/coleccion.js`). Al ganar se gana un cofre 
 | Oro | 1/20 | 3 h | 120–200 | 20 | 10 % atuendo |
 | Épico | 1/20 | 8 h | 300–500 | 50 | atuendo seguro |
 
-Fuera de los huecos: cofre gratis cada 4 h y «cofre de remates» (10 remates = un oro). Las fichas son de un personaje: las de uno bloqueado lo desbloquean; las de uno ya tuyo suben su maestría.
+Fuera de los huecos: cofre gratis cada 4 h y «cofre de remates» (10 remates = un oro). Salvo el objetivo, todo lo que sale es de lo que ya tienes. El **objetivo** es un bloqueado que el jugador marca en Luchadores (`progreso.objetivo`): recibe 1/4 de las fichas de cada cofre (`PARTE_OBJETIVO`) y a las 30 se desbloquea. Las demás fichas (también las de la ruleta y la tienda) son de luchadores desbloqueados y suben su maestría, los atuendos son para ellos y los retos de grupo solo salen si tienes a alguien de ese grupo (`unlockedRoster()`).
 
 ### Nivel y maestría (hecho en la fase 2a)
 
@@ -83,7 +83,7 @@ Primero, **paletas genéricas del cuerpo** válidas para cualquier personaje (Ni
 Decisión: **8 iniciales, el resto se desbloquea**, con tres vías para probarlos (lo que más engancha sin frustrar):
 - **Rotación diaria** de 3 personajes gratis (sorteo con la fecha como semilla, igual en todos los móviles, sin servidor).
 - **Probar 1 combate** cualquier bloqueado viendo un anuncio.
-- Desbloqueo definitivo con fichas o monedas.
+- Desbloqueo definitivo con monedas, con las fichas del objetivo o con los premios de personaje del camino.
 
 En online se elige entre los propios; el rival puede llevar cualquiera (el protocolo solo envía el índice). Decidido para la beta: todo desbloqueado (`BETA_TODO_ABIERTO` activo en `src/coleccion.js`) para que cada uno pueda jugar con su cara. El sistema de bloqueo, rotación y «Probar» está hecho y se prueba con `?bloqueo=1`; para la app basta con apagar el interruptor.
 

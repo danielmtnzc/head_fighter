@@ -1,16 +1,19 @@
-// Puntos de camino, camino con premios y arenas, pase de temporada y eventos con calendario.
-// Todo local y sin servidor. En el código y en el guardado siguen llamándose `trofeos`, pero al
-// jugador se le llaman «puntos de camino»: los TROFEOS son los del servidor (worker/src/liga.js).
+// Camino con premios y arenas, pase de temporada y eventos con calendario.
+// El camino va por los trofeos del servidor (worker/src/liga.js): `trofeos` y `trofeosMax` del guardado
+// se copian de él (progreso.setTrofeos) y el móvil no los suma. Aquí solo se suman los puntos del pase,
+// y solo en online y arcade: JUGAR es entrenamiento y no da puntos.
 import * as progreso from './progreso.js';
+import { ahora } from './reloj.js';
+import { temporada, finTemporada } from './calendario.js';
 import { STAGES } from './stages/index.js';
 import { BETA_TODO_ABIERTO } from './coleccion.js';
 
 // ------------------------------------------------------------ trofeos por combate
-/** Puntos de camino por ganar (perder no quita). Local por dificultad (fácil, normal, difícil). */
-export const TROFEOS = {
-  local: { victoria: [8, 15, 22] },
-  online: { victoria: 30 },
-  arcade: { victoria: 15, jefe: 40, vuelta: 0.1 }, // ascensión: +10 % de trofeos al ganar por cada vuelta por encima de la 1.ª (tope ×2, desde la vuelta 11)
+/** Puntos del pase por combate. Arcade: la ascensión da +10 % al ganar por cada vuelta por encima de la 1.ª (tope ×2, desde la vuelta 11). */
+export const PASE = {
+  jugar: 3,
+  online: { victoria: 10 },
+  arcade: { victoria: 15, jefe: 40, vuelta: 0.1 },
 };
 
 /**
@@ -61,58 +64,45 @@ export function arenaStage() {
 /** Tramos ya alcanzados sin cobrar. */
 export const pendingRoad = () => CAMINO.filter((t, i) => i >= progreso.get().camino && progreso.get().trofeosMax >= t.trofeos).length;
 
-/** Trofeos por ganar un combate del arcade en esta vuelta, sin evento. */
+/** Puntos del pase por ganar un combate del arcade en esta vuelta, sin evento. */
 function arcadeBase(jefe, vuelta = 1) {
-  const base = jefe ? TROFEOS.arcade.jefe : TROFEOS.arcade.victoria;
-  return vuelta > 1 ? Math.round(base * (1 + TROFEOS.arcade.vuelta * (Math.min(11, vuelta) - 1))) : base;
+  const base = jefe ? PASE.arcade.jefe : PASE.arcade.victoria;
+  return vuelta > 1 ? Math.round(base * (1 + PASE.arcade.vuelta * (Math.min(11, vuelta) - 1))) : base;
 }
 
 /** Lo que se ganaría ahora mismo (con el evento del día), para enseñarlo antes del combate. */
-export function arcadeTrofeos(jefe, vuelta) {
+export function arcadePuntos(jefe, vuelta) {
   const ev = eventBonus();
   const n = arcadeBase(jefe, vuelta);
   return ev.trofeos && ev.aplica({ arcade: true, jefe, vuelta, resultado: 'victoria' }) ? Math.round(n * ev.trofeos) : n;
 }
 
-/**
- * Suma los puntos de camino de un combate (dentro de progreso.mutate). Añade al premio `trofeos`,
- * `trofeosAhora` y `arenaNueva`.
- */
-export function applyTrophies(d, c, premio) {
-  const ev = eventBonus();
-  let delta = 0;
-  if (c.resultado === 'victoria') {
-    if (c.arcade) delta = arcadeBase(c.jefe, c.vuelta);
-    else if (c.modo === 'online') delta = TROFEOS.online.victoria;
-    else delta = TROFEOS.local.victoria[Math.max(0, Math.min(2, c.nivel | 0))];
-  }
-  if (delta > 0 && ev.trofeos && ev.aplica(c)) delta = Math.round(delta * ev.trofeos);
-  const before = d.trofeos;
-  const beforeArenas = arenas().length;
-  d.trofeos += delta;
-  d.trofeosMax = Math.max(d.trofeosMax, d.trofeos);
-  premio.trofeos = d.trofeos - before;
-  premio.trofeosAhora = d.trofeos;
-  premio.arenaNueva = arenas().length > beforeArenas ? arenas().at(-1) : null;
-  // pase de temporada: puntos por jugar (más por ganar)
+/** Suma los puntos del pase de un combate (dentro de progreso.mutate). Añade al premio `pase`. */
+export function applyPase(d, c, premio) {
   seasonSync(d);
-  if (!premio.abandono) d.temporada.puntos += c.resultado === 'victoria' ? 10 : 3;
+  let pase = 0;
+  if (!premio.abandono && (c.modo === 'online' || c.arcade)) {
+    const win = c.resultado === 'victoria';
+    pase = win ? (c.arcade ? arcadeBase(c.jefe, c.vuelta) : PASE.online.victoria) : PASE.jugar;
+    const ev = eventBonus();
+    if (win && ev.trofeos && ev.aplica(c)) pase = Math.round(pase * ev.trofeos);
+  }
+  d.temporada.puntos += pase;
+  premio.pase = pase;
 }
 
 // ------------------------------------------------------------ nivel del bot
-/** Nivel de la CPU del bot de «Buscar partida» según cómo te va online (con un poco de azar). */
+/** Nivel de la CPU del bot de «Buscar partida» según tus trofeos (con un poco de azar). Sin perfil, según tu historial online. */
 export function botLevel() {
-  const { victorias, derrotas } = progreso.get().online;
-  const t = 30 * victorias - 20 * derrotas;
+  const { trofeos, ajustes, online } = progreso.get();
+  const t = ajustes.cuenta ? trofeos : 30 * online.victorias - 20 * online.derrotas;
   const base = t < 150 ? 0 : t < 600 ? 1 : 2;
   const r = Math.random();
   return Math.max(0, Math.min(2, base + (r < 0.2 ? -1 : r > 0.85 ? 1 : 0)));
 }
 
 // ------------------------------------------------------------ temporadas
-/** Temporadas de 28 días desde el lunes 5 de enero de 2026, con tema propio. El camino no se reinicia. */
-const EPOCH = Date.UTC(2026, 0, 5);
-const SEASON_DAYS = 28;
+/** Temporadas de 4 semanas (src/calendario.js), con tema propio, a la hora del servidor (src/reloj.js). El camino no se reinicia. */
 export const TEMAS = [
   { nombre: 'TEMPORADA DEL BOTIJO', color: '#2ec4b6', accesorio: 'cinta-botijo' },
   { nombre: 'TEMPORADA DE LA VERBENA', color: '#ff3d5a', accesorio: 'cinta-verbena' },
@@ -122,16 +112,10 @@ export const TEMAS = [
 export const PASE_NIVELES = 20;
 export const PASE_PUNTOS = 50; // puntos por nivel del pase
 
-function dayIndex(date = new Date()) {
-  const local = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  return Math.floor((local - EPOCH) / 86400000);
-}
-
-export function season(date = new Date()) {
-  const n = Math.max(0, Math.floor(dayIndex(date) / SEASON_DAYS));
+export function season(ms = ahora()) {
+  const n = Math.max(0, temporada(ms));
   const tema = TEMAS[n % TEMAS.length];
-  const left = SEASON_DAYS - (dayIndex(date) - n * SEASON_DAYS);
-  return { id: `t${n + 1}`, numero: n + 1, ...tema, diasQuedan: left };
+  return { id: `t${n + 1}`, numero: n + 1, ...tema, diasQuedan: Math.ceil((finTemporada(ms) - ms) / 86400_000) };
 }
 
 /** Al empezar una temporada nueva, el pase vuelve a cero (el camino no). */
@@ -164,10 +148,10 @@ export const pendingPass = () => {
  * combates a los que `aplica`.
  */
 export const EVENTOS = [
-  { id: 'navidad', nombre: 'NAVIDAD EN LA SIERRA', texto: 'Puntos de camino x1,5 en todos los combates.', color: '#9ad1f5', cuando: (d) => (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 6), trofeos: 1.5, aplica: () => true },
-  { id: 'finde', nombre: 'FINDE LOCO', texto: 'La Locura del día da el doble de puntos de camino.', color: '#c77dff', cuando: (d) => [0, 5, 6].includes(d.getDay()), trofeos: 2, aplica: (c) => c.locura },
-  { id: 'arcade', nombre: 'MIÉRCOLES DE ARCADE', texto: 'El arcade da el doble de puntos de camino.', color: '#ff3d5a', cuando: (d) => d.getDay() === 3, trofeos: 2, aplica: (c) => c.arcade },
-  { id: 'online', nombre: 'MARTES ONLINE', texto: 'Online, +50 % de puntos de camino.', color: '#7df9ff', cuando: (d) => d.getDay() === 2, trofeos: 1.5, aplica: (c) => c.modo === 'online' },
+  { id: 'navidad', nombre: 'NAVIDAD EN LA SIERRA', texto: 'Puntos del pase x1,5 en online y arcade.', color: '#9ad1f5', cuando: (d) => (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 6), trofeos: 1.5, aplica: () => true },
+  { id: 'finde', nombre: 'FINDE LOCO', texto: 'Online y arcade, +50 % de puntos del pase.', color: '#c77dff', cuando: (d) => [0, 5, 6].includes(d.getDay()), trofeos: 1.5, aplica: (c) => c.modo === 'online' || c.arcade },
+  { id: 'arcade', nombre: 'MIÉRCOLES DE ARCADE', texto: 'El arcade da el doble de puntos del pase.', color: '#ff3d5a', cuando: (d) => d.getDay() === 3, trofeos: 2, aplica: (c) => c.arcade },
+  { id: 'online', nombre: 'MARTES ONLINE', texto: 'Online, +50 % de puntos del pase.', color: '#7df9ff', cuando: (d) => d.getDay() === 2, trofeos: 1.5, aplica: (c) => c.modo === 'online' },
 ];
 const NONE = { trofeos: 0, aplica: () => false };
 

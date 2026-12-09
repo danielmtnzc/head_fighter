@@ -4,6 +4,10 @@ name = "head-fighter-salas"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
 
+# Archivos fijos: la imagen de vista previa de los enlaces de invitación (copia de assets/og.png de main)
+[assets]
+directory = "public"
+
 [vars]
 # Webs que pueden usar las salas, separadas por comas (localhost y la red local siempre pueden)
 ALLOWED_ORIGINS = "https://danielmtnzc.github.io"
@@ -42,6 +46,12 @@ simple = { limit = 30, period = 60 }
 name = "API_LIMIT"
 namespace_id = "1004"
 simple = { limit = 60, period = 60 }
+
+# Crear ligas, entrar con un código y cambiarlo, por jugador
+[[ratelimits]]
+name = "LIGA_LIMIT"
+namespace_id = "1005"
+simple = { limit = 10, period = 60 }
 
 # Cuentas y liga (api.js). Cambios de esquema en migrations/:
 #   npx wrangler d1 migrations apply head-fighter --remote

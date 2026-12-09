@@ -7,6 +7,8 @@ export const RULES = 7;
 
 // Worker publicado (`npm run deploy` en worker/).
 const PRODUCTION_URL = 'wss://head-fighter-salas.headfighter.workers.dev';
+/** Enlace de invitación: abre la app y entra en la sala. */
+export const enlaceSala = (code) => `${PRODUCTION_URL.replace('wss:', 'https:')}/s/${code}`;
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2})$/;
 
 const host = globalThis.location?.hostname || 'localhost';

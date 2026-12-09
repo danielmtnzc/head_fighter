@@ -1,6 +1,5 @@
 // Cofres: dibujo (SVG), fila de huecos del inicio y apertura con premios.
 import * as col from '../coleccion.js';
-import * as progreso from '../progreso.js';
 import { canShowAd, showAd } from '../ads.js';
 import { getCharacter } from '../characters/roster.js';
 import { MIO } from '../characters/custom.js';
@@ -246,19 +245,19 @@ export function openChest(r, done) {
   el.className = `chest-open t-${r.tipo}`;
   el.innerHTML = `<div class="co-rays"></div><h3>${col.COFRES[r.tipo].nombre.toUpperCase()}</h3>
     <button class="co-chest" aria-label="Abrir cofre"><span class="co-glow"></span>${chestHTML(r.tipo, 15)}<span class="co-fx"></span></button>
-    <p class="co-hint">TOCA PARA ABRIR</p><div class="co-loot"></div><button class="btn-big co-ok hidden">¡GENIAL!</button>
+    <p class="co-hint">TOCA PARA ABRIR</p><div class="co-loot"></div>${r.sinObjetivo ? '<p class="co-goal">Elige un objetivo en Luchadores y los cofres te darán sus fichas</p>' : ''}<button class="btn-big co-ok hidden">¡GENIAL!</button>
     <button class="btn-small co-skip hidden">SALTAR ▸▸</button><div class="co-flash"></div>`;
   document.body.appendChild(el);
   const loot = el.querySelector('.co-loot');
   const cards = [`<div class="loot coins"><i class="coin"></i><b>+${r.monedas}</b><span>MONEDAS</span></div>`];
+  if (r.objetivo) {
+    const { id, n, total, nuevo } = r.objetivo;
+    const cfg = getCharacter(id);
+    cards.push(`<div class="loot ficha goal" style="--pc:${cfg.color}"><canvas width="140" height="140" data-id="${id}"></canvas><b>${nuevo ? '¡NUEVO!' : `x${n}`}</b><span>${cfg.name}</span><small>${nuevo ? 'YA ES TUYO' : `${total}/${col.FICHAS_PERSONAJE} FICHAS`}</small></div>`);
+  }
   for (const f of r.fichas) {
     const cfg = getCharacter(f.id);
-    const owned = col.isUnlocked(f.id) && !r.desbloqueos.includes(f.id);
-    cards.push(`<div class="loot ficha" style="--pc:${cfg.color}"><canvas width="140" height="140" data-id="${f.id}"></canvas><b>x${f.n}</b><span>${cfg.name}</span><small>${owned ? 'MAESTRÍA' : `${progreso.get().fichas[f.id] || 0}/${col.FICHAS_PERSONAJE}`}</small></div>`);
-  }
-  for (const id of r.desbloqueos) {
-    const cfg = getCharacter(id);
-    cards.push(`<div class="loot unlock" style="--pc:${cfg.color}"><canvas width="140" height="140" data-id="${id}"></canvas><b>¡NUEVO!</b><span>${cfg.name}</span></div>`);
+    cards.push(`<div class="loot ficha" style="--pc:${cfg.color}"><canvas width="140" height="140" data-id="${f.id}"></canvas><b>x${f.n}</b><span>${cfg.name}</span><small>MAESTRÍA</small></div>`);
   }
   if (r.atuendo) {
     const cfg = getCharacter(r.atuendo.id);

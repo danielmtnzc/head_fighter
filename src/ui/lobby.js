@@ -10,6 +10,7 @@ import * as progreso from '../progreso.js';
 import { STATS } from './select.js';
 import { ask, close, toast } from './modal.js';
 import { NATIVA, compartir } from '../app.js';
+import { enlaceSala } from '../net/config.js';
 
 const REEL_SPEED = 7; // cabezas por segundo de la ruleta del rival
 const BRAKE_S = 0.8; // lo que tarda en frenar al encontrar rival
@@ -411,8 +412,12 @@ export class Lobby {
   /** Envía el código por la app que se elija; si no se puede, lo copia. */
   async share() {
     const text = `¡Pelea conmigo en Head Fighter! Código de sala: ${this.code}`;
-    // dentro de la app la dirección de la página es localhost: no sirve como enlace
-    if (NATIVA) return compartir(text).catch(() => this.copy(text, 'Mensaje copiado: pégalo en un chat'));
+    // dentro de la app la dirección de la página es localhost: se manda el enlace del servidor
+    if (NATIVA) {
+      const message = `${text}
+${enlaceSala(this.code)}`;
+      return compartir(message).catch(() => this.copy(message, 'Mensaje copiado: pégalo en un chat'));
+    }
     const url = `${location.origin}${location.pathname}?sala=${this.code}`;
     if (!navigator.share) return this.copy(`${text}\n${url}`, 'Mensaje copiado: pégalo en un chat');
     try {

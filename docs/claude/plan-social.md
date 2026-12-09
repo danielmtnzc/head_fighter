@@ -1,129 +1,71 @@
-# Plan de enganche social y personalización
+# Plan social: ligas, trofeos y ranking
 
-**Estado (2026-12-07), en marcha:**
+Solo lo pendiente y los datos necesarios para hacerlo. Ya están hechos: analítica, cuentas, trofeos, nombre de usuario, editor de luchador, bloqueo y combos. Ligas privadas, temporada y trofeos nuevos están programados (cómo, en `plan-ligas.md`) pero **sin desplegar**: faltan aplicar la migración y publicar el Worker, con el visto bueno del usuario.
 
-- Hecho: fase 0 en el juego (`src/analitica.js`, apagada mientras `src/firebaseConfig.js` sea `null`) y la parte de servidor de la fase 1 (`worker/src/api.js`, `firebase.js`, migración `0001_cuentas.sql`; pruebas `node tools/api-test.mjs`). El juego aún sin publicar.
-- Hecho: fases 3, 4 y 5 (editor de luchador, también online, y bloqueo y combos; ver `personajes.md` y `combate.md`). Cambios respecto a lo planeado: se bloquea andando hacia atrás y la patada rompe la guardia (no hay agarre), y los remates del luchador propio son los 4 de los personajes ficticios, sin escenas nuevas. Sin probar entre dos móviles. `RULES` = 7.
-- Hecho: proyecto de Firebase `head-fighter` (plan Spark) con app web, Google Analytics (ubicación España, sin compartir datos con Google) y acceso anónimo (sin limpieza automática). Configuración en `src/firebaseConfig.js`; comprobado en local que sin consentimiento no se descarga nada y que al aceptar se envía a Analytics.
-- Hecho (2026-12-07): Worker publicado con la D1 `head-fighter` (Europa occidental) y las dos migraciones aplicadas. Cambios de esquema futuros: `npx wrangler d1 migrations apply head-fighter --remote` desde `worker/` y después `npm run deploy`.
-- Hecho: fase 1 en el juego (`src/cuenta.js`, `src/ui/perfil.js`, Ajustes → CUENTA Y AMIGOS): perfil anónimo, nombre, código, amigos, copia del progreso y borrado. El perfil solo se crea si el jugador lo pide. Probado con un Firebase simulado, no contra el real ni contra una D1.
-- Hecho (2026-12-07): acceso con Google activado en Authentication (proyecto en la cuenta danimc1079; dominio `danielmtnzc.github.io` autorizado) y código de acceso con Google y Apple. Vincular una cuenta anónima conserva usuario y datos; si el acceso ya tenía perfil, se pasan los amigos y el jugador elige el progreso (código y trofeos anónimos se borran). Probado solo con Firebase simulado.
-- Borrado completo: el Worker elimina también el usuario de Firebase (`worker/src/usuario.js`) con la cuenta de servicio `borrar-usuarios` (solo rol de administrador de Authentication). El secreto `FIREBASE_SERVICE_ACCOUNT` está puesto; probado en producción (2026-12-07) crear y borrar un perfil anónimo, con `usuario: true`.
-- Falta de la fase 1: Apple. Necesita Apple Developer Program (de pago): Services ID con retorno `https://head-fighter.firebaseapp.com/__/auth/handler` y una clave; el usuario las pone en Authentication y después `apple: true` en `src/firebaseConfig.js`.
-- Hecho: fase 2 (trofeos, liga semanal y cara a cara; pantalla AMIGOS Y LIGA y botón LIGA en el inicio). Probada en local, no contra la D1 real. 
+## Ligas privadas (decidido el 2026-12-08, programado)
 
-**Por dónde seguir** (rama `social`):
+Sustituyen a los amigos y a la liga semanal entre amigos, que se eliminan junto con los datos actuales de la base.
 
-1. Apple (ver arriba), cuando el usuario tenga la cuenta de desarrollador. No bloquea publicar.
-2. Publicar el juego desde `social` (la web publicada sigue en una versión anterior).
-3. Probar con dos móviles: perfil, código de amigo, partida online, liga, luchador propio, bloqueo y combos. En producción solo se ha comprobado que la API responde 401 sin sesión válida y que las salas aceptan conexiones.
-4. Después: fase 6 (ranking y disputas).
+- Un jugador puede estar en varias ligas, que se entran con un código. Cada liga es la clasificación de sus miembros.
+- Solo puntúan las partidas online (bots incluidos).
+- Cupo: puntúan las 10 primeras partidas online de cada día, se ganen o se pierdan. Victoria 3, empate 1, derrota 0.
+- Duelo directo: ganar a alguien que comparte liga contigo vale 5 en vez de 3, solo en las ligas que compartís. En tus otras ligas esa victoria vale 3.
+- Salvo ese extra, los puntos de la semana son los mismos en todas las ligas del jugador.
+- Temporada de 4 semanas (suma de las semanas): ganador de la jornada cada semana y campeón al final.
+- Liga creada a mitad de temporada: cuenta desde la semana en que se crea, todos a cero, y termina con las demás. Con menos de 2 semanas no se nombra campeón. Quien entra tarde suma lo que hizo desde que la liga empezó esa temporada.
+- El servidor tendrá que guardar los puntos por semana (hoy solo guarda la semana en curso).
+- Límites: 50 miembros por liga y 5 ligas por jugador. El 10 diario del cupo se ajustará con datos de uso.
 
-- Hecho (2026-12-08): nombre de usuario libre (`src/nombreUsuario.js`, `PUT /nombre {nombre}`), filtrado en el servidor, con el primer nombre y una corrección libres y después un cambio cada 30 días (migraciones `0003` y `0004`, aplicadas y Worker publicado el 2026-12-08). Se muestra a los rivales online y se puede denunciar (ver `interfaz.md`). Los términos de aevloop.com prohíben los nombres ofensivos.
+## Temporada, trofeos y modos (decidido el 2026-12-08, programado)
 
-Por revisar: los bots puntúan y se presentan como personas, lo que contradice las reglas contra el engaño de `plan-enganche.md`. El Worker no tiene los secretos TURN (son opcionales).
+- La temporada va por **puntos** y dura **4 semanas (28 días)**, desde un lunes. El camino va por **trofeos** y no se reinicia.
+- La liga y el pase de temporada **terminan a la vez**, el lunes a las 00:00 UTC. Las fechas las marca el servidor, no el móvil.
+  - Hecho: pase y liga cuentan con `src/calendario.js` (UTC, desde el lunes 5 de enero de 2026). El pase usa la hora del servidor de `src/reloj.js`: cada respuesta de la API lleva `ahora` y el desfase se guarda en `ajustes.reloj`, así que sin conexión sigue con el último conocido (0 si nunca hubo).
+- ONLINE da y quita trofeos y da puntos de liga, contra personas y contra bots.
+- Trofeos: ganar da siempre +30. Perder quita 5 con menos de 150 trofeos, 10 de 150 a 299 y 15 desde 300.
+- El modo JUGAR pasa a ser de **entrenamiento**: no da trofeos, puntos de liga ni puntos de temporada. Se usan los personajes del jugador más **2 invitados del día**, los mismos para todos; solo valen ahí y llevan un botón «Conseguir».
+- El arcade da puntos de temporada y sus premios (monedas, cofres, personajes), pero no trofeos ni puntos de liga.
 
-Se construye encima de `plan-enganche.md`: sustituye su fase 4 en perfiles, ranking y liga, cambia cómo se ganan los trofeos y desarrolla su fase 3 (bloqueo y combos).
+## Cómo funciona el servidor publicado (anterior a las ligas)
 
-Fuera de este plan: grupos de amigos a medida de pago y luchadores creados con foto. Los 19 personajes actuales siguen fijos.
+- `worker/src/liga.js`: +30 ganar, −20 perder, mínimo 0. Liga semanal entre amigos: ganar 3, empatar 1; empieza cada lunes (UTC).
+- Topes: 15 victorias o empates al día (al llegar, tampoco resta) y 5 partidas puntuables por pareja y semana. El cara a cara cuenta siempre.
+- Con dos cuentas puntúa si los dos informan lo mismo; con un informe, a los 5 minutos; si discrepan no puntúa. Contra el bot se cree al móvil; dejado a medias es derrota a los 10 minutos.
+- El juego da de alta el combate al empezar (`src/partidas.js`); en salas el Worker comprueba el token de asiento.
+- Hecho en el juego: el camino va por los trofeos del servidor, JUGAR es entrenamiento con 2 invitados del día y el arcade solo da pase (15, jefe 40; online 10; jugar 3). Los eventos del calendario multiplican puntos del pase (finde: online y arcade ×1,5). El nivel del bot sale de los trofeos.
+- El perfil solo se crea si el jugador lo pide (`GET /yo` no crea cuentas).
+- API bajo `/api`: `POST /yo`, `PUT /nombre`, `POST /codigo`, `DELETE /cuenta`, `GET|PUT /progreso`, `GET|POST /amigos`, `DELETE /amigos/:codigo` (máximo 100 amigos), `POST /denuncia`. La copia del progreso usa `?marca=&base=&previo=` y responde 409 si otro dispositivo escribió entre medias.
+- D1 `head-fighter` (Europa occidental): tablas en `worker/migrations/`. Cambios de esquema: `npx wrangler d1 migrations apply head-fighter --remote` desde `worker/` y después `npm run deploy`.
+- Plan gratuito de D1: 100.000 filas escritas y 5 millones leídas al día, 5 GB. Unas 11 escrituras por partida online. Escribir solo al empezar y acabar; copiar el progreso solo si cambió.
+- Firebase `head-fighter` (plan Spark, cuenta danimc1079): anónimo (sin limpieza automática), Google y analítica con consentimiento.
 
-## Organización
+## Pendiente
 
-| Dónde | Qué |
-|---|---|
-| Móvil | Monedas, cofres, desbloqueos, camino, luchador propio y copia de lo último visto de la liga |
-| Firebase | Cuentas (anónima; opcional Google o Apple) y analítica |
-| Worker (Cloudflare) | Une partidas, verifica la sesión de Firebase y es el único que escribe resultados |
-| D1 (Cloudflare) | Jugadores, amigos, parejas, partidas y copia del progreso |
+### Copas (fase posterior a las ligas)
 
-Sin Supabase.
+- Una copa eliminatoria por liga cada fin de semana, con plazo por ronda. Necesita avisos al móvil.
+- Sin decidir: duelos en directo (recomendado) o reto de puntuación asíncrono.
+- Los torneos especiales usan reglas rotativas incluidas en la app (gravedad baja, energía doble…), no habilidades nuevas.
+- Copa mensual y más formatos solo si la semanal se juega. Sin cuotas de entrada ni premios con dinero.
 
-## Trofeos y liga (hecho)
+### Ranking y disputas
 
-- Los suma solo el servidor (`worker/src/liga.js`): +30 ganar, −20 perder, mínimo 0. Liga semanal entre amigos: ganar 3, empatar 1; empieza cada lunes (UTC).
-- Los rivales automáticos **cuentan como online** y se presentan como personas (decisión del usuario).
-- Topes contra trampas: nadie suma más de 15 victorias o empates al día (al llegar, tampoco resta) y cada pareja puntúa 5 partidas por semana. El cara a cara cuenta siempre.
-- Con dos cuentas puntúa si los dos informan lo mismo; con un informe, a los 5 minutos; si discrepan no puntúa. Contra el bot se cree al móvil; dejado a medias cuenta como derrota pasados 10 minutos.
-- El juego da de alta el combate al empezar a pelear (`src/partidas.js`); en salas el Worker comprueba el token de asiento. No cambia el protocolo (`PROTO` sigue en 1).
-- El contador local antiguo son los **puntos de camino** (en el código sigue siendo `trofeos`): mueven camino y arenas, no bajan al perder. El nivel del bot sale del historial online.
-
-## Tablas de D1
-
-Definidas en `worker/migrations/`: `jugadores`, `amigos`, `progreso`, `partidas` y `parejas`.
-
-Límites del plan gratuito de D1: 100.000 filas escritas y 5 millones leídas al día, 5 GB. Estimación: unas 11 escrituras por partida online, unas 9.000 partidas diarias.
-
-Reglas: escribir solo al empezar y acabar una partida online; copiar el progreso solo si cambió, al salir; el top 100 se calcula cada pocos minutos y se sirve a todos; CPU y bots no escriben resultados.
-
-## Fases
-
-| Fase | Qué | Tamaño |
-|---|---|---|
-| 0 | Firebase y analítica | S |
-| 1 | Cuentas y amigos | M |
-| 2 | Resultados en servidor: trofeos, liga y cara a cara | L |
-| 3 | Editor: aspecto | M |
-| 4 | Editor: estilo, ulti, remates y online | L |
-| 5 | Bloqueo y combos (rama propia) | L |
-| 6 | Ranking top 100 y disputas | M |
-
-### 0 · Firebase y analítica
-
-- El usuario crea el proyecto de Firebase y acepta sus condiciones.
-- Aviso y consentimiento antes de activar la analítica; interruptor en ajustes.
-- Eventos: abrir el juego y fin de combate por modo.
-- Archivos: `src/analitica.js`, `src/firebaseConfig.js`, `main.js`, aviso de privacidad. El SDK de Firebase es la primera dependencia del juego.
-- Comprobación: los eventos llegan a la consola. Éxito: tener la retención a 1 y 7 días.
-
-### 1 · Cuentas y amigos
-
-- Cuenta anónima al crear el perfil; «Guardar con Google o Apple» opcional (si hay Google en iPhone, Apple 4.8 pide una opción equivalente). Borrar cuenta (Apple 5.1.1(v)). Nombre de usuario (al azar al crear; después texto libre, ver arriba). Código de amigo de 8 caracteres. Pantalla Perfil. Copia del progreso.
-- El Worker verifica el token de Firebase con las claves públicas de Google. Comprobar que Firebase no borre las cuentas anónimas antiguas.
-- Archivos: `src/cuenta.js`, `src/ui/perfil.js`, `worker/src/api.js`, `worker/src/firebase.js`, `worker/migrations/0001_cuentas.sql`, `wrangler.toml`.
-- La copia lleva la marca de la que sustituye (`PUT /progreso?marca=&base=&previo=`): si otro dispositivo escribió entre medias, 409 y el jugador elige. `GET /yo` no crea cuentas.
-- Endpoints (bajo `/api`): `POST /yo`, `PUT /nombre`, `DELETE /cuenta`, `GET|PUT /progreso`, `GET|POST /amigos`, `DELETE /amigos/:codigo`. Añadir un código crea la amistad en los dos sentidos, con un máximo de 100. `POST /codigo` cambia tu código. Borrar la cuenta son dos pasos: `DELETE /cuenta` y, en el juego, borrar también el usuario de Firebase (si no, la cuenta se vuelve a crear).
-- Comprobación: dos navegadores se añaden por código; entrar con Google en otro y recuperar. `tools/worker-test.mjs`.
-- Éxito: al menos el 40 % de las cuentas activas con un amigo.
-
-### 2 · Trofeos, liga y cara a cara
-
-Hecho (ver arriba). Falta probarlo contra la D1 real y entre dos dispositivos. Éxito: sube la retención a 7 días respecto a la fase 0.
-
-### 3 · Editor: aspecto
-
-- Cara, pelo, accesorios, ropa y colores con las piezas de `heads.js` y `fighterRenderer.js`, con ids estables y paleta.
-- Ficha: `{ v, cara, pelo, colorPelo, piel, acc, ropa, colores, estilo, ulti, entrada, remate, nombre }`.
-- Piezas desbloqueables con cofres y tienda (`pz:<id>`). Solo se vende aspecto.
-- Archivos: `src/characters/piezas/`, `src/characters/custom.js`, `src/ui/editor.js`, `src/coleccion.js`, `src/progreso.js`.
-- Solo local. Éxito: al menos el 30 % de los jugadores crea un luchador.
-
-### 4 · Editor completo y online
-
-- 4 estilos equilibrados sin repartir stats; 6 a 8 ultis existentes con nombre y aspecto genéricos; entradas genéricas y 3 o 4 remates genéricos con combinaciones sin choques (`combate.md`). Estilo y ulti gratis.
-- Online viaja la lista de ids, validada contra el catálogo. Aspecto, entrada y remate son solo imagen; estilo y ulti entran en el hash. Subir `RULES` y `PROTO`.
-- Todo son datos, sin descargar código (Apple 2.5.2).
-- Comprobación: `tools/sim.mjs` y `tools/red-sim.mjs`.
-
-### 5 · Bloqueo y combos
-
-- Bloquear manteniendo atrás (el agarre lo rompe), combos cortos, IA que bloquea y botón táctil si hace falta.
-- Archivos: `src/characters/fighter.js`, `src/combat/combat.js`, `moves.js`, `src/ai/ai.js`, `src/input/touch.js`. Subir `RULES`.
-- Éxito: combate medio entre 60 y 90 s y pesa más la habilidad.
-
-### 6 · Ranking y disputas
-
-- Top 100 por trofeos, con mínimo 10 partidas.
+- Top 100 por trofeos, con mínimo 10 partidas, calculado cada pocos minutos.
 - En disputa, los dos suben sus mandos y se repite el combate con `tools/replay.mjs` (el plan gratuito del Worker no tiene CPU para hacerlo).
-- Partidas de la cola solo por relé TURN, para no exponer la IP.
-- Archivos: `worker/src/ranking.js`, `tools/replay.mjs`, `src/net/peer.js`, `lockstep.js`, pantalla Trofeos.
-- Éxito: disputas por debajo del 1 %.
+- Partidas de la cola solo por relé TURN, para no exponer la IP (el Worker aún no tiene los secretos TURN).
+- Archivos: `worker/src/ranking.js`, `tools/replay.mjs`, `src/net/peer.js`, `lockstep.js`, pantalla Trofeos. Éxito: disputas por debajo del 1 %.
+
+### Cuentas y pruebas
+
+- Acceso con Apple: necesita Apple Developer Program, un Services ID con retorno `https://head-fighter.firebaseapp.com/__/auth/handler` y una clave en Authentication; después `apple: true` en `src/firebaseConfig.js`.
+- Probar con dos móviles y contra el Firebase y la D1 reales: perfil, Google, código de amigo, online, liga, luchador propio, bloqueo y combos.
 
 ## Antes de publicar
 
-Empaquetar como app para las tiendas (no está en estas fases; las cuentas de Play Console y Apple ya existen) y permiso por escrito de los amigos.
+- Permiso por escrito de los amigos.
+- Páginas legales en `aevloop.com/{privacy,terms,delete-data}/head-fighter` (repositorio `aevloop`), enlazadas desde Privacidad. Si cambia lo que se guarda o se envía, actualizarlas. Actualizadas el 2026-12-09 para las ligas (sin amigos); están en el repositorio `aevloop` sin confirmar ni publicar. Ponen 14 años como edad mínima.
+- Correo (decisión del usuario): `aevloop.dev@gmail.com` en el juego y las páginas.
+- Bots (decisión del usuario): simulan ser jugadores y puntúan; avisado en privacidad y términos, sin chat ni afirmar que son personas. Contradice las reglas contra el engaño de `plan-enganche.md`.
+- Remates: el usuario los quiere como están. Riesgo de rechazo en Apple (1.4.3): `badTrip`, `kingCloud` y `openBar`.
 
-- Páginas legales publicadas en `aevloop.com/{privacy,terms,delete-data}/head-fighter` (repositorio `aevloop`) y enlazadas desde la pantalla Privacidad. Si cambia lo que se guarda o se envía, actualizar las dos. Ponen 14 años como edad mínima.
-- Correo (decisión del usuario): en el juego y las páginas, `aevloop.dev@gmail.com`; en Firebase se queda el del propietario, sin añadir otra cuenta.
-- Bots (decisión del usuario): simulan ser jugadores y puntúan. Avisado en privacidad y términos; sin chat ni afirmar que son personas.
-- Rama `sin-beta`: muestra con los personajes bloqueados (`?beta=1` los abre).
-- Remates: el usuario los quiere como están. Riesgo de rechazo en Apple (1.4.3, drogas y alcohol en exceso): `badTrip`, `kingCloud` y `openBar`.
+Fuera de este plan: grupos de amigos de pago y luchadores creados con foto.

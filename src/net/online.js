@@ -25,7 +25,7 @@ import { randomSeed } from './rng.js';
 import { mix, HASH_START } from './checksum.js';
 import { Match } from '../engine/match.js';
 import { ROSTER } from '../characters/roster.js';
-import { buildCustom } from '../characters/custom.js';
+import { buildCustom, LUCHADOR_PROPIO } from '../characters/custom.js';
 import { mostrable } from '../nombreUsuario.js';
 import { ESTILOS, ULTIS, REMATES, limpiarFicha } from '../characters/piezas.js';
 
@@ -46,7 +46,7 @@ const REASONS = ['ko', 'time', 'abandono'];
 // `entrance` (la presentación) es solo imagen: no cuenta, para que juegue quien no la tenga igual
 const VISUAL_ONLY = new Set(['entrance']);
 // del luchador propio cuenta lo que afecta al combate: estilos, ultis y remates
-export const rosterHash = () => mix(HASH_START, RULES, JSON.stringify([ROSTER, ESTILOS, ULTIS, REMATES], (k, v) => (VISUAL_ONLY.has(k) ? undefined : v)));
+export const rosterHash = () => mix(HASH_START, RULES, JSON.stringify([ROSTER, ESTILOS, ULTIS, REMATES, LUCHADOR_PROPIO], (k, v) => (VISUAL_ONLY.has(k) ? undefined : v)));
 
 /** Posición que significa «mi luchador propio»: va detrás de la plantilla. */
 const PROPIO = ROSTER.length;
@@ -65,7 +65,7 @@ export const ERRORS = {
 };
 
 // Todo lo que llega del otro dispositivo se comprueba antes de usarlo.
-const isPick = (i) => Number.isInteger(i) && i >= 0 && i <= PROPIO;
+const isPick = (i) => Number.isInteger(i) && i >= 0 && (i < PROPIO || (LUCHADOR_PROPIO && i === PROPIO));
 const num = (n) => (Number.isInteger(n) && n >= 0 ? n : null);
 
 const validSetup = ({ seed, delay, matchId, picks }) =>

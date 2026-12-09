@@ -314,19 +314,19 @@
         <button id="btn-ads" class="aj-tile" style="--a:#3ab4ff"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5L7 10zM7 14l1.5 6H11M19.5 9.5a4 4 0 0 1 0 5"/></svg></i><span>ANUNCIOS<small>Consentimiento</small></span><b>REVISAR</b></button>
         </div>
         <div class="aj-links">
-        <button id="btn-account" class="aj-link hidden" style="--a:#ffd23f"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-4 2.7-6 6-6s6 2 6 6M16 5a3.2 3.2 0 0 1 0 6M18 14.5c2 .8 3 2.700 3 5.500"/></svg></i><b>AMIGOS Y LIGA</b><small>Código, liga y copia</small></button>
-        <button id="btn-profile" class="aj-link" style="--a:#ff5d8f"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg></i><b>MIS NÚMEROS</b><small>Victorias y luchadores</small></button>
+        <button id="btn-account" class="aj-link hidden" style="--a:#ffd23f"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-4 2.7-6 6-6s6 2 6 6M16 5a3.2 3.2 0 0 1 0 6M18 14.5c2 .8 3 2.700 3 5.500"/></svg></i><b>LIGAS Y PERFIL</b><small>Ligas y copia</small></button>
         <button id="btn-privacy" class="aj-link" style="--a:#3ad6c4"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6z"/><path d="m8.500 12 2.500 2.500 4.500-5"/></svg></i><b>PRIVACIDAD</b><small>Qué se guarda</small></button>
+        <button id="btn-delete" class="aj-link hidden" style="--a:#ff5d6c"><i class="aj-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></i><b>BORRAR MI CUENTA</b><small>Y tus datos</small></button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Cuenta, amigos y copia del progreso (src/ui/perfil.js) -->
+  <!-- Ligas, perfil y copia del progreso (src/ui/perfil.js) -->
   <section id="screen-account" class="screen hidden">
     <div class="st-head">
       <button id="btn-account-back" class="btn-small btn-back">◀ VOLVER</button>
-      <h2>AMIGOS Y LIGA</h2>
+      <h2>LIGAS Y PERFIL</h2>
     </div>
     <div class="cu-body"></div>
   </section>
@@ -341,7 +341,7 @@
       <h3>EN TU DISPOSITIVO</h3>
       <p>Tu progreso (monedas, trofeos, luchadores, estadísticas y ajustes) se guarda en este navegador. Si no creas un perfil, no sale de él y se pierde al borrar los datos del navegador.</p>
       <h3>SI CREAS UN PERFIL</h3>
-      <p>Es opcional (Amigos y liga). Se crea una cuenta en Google (Firebase) y nuestro servidor de Cloudflare guarda tu nombre de usuario (al azar hasta que elijas otro), tu código de amigo, tu lista de amigos, los resultados de tus partidas online, tus trofeos y puntos de liga y una copia de tu progreso. Tus rivales online ven tu nombre. Tus amigos ven tu nombre, tu código, tus trofeos y puntos y vuestro cara a cara, y quien tenga tu código puede añadirte. Al usar el perfil, Firebase y nuestro servidor reciben tu dirección IP y datos técnicos del dispositivo. No te pedimos nombre real ni correo; si decides guardar la cuenta con Google o Apple, Firebase recibe tu correo y los datos básicos de esa cuenta, que nuestro servidor no guarda. Si denuncias el nombre de un rival, se guarda quién lo denunció, a quién y qué nombre era, para revisarlo y retirar los ofensivos. Puedes borrar tu cuenta y tus datos desde esa misma pantalla.</p>
+      <p>Es opcional (ligas privadas). Se crea una cuenta en Google (Firebase) y nuestro servidor de Cloudflare guarda tu nombre de usuario (al azar hasta que elijas otro), los resultados de tus partidas online, tus trofeos, tus puntos de liga de las últimas semanas, las ligas a las que perteneces y una copia de tu progreso. Tus rivales online ven tu nombre. Los miembros de tus ligas ven tu nombre, tus trofeos y tus puntos, no tu identificador, y quien tenga el código de una liga puede entrar en ella (quien la creó puede cambiarlo y expulsar). Al usar el perfil, Firebase y nuestro servidor reciben tu dirección IP y datos técnicos del dispositivo. No te pedimos nombre real ni correo; si decides guardar la cuenta con Google o Apple, Firebase recibe tu correo y los datos básicos de esa cuenta, que nuestro servidor no guarda. Si denuncias el nombre de un rival, se guarda quién lo denunció, a quién y qué nombre era, para revisarlo y retirar los ofensivos. Puedes borrar tu cuenta y tus datos desde Ajustes.</p>
       <h3>AL JUGAR ONLINE</h3>
       <p>El juego se conecta a un servidor de Cloudflare para buscar rival o abrir la sala. El servidor usa tu dirección IP para conectarte y para frenar abusos. La partida va directa entre los dos dispositivos siempre que se puede, así que tu rival podría llegar a ver tu dirección IP.</p>
       <p>Algunas partidas pueden enfrentarte a rivales controlados por el juego, que también cuentan para los trofeos y la liga.</p>

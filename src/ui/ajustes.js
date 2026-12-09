@@ -1,5 +1,5 @@
-// Tarjeta de jugador de AJUSTES: perfil, nombre de usuario y acceso con Google o Apple. Comparte con
-// CUENTA Y AMIGOS (perfil.js) los avisos de error y el cambio a una cuenta que ya existía.
+// Tarjeta de jugador de AJUSTES: perfil, nombre de usuario, acceso con Google o Apple y borrado. Comparte con
+// LIGAS Y PERFIL (perfil.js) los avisos de error y el cambio a una cuenta que ya existía.
 import * as cuenta from '../cuenta.js';
 import * as progreso from '../progreso.js';
 import { drawHead } from '../characters/heads.js';
@@ -12,7 +12,7 @@ const fecha = (ms) => new Date(ms).toLocaleDateString('es-ES', { day: 'numeric',
 export class SettingsCard extends ProfileScreen {
   /**
    * @param hero    () → personaje que sale en el retrato
-   * @param signIn  abre CUENTA Y AMIGOS, donde se entra en una cuenta que ya existe
+   * @param signIn  abre LIGAS Y PERFIL, donde se entra en una cuenta que ya existe
    */
   constructor({ hero, signIn }) {
     super(document.querySelector('#screen-settings .aj-player'));
@@ -54,15 +54,6 @@ export class SettingsCard extends ProfileScreen {
     return canvas;
   }
 
-  async copyCode() {
-    try {
-      await navigator.clipboard.writeText(this.me.codigo);
-      toast('Código copiado');
-    } catch {
-      toast('Cópialo a mano');
-    }
-  }
-
   render() {
     const profile = cuenta.disponible && cuenta.tienePerfil();
     const name = profile ? this.me?.nombre || cuenta.miNombre() || '…' : 'INVITADO';
@@ -80,7 +71,6 @@ export class SettingsCard extends ProfileScreen {
     if (!cuenta.disponible) {
       parts.push(el('p', '', 'Los perfiles no están disponibles en esta versión.'));
     } else if (!profile) {
-      parts.push(el('p', '', 'Elige tu nombre y haz amigos. Es una cuenta anónima en Google (Firebase), sin correo; puedes borrarla.'));
       parts.push(this.button('CREAR PERFIL', () => this.run(() => cuenta.crear(), async () => {
         await this.load();
         this.editName();
@@ -89,9 +79,7 @@ export class SettingsCard extends ProfileScreen {
     } else if (this.offline) {
       parts.push(el('p', '', 'Sin conexión: no se puede cambiar nada ahora.'));
     } else if (this.me) {
-      const code = this.button('', () => this.copyCode(), 'aj-code');
-      code.append(el('small', '', 'TU CÓDIGO'), el('b', '', this.me.codigo));
-      const row = el('div', 'aj-row', '', code);
+      const row = el('div', 'aj-row');
       const linked = cuenta.proveedor();
       if (linked) row.append(el('div', 'aj-linked', '', el('small', '', 'GUARDADA CON'), el('b', '', `✓ ${MARCA[linked]}`)));
       else {
@@ -104,6 +92,19 @@ export class SettingsCard extends ProfileScreen {
       parts.push(row);
     }
     this.body.replaceChildren(...parts);
+    document.getElementById('btn-delete').classList.toggle('hidden', !profile);
+  }
+
+  remove() {
+    ask({
+      title: '¿BORRAR TU CUENTA?',
+      html: '<p>Se borran tu perfil, tus trofeos, tus ligas y la copia del progreso. No se puede deshacer. El progreso de este dispositivo se queda.</p>',
+      buttons: [{ label: 'BORRAR', cls: 'btn-big', fn: () => this.run(() => cuenta.borrar(), () => {
+        toast('Cuenta borrada');
+        return this.open();
+      }) }],
+      close: 'NO',
+    });
   }
 
   editName() {

@@ -24,6 +24,11 @@ export async function tokenGoogle() {
   }
 }
 
+/** Enlace que ha abierto la app (también el que la arranca: Capacitor lo guarda hasta aquí). */
+export function alAbrirEnlace(fn) {
+  if (NATIVA) capacitor.Plugins.App.addListener('appUrlOpen', ({ url }) => fn(url));
+}
+
 /** Menú de compartir de Android (el WebView no tiene `navigator.share`). Cerrarlo no es un error. */
 export async function compartir(text) {
   try {

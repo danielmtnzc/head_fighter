@@ -12,7 +12,7 @@ const pick = (list, rnd) => list[Math.floor(rnd() * list.length)];
 export function offers() {
   const d = progreso.get();
   const rnd = col.seeded(col.daySeed(`tienda${d.semilla}`));
-  const mine = ROSTER.filter((c) => col.isUnlocked(c.id));
+  const mine = col.unlockedRoster();
   const out = [];
   // atuendo con descuento para un personaje tuyo que no lo tenga
   const outfits = [];
@@ -39,7 +39,8 @@ export function offers() {
   const gold = rnd() < 0.35;
   out.push({ id: 'cofre', tipo: 'cofre', cofre: gold ? 'oro' : 'plata', titulo: gold ? 'Cofre de oro' : 'Cofre de plata', sub: 'se abre al momento', precio: gold ? 450 : 160 });
   // fichas de un personaje
-  const c = pick(ROSTER, rnd);
+  const r4 = pick(mine, rnd);
+  const c = ROSTER.find((x) => x.id === sold.fichas) || r4;
   out.push({ id: 'fichas', tipo: 'fichas', char: c.id, n: 10, titulo: `10 fichas`, sub: c.name, precio: 250 });
   return out.map((o) => ({ ...o, comprado: !!d.dia.tienda[o.id] }));
 }
@@ -54,12 +55,13 @@ export function buyOffer(id) {
     d.dia.tienda[o.id] = 1;
     if (o.tipo === 'atuendo') (d.dia.vendido ||= {})[o.id] = `${o.char}:${o.atuendo}`;
     if (o.tipo === 'accesorio') (d.dia.vendido ||= {})[o.id] = o.accesorio;
+    if (o.tipo === 'fichas') (d.dia.vendido ||= {})[o.id] = o.char;
     if (o.tipo === 'atuendo') {
       d.compras[`${o.char}:${o.atuendo}`] = 1;
       d.equipado[o.char] = o.atuendo;
     }
     if (o.tipo === 'accesorio') col.giveAccessory(d, o.accesorio);
-    if (o.tipo === 'fichas') giveFichas(d, o.char, o.n);
+    if (o.tipo === 'fichas') col.addMxp(d, o.char, o.n * col.MXP_POR_FICHA);
     return { ok: true, cofre: o.tipo === 'cofre' ? col.roll(d, o.cofre) : null };
   });
 }
@@ -71,17 +73,6 @@ export function freeCoins() {
     d.monedas += FREE_COINS;
     d.monedasTotal += FREE_COINS;
   });
-}
-
-function giveFichas(d, id, n) {
-  if (col.isUnlocked(id)) col.addMxp(d, id, n * 10);
-  else {
-    d.fichas[id] = (d.fichas[id] || 0) + n;
-    if (d.fichas[id] >= col.FICHAS_PERSONAJE) {
-      d.fichas[id] -= col.FICHAS_PERSONAJE;
-      d.desbloqueados[id] = 1;
-    }
-  }
 }
 
 // ------------------------------------------------------------ ruleta diaria
@@ -113,8 +104,8 @@ export function spin() {
       d.monedasTotal += r.n;
     } else if (r.tipo === 'cofre') out.cofre = col.roll(d, r.cofre);
     else {
-      const c = ROSTER[Math.floor(Math.random() * ROSTER.length)];
-      giveFichas(d, c.id, r.n);
+      const c = pick(col.unlockedRoster(), Math.random);
+      col.addMxp(d, c.id, r.n * col.MXP_POR_FICHA);
       out.fichas = c.id;
     }
     return out;
@@ -143,8 +134,8 @@ function grant(d, p) {
       d.desbloqueados[c.id] = 1;
       return { texto: `¡${c.name} desbloqueado!` };
     }
-    const c = ROSTER[Math.floor(Math.random() * ROSTER.length)];
-    giveFichas(d, c.id, 20);
+    const c = pick(col.unlockedRoster(), Math.random);
+    col.addMxp(d, c.id, 20 * col.MXP_POR_FICHA);
     d.monedas += 300;
     d.monedasTotal += 300;
     return { texto: `20 fichas de ${c.name} y 300 monedas` };

@@ -82,7 +82,11 @@ export class SelectScreen {
       const b = document.createElement('button');
       b.className = 'pick';
       b.style.setProperty('--pc', cfg.color);
-      b.innerHTML = '<canvas width="192" height="192"></canvas>';
+      b.innerHTML = '<canvas width="192" height="192"></canvas><span class="pick-get">CONSEGUIR</span>';
+      b.querySelector('.pick-get').addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.locks?.onGet?.(i);
+      });
       b.addEventListener('click', () => {
         const o = this.online;
         if (o && (side !== o.side || o.locked)) return; // el rival elige en su móvil
@@ -155,7 +159,7 @@ export class SelectScreen {
   }
 
   /**
-   * Candados de la colección: { canPlay(id), isFree(id), onLocked(i, side) }. Solo afectan a tu lado:
+   * Candados de la colección: { canPlay(id), isFree(id), onLocked(i, side), onGet(i) } (onGet: «Conseguir» en los invitados). Solo afectan a tu lado:
    * el rival (CPU o persona) puede llevar a cualquiera.
    */
   setLocks(locks) {

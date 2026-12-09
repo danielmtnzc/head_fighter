@@ -2,10 +2,12 @@
 // cofres. Todo es local y estético: no cambia la simulación online ni el protocolo (los atuendos solo
 // se ven en el propio móvil). Economía y decisiones: docs/claude/plan-enganche.md.
 import { ROSTER } from './characters/roster.js';
-import { ID_PROPIO } from './characters/custom.js';
+import { ID_PROPIO, LUCHADOR_PROPIO } from './characters/custom.js';
 import { PIEZAS, clavePieza } from './characters/piezas.js';
 import * as progreso from './progreso.js';
-import { applyTrophies } from './escalera.js';
+import { applyPase } from './escalera.js';
+import { ahora } from './reloj.js';
+import { dia } from './calendario.js';
 
 const params = new URLSearchParams(location.search);
 
@@ -16,7 +18,9 @@ export const BETA_TODO_ABIERTO = params.get('bloqueo') !== '1';
 export const INICIALES = ['rayo', 'brasas', 'tanque', 'chispa', 'nani', 'kalong', 'jd', 'pipo'];
 export const PRECIO_PERSONAJE = 2500;
 export const FICHAS_PERSONAJE = 30;
-/** Fichas de un personaje que ya es tuyo: cada una son estos puntos de maestría. */
+/** Parte de las fichas de cada cofre que va al objetivo. */
+const PARTE_OBJETIVO = 1 / 4;
+/** Fichas de un personaje tuyo: cada una son estos puntos de maestría. */
 export const MXP_POR_FICHA = 10;
 
 // ------------------------------------------------------------ azar con semilla (fechas, ciclo)
@@ -53,23 +57,36 @@ const owned = (id) => INICIALES.includes(id) || !!progreso.get().desbloqueados[i
 
 /** Es tuyo para siempre (en la beta, todos). */
 export const isUnlocked = (id) => BETA_TODO_ABIERTO || id === ID_PROPIO || owned(id);
+/** Los tuyos: de ellos salen las ofertas, las fichas de cofres y ruleta y los retos. */
+export const unlockedRoster = () => ROSTER.filter((c) => isUnlocked(c.id));
 
-/** Tres bloqueados gratis hoy, iguales en todos los móviles (sorteo con la fecha). */
+/** Dos invitados del día, los mismos para todos (sorteo con el día UTC del servidor). Solo valen en el entrenamiento. */
 export function rotation() {
   const locked = ROSTER.filter((c) => !INICIALES.includes(c.id)).map((c) => c.id);
-  return shuffle(locked, seeded(daySeed('rotacion'))).slice(0, 3);
+  return shuffle(locked, seeded(hash(`invitados${dia(ahora())}`))).slice(0, 2);
+}
+
+/** El bloqueado que se está consiguiendo con fichas, o '' (si ya es tuyo, deja de serlo). */
+export function target() {
+  const id = progreso.get().objetivo;
+  return ROSTER.some((c) => c.id === id) && !isUnlocked(id) ? id : '';
+}
+/** Elige objetivo (tocarlo otra vez lo quita). Las fichas ya ganadas de cada uno se conservan. */
+export function toggleTarget(id) {
+  if (isUnlocked(id)) return false;
+  return progreso.mutate((d) => !!(d.objetivo = d.objetivo === id ? '' : id));
 }
 
 let trial = null; // id con prueba de un combate (anuncio «probar»), solo en memoria
 export function grantTrial(id) {
   trial = id;
 }
-/** Se puede usar en un combate: tuyo, gratis hoy o en prueba. */
-export const canPlay = (id) => isUnlocked(id) || rotation().includes(id) || trial === id;
+/** Se puede usar en un combate: tuyo, en prueba o, solo en el entrenamiento (JUGAR), invitado del día. */
+export const canPlay = (id, entrenamiento = false) => isUnlocked(id) || trial === id || (entrenamiento && rotation().includes(id));
 export const isTrial = (id) => !isUnlocked(id) && !rotation().includes(id) && trial === id;
 /** Empieza un combate con él: la prueba se gasta. */
-export function useTrial(id) {
-  if (isTrial(id)) trial = null;
+export function useTrial(id, entrenamiento = false) {
+  if (trial === id && !isUnlocked(id) && !(entrenamiento && rotation().includes(id))) trial = null;
 }
 
 export function buyCharacter(id) {
@@ -347,36 +364,40 @@ export const openPrize = (tipo) => progreso.mutate((d) => roll(d, tipo));
 const PIEZA_COFRE = { plata: 0.15, oro: 0.5, epico: 1 };
 /** Piezas de pago del luchador propio que aún no se tienen. */
 const lockedPieces = (d) =>
-  Object.entries(PIEZAS).flatMap(([grupo, list]) => list.filter((x) => x.precio && !d.compras[clavePieza(grupo, x.id)]).map((x) => ({ grupo, ...x })));
+  Object.entries(LUCHADOR_PROPIO ? PIEZAS : {}).flatMap(([grupo, list]) => list.filter((x) => x.precio && !d.compras[clavePieza(grupo, x.id)]).map((x) => ({ grupo, ...x })));
 
 /** Contenido de un cofre: monedas, fichas (2–3 personajes), quizá un atuendo y una pieza. */
 export function roll(d, tipo) {
   const c = COFRES[tipo];
-  const out = { tipo, monedas: between(...c.monedas), fichas: [], atuendo: null, pieza: null, desbloqueos: [] };
+  const out = { tipo, monedas: between(...c.monedas), fichas: [], atuendo: null, pieza: null, objetivo: null, sinObjetivo: false };
   d.monedas += out.monedas;
   d.monedasTotal += out.monedas;
-  // reparto de fichas: sin bloqueo, todas a personajes (maestría); con bloqueo, la mitad a bloqueados
-  const locked = ROSTER.filter((r) => !isUnlocked(r.id));
+  // fichas: una parte para el objetivo; el resto, de luchadores tuyos, sube su maestría
+  const mine = unlockedRoster();
   const parts = tipo === 'madera' ? 1 : tipo === 'plata' ? 2 : 3;
   let left = c.fichas;
+  const goal = target();
+  if (goal) {
+    const n = Math.max(1, Math.round(c.fichas * PARTE_OBJETIVO));
+    left -= n;
+    const total = (d.fichas[goal] || 0) + n;
+    out.objetivo = { id: goal, n, total: Math.min(total, FICHAS_PERSONAJE), nuevo: total >= FICHAS_PERSONAJE };
+    d.fichas[goal] = total;
+    if (out.objetivo.nuevo) {
+      d.desbloqueados[goal] = 1;
+      d.objetivo = '';
+      delete d.fichas[goal];
+      addMxp(d, goal, (total - FICHAS_PERSONAJE) * MXP_POR_FICHA); // las que sobran
+    }
+  } else out.sinObjetivo = mine.length < ROSTER.length;
   for (let p = 0; p < parts && left > 0; p++) {
     const n = p === parts - 1 ? left : Math.max(1, Math.round(left * (0.4 + Math.random() * 0.2)));
     left -= n;
-    const pool = locked.length && Math.random() < 0.5 ? locked : ROSTER;
-    const cfg = pickOne(pool.filter((r) => !out.fichas.some((f) => f.id === r.id)) || pool) || pickOne(ROSTER);
+    const cfg = pickOne(mine.filter((r) => !out.fichas.some((f) => f.id === r.id))) || pickOne(mine);
     out.fichas.push({ id: cfg.id, n });
-    if (isUnlocked(cfg.id)) addMxp(d, cfg.id, n * MXP_POR_FICHA);
-    else {
-      d.fichas[cfg.id] = (d.fichas[cfg.id] || 0) + n;
-      if (d.fichas[cfg.id] >= FICHAS_PERSONAJE) {
-        d.fichas[cfg.id] -= FICHAS_PERSONAJE;
-        d.desbloqueados[cfg.id] = 1;
-        out.desbloqueos.push(cfg.id);
-      }
-    }
+    addMxp(d, cfg.id, n * MXP_POR_FICHA);
   }
   if (Math.random() < c.atuendo) {
-    const mine = ROSTER.filter((r) => isUnlocked(r.id) || d.desbloqueados[r.id]);
     const options = [];
     for (const r of mine) for (const a of ATUENDOS) if (a.precio && !a.maestria && !d.compras[`${r.id}:${a.id}`]) options.push([r.id, a.id]);
     if (options.length) {
@@ -415,7 +436,7 @@ export function afterMatch(c, premio) {
       const after = mastery(c.yo).nivel;
       premio.maestria = after > before ? after : 0;
     }
-    applyTrophies(d, c, premio);
+    applyPase(d, c, premio);
     if (c.remate && win) d.cofres.remates++;
     premio.cofre = null;
     if (win && !c.sinCofre) {

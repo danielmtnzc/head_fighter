@@ -46,6 +46,7 @@ function blank() {
     xp: 0, // dentro del nivel actual
     fichas: {}, // id → fichas sin gastar
     desbloqueados: {}, // id → 1 (además de los iniciales)
+    objetivo: '', // bloqueado elegido: los cofres le dan fichas hasta desbloquearlo
     compras: {}, // 'id:atuendo' → 1
     equipado: {}, // id → atuendo puesto
     cofres: { huecos: [0, 1, 2, 3].map(() => ({ tipo: '', abre: 0 })), ciclo: 0, gratis: 0, remates: 0, curso: { tipo: '', abre: 0 } }, // curso: el que se está abriendo, fuera de los huecos
@@ -61,7 +62,7 @@ function blank() {
     inicio: '', // id del luchador elegido para el inicio ('' = el más usado)
     // v5: ficha del luchador propio (characters/piezas.js)
     luchador: limpiarFicha(),
-    ajustes: { silencio: false, analitica: '', cuenta: false, copia: false, base: 0, intento: 0, nombre: '', ocultos: '' }, // del dispositivo: no viajan en la copia (src/cuenta.js)
+    ajustes: { silencio: false, analitica: '', cuenta: false, copia: false, base: 0, intento: 0, nombre: '', ocultos: '', reloj: '' }, // del dispositivo: no viajan en la copia (src/cuenta.js)
   };
 }
 
@@ -153,6 +154,7 @@ function normalize(raw) {
   out.accesorio = dyn(data.accesorio, idStr);
   out.entrada = dyn(data.entrada, idStr);
   out.inicio = idStr(data.inicio) || '';
+  out.objetivo = idStr(data.objetivo) || '';
   out.luchador = limpiarFicha(data.luchador);
   out.arcade.escalera = ladder(data.arcade?.escalera, idStr);
   out.dia.tienda = dyn(data.dia?.tienda, (n) => (n ? 1 : 0));
@@ -231,6 +233,15 @@ export function mutate(fn) {
   const r = fn(data);
   save();
   return r;
+}
+
+/** Trofeos que dice el servidor: son los del camino. Lo ya alcanzado (`trofeosMax`) no se pierde. */
+export function setTrofeos(n, max = 0) {
+  if (!Number.isFinite(n)) return;
+  mutate((d) => {
+    d.trofeos = Math.max(0, Math.round(n));
+    d.trofeosMax = Math.max(d.trofeosMax, d.trofeos, Math.round(max) || 0);
+  });
 }
 
 /** Estado completo, para deshacer un registro si el resultado de un combate cambia después. */

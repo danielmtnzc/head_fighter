@@ -4,6 +4,8 @@ import { ROSTER } from './roster.js';
 import { PIELES, TONOS_PELO, OJOS, TINTES, ESTILOS, ULTIS, REMATES, NOMBRES, APODOS, limpiarFicha } from './piezas.js';
 
 export const ID_PROPIO = 'propio';
+/** Con `false`, el editor está oculto y solo se juega con los personajes predefinidos. */
+export const LUCHADOR_PROPIO = false;
 
 const lighten = (hex) => `#${[1, 3, 5].map((i) => Math.min(255, parseInt(hex.slice(i, i + 2), 16) + 45).toString(16).padStart(2, '0')).join('')}`;
 
@@ -53,8 +55,8 @@ export function buildCustom(raw) {
 }
 
 export const MIO = buildCustom();
-/** La plantilla más tu luchador: lo que se puede elegir para pelear. */
-export const PLANTILLA = [...ROSTER, MIO];
+/** Lo que se puede elegir para pelear: la plantilla y, si está activado, tu luchador. */
+export const PLANTILLA = LUCHADOR_PROPIO ? [...ROSTER, MIO] : [...ROSTER];
 
 export function ponerMio(ficha) {
   Object.assign(MIO, buildCustom(ficha));

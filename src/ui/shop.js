@@ -30,21 +30,59 @@ function previewLook(o) {
   if (o.tipo === 'atuendo') return col.withOutfit(getCharacter(o.char), o.atuendo);
   if (o.tipo !== 'accesorio') return null;
   const hero = pickHero(ROSTER);
-  const cfg = hero?.head.art ? hero : wearers()[0];
+  const cfg = hero?.head.art && col.isUnlocked(hero.id) ? hero : wearers()[0];
   return cfg ? col.withOutfit(cfg, col.equipped(cfg.id), o.accesorio) : null;
+}
+
+const FEET = { x: W / 2, y: H - 14 };
+const scaleOf = (cfg) => Math.min(1.6, ROOM / heightOf(cfg));
+
+/** Caja que ocupa el luchador a lo largo de su pose: así el lienzo se ajusta a él sin cortarlo. */
+function poseBox(look) {
+  const f = new Fighter(look, 0);
+  f.state = 'win';
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d', { willReadFrequently: true });
+  for (let i = 0; i < 8; i++) {
+    f.animT += 0.17;
+    f.animate(0.17);
+    drawFighterPreview(c, f, FEET.x, FEET.y, scaleOf(look)); // sin borrar: se acumulan las poses
+  }
+  const px = c.getImageData(0, 0, W, H).data;
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (px[(y * W + x) * 4 + 3] < 40) continue;
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    }
+  }
+  // centrado en los pies, con un margen
+  const half = Math.max(FEET.x - x0, x1 - FEET.x) + 6;
+  return { x: FEET.x - half, y: y0 - 6, w: half * 2, h: y1 - y0 + 12 };
 }
 
 function makeFighter(look) {
   const f = new Fighter(look, 0);
   f.state = 'win';
+  f.box = poseBox(look);
   return f;
 }
 
 function drawFighter(canvas, f) {
+  const { x, y, w, h } = f.box;
+  if (canvas.width !== w * 2 || canvas.height !== h * 2) {
+    canvas.width = w * 2;
+    canvas.height = h * 2;
+  }
   const c = canvas.getContext('2d');
-  c.setTransform(2, 0, 0, 2, 0, 0);
-  c.clearRect(0, 0, W, H);
-  drawFighterPreview(c, f, W / 2, H - 14, Math.min(1.6, ROOM / heightOf(f.cfg)));
+  c.setTransform(2, 0, 0, 2, -x * 2, -y * 2);
+  c.clearRect(x, y, w, h);
+  drawFighterPreview(c, f, FEET.x, FEET.y, scaleOf(f.cfg));
 }
 
 /** Cabezas pendientes de dibujar: <canvas data-head="id" data-acc="id">. */
@@ -55,8 +93,8 @@ export function drawHeads(root) {
     const c = cv.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, 160, 160);
-    c.translate(80, 90);
-    drawHead(c, cfg, 52, 'win', 0, 1);
+    c.translate(80, 83); // con margen para crestas, gorras y barbas
+    drawHead(c, cfg, 46, 'win', 0, 1);
   }
 }
 
@@ -80,24 +118,12 @@ function note(o) {
   return getCharacter(o.char).name;
 }
 
-/** Barra de progreso de las fichas: lo que tienes y lo que sumas. */
+/** Barra de maestría a la que suman las fichas. */
 function progressHTML(o) {
   if (o.tipo !== 'fichas') return '';
-  let from;
-  let to;
-  let text;
-  if (col.isUnlocked(o.char)) {
-    const m = col.mastery(o.char);
-    from = m.max ? 1 : m.k;
-    to = from;
-    text = m.max ? `Maestría ${m.nivel} (máx.)` : `Maestría ${m.nivel} · +${o.n * 10} puntos`;
-  } else {
-    const have = progreso.get().fichas[o.char] || 0;
-    from = have / col.FICHAS_PERSONAJE;
-    to = Math.min(1, (have + o.n) / col.FICHAS_PERSONAJE);
-    text = `${have} → ${Math.min(col.FICHAS_PERSONAJE, have + o.n)} de ${col.FICHAS_PERSONAJE} fichas`;
-  }
-  return `<span class="sh-prog"><i><em class="new" style="width:${100 * to}%"></em><em style="width:${100 * from}%"></em></i><small>${text}</small></span>`;
+  const m = col.mastery(o.char);
+  const text = m.max ? `Maestría ${m.nivel} (máx.)` : `Maestría ${m.nivel} · +${o.n * col.MXP_POR_FICHA} puntos`;
+  return `<span class="sh-prog"><i><em style="width:${100 * (m.max ? 1 : m.k)}%"></em></i><small>${text}</small></span>`;
 }
 
 /** Botón de precio a lo ancho de la carta (la carta entera es el botón). */

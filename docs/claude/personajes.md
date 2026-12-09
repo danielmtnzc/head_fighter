@@ -4,6 +4,8 @@ Cada personaje es un objeto de configuración en `src/characters/defs/<id>.js`. 
 
 ## Luchador propio (editor)
 
+**Oculto por ahora:** `LUCHADOR_PROPIO = false` en `src/characters/custom.js`; solo se juega con los predefinidos. Quita el botón del editor, deja `PLANTILLA` igual a `ROSTER`, no regala piezas en los cofres y el online rechaza esa posición. El código y la ficha guardada se conservan: para recuperarlo, ponerlo a `true`. Lo que sigue describe el modo activado.
+
 Cada jugador compone el suyo con piezas de `src/characters/piezas.js`; `custom.js` convierte la ficha (solo ids) en una configuración normal con `id: 'propio'`. Reglas:
 
 - `MIO` es siempre el mismo objeto y es el último de `PLANTILLA` (`ROSTER` + 1): selección, online, arcade y estadísticas usan `PLANTILLA`; colección, tienda, cofres de fichas y rivales usan `ROSTER`.

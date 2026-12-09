@@ -4,7 +4,7 @@
 import * as progreso from './progreso.js';
 import { PLANTILLA } from './characters/custom.js';
 import { GROUPS } from './characters/groups.js';
-import { seeded, daySeed, gainXp } from './coleccion.js';
+import { seeded, daySeed, gainXp, unlockedRoster } from './coleccion.js';
 
 const groupName = (id) => GROUPS.find((g) => g.id === id)?.name ?? id;
 const inGroup = (c, g) => {
@@ -24,6 +24,7 @@ export const RETOS = [
   { id: 'locura', texto: 'Gana un combate de la Locura del día', meta: 1, monedas: 50, ok: (c) => c.resultado === 'victoria' && c.locura },
   ...GROUPS.map((g) => ({
     id: `grupo_${g.id}`,
+    grupo: g.id,
     texto: `Gana 2 con alguien de ${groupName(g.id)}`,
     meta: 2,
     monedas: 60,
@@ -32,13 +33,15 @@ export const RETOS = [
 ];
 export const XP_RETO = 30;
 const reto = (id) => RETOS.find((r) => r.id === id);
+/** Los de grupo solo salen si tienes a alguien de ese grupo. */
+const posibles = () => RETOS.filter((r) => !r.grupo || unlockedRoster().some((c) => !c.groups || c.groups.includes(r.grupo)));
 
 /** Los tres retos de hoy (se crean la primera vez que se miran). */
 export function todayChallenges() {
   const d = progreso.get();
   if (!d.dia.retos.length || d.dia.retos.some((r) => !reto(r.id))) {
     const rnd = seeded(daySeed(`retos${d.semilla}`));
-    const ids = RETOS.map((r) => r.id).sort(() => rnd() - 0.5).slice(0, 3);
+    const ids = posibles().map((r) => r.id).sort(() => rnd() - 0.5).slice(0, 3);
     progreso.mutate((x) => (x.dia.retos = ids.map((id) => ({ id, n: 0, cobrado: false }))));
   }
   return progreso.get().dia.retos.map((r) => ({ ...r, def: reto(r.id), hecho: r.n >= reto(r.id).meta }));
@@ -52,7 +55,7 @@ export function rerollChallenge(i) {
   const list = todayChallenges();
   if (!list[i] || list[i].cobrado || (list[i].cambios || 0) >= CAMBIOS_POR_RETO) return false;
   const used = list.map((r) => r.id);
-  const options = RETOS.filter((r) => !used.includes(r.id));
+  const options = posibles().filter((r) => !used.includes(r.id));
   const next = options[Math.floor(Math.random() * options.length)];
   progreso.mutate((d) => {
     d.dia.retos[i] = { id: next.id, n: 0, cobrado: false, cambios: (d.dia.retos[i].cambios || 0) + 1 };

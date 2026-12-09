@@ -25,8 +25,8 @@ const ICON = {
 };
 
 const START = 'azotea';
-/** Puntos de pase por combate (los reparte applyTrophies en escalera.js). */
-const PUNTOS = { victoria: 10, jugar: 3 };
+/** Puntos de pase por combate (los reparte applyPase en escalera.js). */
+const PUNTOS = { victoria: 10 };
 /** Motivo de fondo de cada temporada, según su accesorio. */
 const MOTIVOS = { 'cinta-botijo': '🏺', 'cinta-verbena': '🏮', 'cinta-jamon': '🍖', 'cinta-sierra': '❄' };
 const { w: W, h: H } = POSE_BOX;
@@ -198,12 +198,12 @@ export class RoadScreen {
       title: pass ? 'TEMPORADA' : 'CAMINO',
       close: 'VALE',
       html: pass
-        ? `<p>Cada combate da puntos: ganar +${PUNTOS.victoria}, jugar +${PUNTOS.jugar}. Cada ${esc.PASE_PUNTOS} puntos subes un nivel.</p>
+        ? `<p>Online y arcade dan puntos: ganar +${esc.PASE.online.victoria} online y +${esc.PASE.arcade.victoria} en arcade (jefe +${esc.PASE.arcade.jefe}), jugar +${esc.PASE.jugar}. Cada ${esc.PASE_PUNTOS} puntos subes un nivel. JUGAR es entrenamiento y no da puntos.</p>
           <p>Cada temporada dura 28 días. Al empezar otra, el pase vuelve a cero; el camino no se reinicia.</p>
           <p>Cobra tus premios antes de que acabe.</p>`
-        : `<p>Ganar da puntos de camino; perder no quita ninguno.</p>
-          <p>Online: +${esc.TROFEOS.online.victoria}. Contra la CPU, según la dificultad. Arcade: +${esc.TROFEOS.arcade.victoria} y +${esc.TROFEOS.arcade.jefe} al ganar al jefe.</p>
-          <p>Los trofeos son otra cosa: solo se ganan online y se ven en Amigos y liga.</p>`,
+        : `<p>El camino avanza con tus trofeos online, también contra los bots: ganar da +30.</p>
+          <p>Perder quita 5 trofeos si tienes menos de 150, 10 de 150 a 299 y 15 desde 300. Los premios que ya alcanzaste no se pierden.</p>
+          <p>Hace falta un perfil. JUGAR y el arcade no dan trofeos.</p>`,
       buttons: [],
     });
   }

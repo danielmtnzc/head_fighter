@@ -101,6 +101,7 @@ export class FightersScreen {
       b.classList.toggle('m-silver', lv >= 3 && lv < 7);
       b.classList.toggle('m-gold', lv >= 7);
       b.classList.toggle('home', progreso.get().inicio === id); // el elegido para el inicio
+      b.classList.toggle('target', col.target() === id);
       b.querySelector('.fg-lv').textContent = lv;
       const c = b.firstChild.getContext('2d');
       c.setTransform(1, 0, 0, 1, 0, 0);
@@ -237,9 +238,11 @@ export class FightersScreen {
   actionHTML() {
     const cfg = this.roster[this.sel];
     if (!col.isUnlocked(cfg.id)) {
-      const fichas = progreso.get().fichas[cfg.id] || 0;
       const how = col.rotation().includes(cfg.id) ? 'Gratis hoy' : 'BLOQUEADO';
-      return `<div><b>${how}</b><i class="fg-bar"><em style="width:${(100 * fichas) / col.FICHAS_PERSONAJE}%"></em></i><small>${fichas}/${col.FICHAS_PERSONAJE} fichas de cofre</small></div>
+      const fichas = progreso.get().fichas[cfg.id] || 0;
+      const on = col.target() === cfg.id;
+      return `<div><b>${how}</b><i class="fg-bar"><em style="width:${(100 * fichas) / col.FICHAS_PERSONAJE}%"></em></i><small>${fichas}/${col.FICHAS_PERSONAJE} fichas</small></div>
+        <button class="btn-small fg-goal ${on ? 'on' : ''}" data-act="target" aria-pressed="${on}">${on ? '✓ OBJETIVO' : 'OBJETIVO'}</button>
         <button class="btn-big" data-act="unlock"><i class="coin"></i>${fmt(col.PRECIO_PERSONAJE)}</button>`;
     }
     if (!this.try) return '';
@@ -293,6 +296,9 @@ export class FightersScreen {
     } else if (act === 'unlock') {
       if (!col.buyCharacter(cfg.id)) return toast('Te faltan monedas', 'bad');
       toast(`¡${cfg.name} es tuyo!`);
+    } else if (act === 'target') {
+      const on = col.toggleTarget(cfg.id);
+      toast(on ? `Los cofres te darán fichas de ${cfg.name}` : 'Sin objetivo: las fichas van a tus luchadores', on ? 'gold' : undefined);
     } else if (act === 'home') {
       // elegir quién sale en el inicio; tocarlo otra vez vuelve al automático (el más usado)
       const on = progreso.get().inicio === cfg.id;
