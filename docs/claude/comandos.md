@@ -13,6 +13,9 @@
 - `tools/determinismo.html` (con el servidor arrancado): las mismas partidas en el navegador. El hash debe coincidir con el de node en cualquier dispositivo; cambia cuando cambian reglas o personajes.
 - `node tools/red-sim.mjs`: lockstep con red de mentira (latencia, pérdida, distintas frecuencias de pantalla); comprueba que ambos lados simulan lo mismo y que una desincronización se detecta.
 - `tools/red-local.html`: dos «dispositivos» en una página, con latencia y pérdida ajustables.
+- `tools/ligas-demo.html` (con el servidor arrancado): la pantalla LIGAS Y PERFIL con un servidor de mentira en memoria, para verla y probarla sin conexión ni cuenta (botones para ver con ligas, sin ligas y sin perfil).
+- `node tools/i18n-check.mjs`: textos de los idiomas. Comprueba que todos tienen las mismas claves que el español, con los mismos parámetros y plurales, y que cada personaje y cada pieza tiene traducción. Ejecutarlo tras añadir textos o personajes.
+- Probar otro idioma en el navegador: Ajustes → IDIOMA, o en la consola `localStorage.setItem('hf.idioma', 'en')` y recargar.
 - `node tools/combate-test.mjs`: bloqueo, combos y duración media de combates IA contra IA.
 - `node tools/api-test.mjs`: API de cuentas, resultados y ligas (sesión de Firebase, trofeos, cupo, ligas, progreso, borrado) con D1 simulado; no necesita Cloudflare ni Firebase.
 - Salas (Worker): la primera vez `npm install` dentro de `worker/`. Para probarlas, arrancar la configuración `salas-prueba` de `.claude/launch.json` (puerto 8788, plazos cortos) y ejecutar `node tools/worker-test.mjs`.
@@ -36,7 +39,8 @@ Simular combates IA contra IA sin dibujar (para equilibrar): crear `new Match({c
 ## App Android (Capacitor)
 
 - Probar en el móvil (conectado por USB): `npm run movil` compila, instala y abre la app (`tools/movil.mjs`, que pone solo `JAVA_HOME` y `ANDROID_HOME`). Es lo equivalente a `flutter run`, sin recarga en caliente.
-- `npm run apk` en la raíz copia el juego a `www/`, lo sincroniza y compila `android/app/build/outputs/apk/debug/app-debug.apk`. Necesita `JAVA_HOME` con JDK 21 (en este PC apunta al 17: `$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot"`) y `ANDROID_HOME`.
-- Capacitor pide Node 24; `npm run sync` lo usa con `npx -p node@24` sin cambiar el Node del sistema.
+- `npm run apk` en la raíz copia el juego a `www/`, lo sincroniza y compila `android/app/build/outputs/apk/debug/app-debug.apk`. Necesita `JAVA_HOME` con JDK 21 (en este PC apunta al 17: `$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot"`) y `ANDROID_HOME`. Si falla con «SDK location not found», crear `android/local.properties` (solo local, ignorado por git) con `sdk.dir=C:/Users/merca/AppData/Local/Android/Sdk`; ya existe en este PC.
+- Capacitor pide Node 24; `npm run sync` lo usa con `npx -p node@24` sin cambiar el Node del sistema y sincroniza Android e iOS (`ios/` se genera en Windows, pero solo se compila en un Mac o en Codemagic).
+- La versión para Play se prepara con `$env:PUBLICAR='1'; npm run sync` (anuncios reales de AdMob); sin eso, siempre anuncios de prueba.
 - Móvil por USB con depuración activada: `adb install -r <apk>`; inspeccionar en `chrome://inspect`.
 - Lo propio de la app está en `src/app.js` y `android/app/src/main/java/`.

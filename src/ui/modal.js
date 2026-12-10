@@ -1,5 +1,6 @@
 // Ventana de aviso con botones y rótulo efímero (toast). DOM propio, encima de cualquier pantalla.
 import { sfx } from '../engine/audio.js';
+import { tr } from '../i18n/index.js';
 
 let open = null;
 
@@ -7,14 +8,15 @@ let open = null;
  * @param title  título grande
  * @param html   cuerpo (HTML de confianza: solo textos del juego)
  * @param buttons [{ label, cls, fn, keep }]: `fn` se llama al pulsar; la ventana se cierra salvo con `keep`
+ * @param close  texto del botón de cerrar; `null`, sin él (se cierra tocando fuera)
  */
-export function ask({ title, html = '', buttons = [], cls = '', close: closeLabel = 'CERRAR' }) {
+export function ask({ title, html = '', buttons = [], cls = '', close: closeLabel = tr('comun.cerrar') }) {
   close();
   const el = document.createElement('section');
   el.className = `modal ${cls}`;
   el.innerHTML = `<div class="modal-card" role="dialog" aria-label="${title}"><h3>${title}</h3><div class="modal-body">${html}</div><div class="modal-actions"></div></div>`;
   const row = el.querySelector('.modal-actions');
-  for (const b of [...buttons, { label: closeLabel, cls: 'btn-small' }]) {
+  for (const b of closeLabel === null ? buttons : [...buttons, { label: closeLabel, cls: 'btn-small' }]) {
     const btn = document.createElement('button');
     btn.className = b.cls || 'btn-small';
     btn.innerHTML = b.label;
@@ -56,4 +58,4 @@ export function toast(text, kind = '') {
 }
 
 /** Etiqueta de botón de anuncio con recompensa. */
-export const adLabel = (text) => `<span class="ad-play" aria-hidden="true"></span><span>${text}</span><small>VER ANUNCIO</small>`;
+export const adLabel = (text) => `<span class="ad-play" aria-hidden="true"></span><span>${text}</span><small>${tr('comun.verAnuncio')}</small>`;

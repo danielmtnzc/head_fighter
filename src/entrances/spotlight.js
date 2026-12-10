@@ -1,6 +1,7 @@
 // ENTRADA GENÉRICA (de reserva, para quien no tenga la suya): se apagan las luces, un foco cae
 // sobre su sitio, llega andando, saluda y sale su nombre en grande.
 import { Entrance, SEG, OUTLINE, lerp, ramp, window01, write, badges, sfx, tone } from './base.js';
+import { pj } from '../i18n/index.js';
 
 class Spotlight extends Entrance {
   static fonts = ['bangers'];
@@ -65,7 +66,7 @@ class Spotlight extends Entrance {
     ctx.translate(x, y);
     ctx.scale(c.pop, c.pop);
     write(ctx, this.cfg.name.toUpperCase(), 0, 0, { size: 78, color: this.cfg.color, stroke: OUTLINE, line: 12, maxW: w, rot: -0.04 });
-    write(ctx, this.cfg.tagline || '', 0, 52, { size: 28, color: '#fff', stroke: OUTLINE, line: 6, maxW: w });
+    write(ctx, pj(this.cfg, 'tagline') || '', 0, 52, { size: 28, color: '#fff', stroke: OUTLINE, line: 6, maxW: w });
     badges(ctx, this.cfg, 0, 92, { align: 'center', size: 20 });
     ctx.restore();
   }

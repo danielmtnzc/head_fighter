@@ -2,6 +2,7 @@
 // Quien lo toque primero se lo queda: el jamón cura y el botijo llena la energía. El azar sale de
 // world.rng, como todo lo que cambia la partida.
 import { STAGE } from '../config.js';
+import { tr } from '../i18n/index.js';
 
 const EVERY = [3.2, 5.5]; // segundos entre caídas
 const HEAL = 0.12; // fracción de la vida máxima que cura el jamón
@@ -31,7 +32,7 @@ class Treat {
       if (f.state === 'ko' || Math.abs(f.x - this.x) > 48 || this.y < f.y - 170 || this.y > f.y + 10) continue;
       if (this.kind === 'jamon') f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp * HEAL));
       else f.energy = 100;
-      world.fx.text(this.x, this.y - 70, this.kind === 'jamon' ? '¡JAMÓN!' : '¡BOTIJO!', this.kind === 'jamon' ? '#ff7a6b' : '#7df9ff', 34, 0.9);
+      world.fx.text(this.x, this.y - 70, this.kind === 'jamon' ? tr('remate.especial.jamon') : tr('remate.especial.botijo'), this.kind === 'jamon' ? '#ff7a6b' : '#7df9ff', 34, 0.9);
       this.dead = true;
       return;
     }

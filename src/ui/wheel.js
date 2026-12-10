@@ -6,6 +6,7 @@ import { getCharacter } from '../characters/roster.js';
 import { sfx } from '../engine/audio.js';
 import { openChest, chestHTML } from './chests.js';
 import { adLabel } from './modal.js';
+import { tr } from '../i18n/index.js';
 
 const N = tienda.RULETA.length;
 const SLICE = 360 / N;
@@ -23,16 +24,16 @@ export function openWheel(done) {
   // la lista de premios enseña lo que puede tocar; la casilla ganadora se enciende al parar
   const prizes = tienda.RULETA.map((r) => {
     const art = r.tipo === 'monedas' ? '<i class="coin"></i>' : r.tipo === 'cofre' ? chestHTML(r.cofre, 2.6) : '<span>🎴</span>';
-    const name = r.tipo === 'monedas' ? r.texto : r.tipo === 'cofre' ? r.texto : `${r.n} FICHAS`;
+    const name = r.tipo === 'monedas' ? r.texto : r.tipo === 'cofre' ? r.texto : tr('progreso.ruleta.fichasLista', { n: r.n });
     return `<li style="--pc:${r.color}">${art}<b>${name}</b></li>`;
   }).join('');
   const bulbs = Array.from({ length: 16 }, (_, i) => `<i style="rotate:${(i * 360) / 16}deg"></i>`).join('');
-  el.innerHTML = `<div class="wh-card" role="dialog" aria-modal="true" aria-label="Ruleta del día">
-    <button class="wh-close" aria-label="Cerrar">✕</button>
+  el.innerHTML = `<div class="wh-card" role="dialog" aria-modal="true" aria-label="${tr('progreso.ruleta.aria')}">
+    <button class="wh-close" aria-label="${tr('progreso.ruleta.cerrarAria')}">✕</button>
     <div class="wh-stage"><i class="wh-rays" aria-hidden="true"></i>
       <div class="wh-box"><div class="wh-wheel" style="background:conic-gradient(${grad})">${labels}</div>
         <div class="wh-bulbs" aria-hidden="true">${bulbs}</div><i class="wh-hub">★</i><div class="wh-pointer"></div></div></div>
-    <div class="wh-side"><h3>RULETA DEL DÍA</h3><p class="wh-msg" aria-live="polite">¡Prueba tu suerte!</p>
+    <div class="wh-side"><h3>${tr('progreso.ruleta.titulo')}</h3><p class="wh-msg" aria-live="polite">${tr('progreso.ruleta.pruebaSuerte')}</p>
       <ul class="wh-prizes">${prizes}</ul><div class="wh-actions"></div></div>
   </div>`;
   document.body.appendChild(el);
@@ -59,9 +60,9 @@ export function openWheel(done) {
       b.addEventListener('click', fn);
       actions.appendChild(b);
     };
-    if (tienda.freeSpin()) add('¡GIRAR GRATIS!', 'btn-big', () => go(false));
-    else if (canShowAd('ruleta')) add(adLabel('OTRA TIRADA'), 'btn-ad', () => go(true));
-    else actions.insertAdjacentHTML('beforeend', '<p class="wh-done">Vuelve mañana para otra tirada</p>');
+    if (tienda.freeSpin()) add(tr('progreso.ruleta.girarGratis'), 'btn-big', () => go(false));
+    else if (canShowAd('ruleta')) add(adLabel(tr('progreso.ruleta.otraTirada')), 'btn-ad', () => go(true));
+    else actions.insertAdjacentHTML('beforeend', `<p class="wh-done">${tr('progreso.ruleta.vuelveManana')}</p>`);
   };
 
   const go = async (ad) => {
@@ -73,7 +74,7 @@ export function openWheel(done) {
     el.classList.remove('won');
     el.classList.add('spinning');
     close.disabled = true;
-    msg.textContent = 'Girando…';
+    msg.textContent = tr('progreso.ruleta.girando');
     items.forEach((li) => li.classList.remove('on'));
     actions.querySelectorAll('button').forEach((b) => (b.disabled = true));
     // la casilla i queda bajo el puntero (arriba): varias vueltas y un poco de azar dentro de la casilla
@@ -90,10 +91,10 @@ export function openWheel(done) {
       items[r.i].classList.add('on');
       const c = r.casilla;
       if (r.cofre) {
-        msg.textContent = `¡Cofre de ${c.texto.toLowerCase()}!`;
+        msg.textContent = tr('progreso.ruleta.cofreDe', { tipo: c.texto.toLowerCase() });
         openChest(r.cofre);
-      } else if (r.fichas) msg.textContent = `¡${c.n} fichas de ${getCharacter(r.fichas).name}!`;
-      else msg.textContent = `¡+${c.n} monedas!`;
+      } else if (r.fichas) msg.textContent = tr('progreso.ruleta.fichas', { n: c.n, nombre: getCharacter(r.fichas).name });
+      else msg.textContent = tr('progreso.ruleta.monedas', { n: c.n });
       buttons();
     }, 3800);
   };

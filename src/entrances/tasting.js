@@ -3,6 +3,7 @@
 // giran, ondas y él flotando dando vueltas. Cae de pie como si nada. Rótulo: un prospecto que se
 // despliega de golpe en tres pliegues.
 import { Entrance, SEG, OUTLINE, P, lerp, rand, prog, ramp, backOut, window01, write, badges, rect, circle, star, variant, tone, noise } from './base.js';
+import { tr, pj } from '../i18n/index.js';
 
 const WALK = [0, 0.46];
 const LOOK = 0.5;
@@ -49,7 +50,7 @@ class Tasting extends Entrance {
       p.x = home;
       p.vx = 0;
       p.set(INSPECT, { form, prop: this.held, expr: 'idle', rate: 24 });
-      fx.text(home - dir * 20, p.headY - 105, 'CONTROL DE CALIDAD', '#ffffff', 28, 0.5);
+      fx.text(home - dir * 20, p.headY - 105, tr('entrada.tasting.control'), '#ffffff', 28, 0.5);
       tone({ type: 'sine', f: 880, dur: 0.12, vol: 0.07 });
     }
     if (this.cue('taste', TASTE)) {
@@ -86,7 +87,7 @@ class Tasting extends Entrance {
       noise({ dur: 0.12, vol: 0.3, freq: 380 });
     }
     if (this.cue('nothing', 2.05)) {
-      fx.text(home - dir * 10, p.headY - 95, 'APTO.', '#3ddc97', 34, 0.4);
+      fx.text(home - dir * 10, p.headY - 95, tr('entrada.tasting.apto'), '#3ddc97', 34, 0.4);
       tone({ type: 'square', f: 660, dur: 0.08, vol: 0.07 });
       tone({ type: 'square', f: 990, dur: 0.14, vol: 0.07, delay: 0.08 });
     }
@@ -162,11 +163,11 @@ class Tasting extends Entrance {
       if (i === 0) {
         ctx.fillStyle = '#1fae5b';
         ctx.fillRect(-pw / 2 + 3, 3, pw - 6, 20);
-        write(ctx, 'PROSPECTO · LEA ANTES DE LUCHAR', 0, 14, { font: 'oswald', size: 14, color: '#fff', maxW: pw - 30, spacing: 1 });
+        write(ctx, tr('entrada.tasting.prospecto'), 0, 14, { font: 'oswald', size: 14, color: '#fff', maxW: pw - 30, spacing: 1 });
         cross(ctx, -pw / 2 + 28, 44, 12);
         write(ctx, this.cfg.name.toUpperCase(), 14, 46, { font: 'oswald', size: 38, color: '#14231a', maxW: pw - 90, spacing: 3 });
       } else if (i === 1) {
-        write(ctx, this.cfg.tagline || '', 0, 24, { font: 'righteous', size: 24, color: '#d6246a', maxW: pw - 30 });
+        write(ctx, pj(this.cfg, 'tagline') || '', 0, 24, { font: 'righteous', size: 24, color: '#d6246a', maxW: pw - 30 });
         ctx.fillStyle = 'rgba(20,35,26,0.28)';
         ctx.fillRect(-pw / 2 + 18, 44, pw - 36, 3);
         ctx.fillRect(-pw / 2 + 18, 53, pw - 90, 3);

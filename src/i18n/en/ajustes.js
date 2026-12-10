@@ -1,0 +1,33 @@
+// Settings screen (#screen-settings) and Privacy screen (#screen-privacy).
+export default {
+  'ajustes.idioma': 'LANGUAGE',
+  'ajustes.titulo': 'SETTINGS',
+  'ajustes.sonido': 'SOUND',
+  'ajustes.analitica': 'ANALYTICS',
+  'ajustes.anuncios': 'ADS<small>Consent</small>',
+  'ajustes.revisar': 'REVIEW',
+  'ajustes.cuenta': 'LEAGUES & PROFILE',
+  'ajustes.cuentaSub': 'Leagues and trophies',
+  'ajustes.privacidad': 'PRIVACY',
+  'ajustes.privacidadSub': 'What is stored',
+  'ajustes.borrar': 'DELETE MY ACCOUNT',
+  'ajustes.borrarSub': 'And your data',
+
+  // Privacy (#screen-privacy): if what is stored or sent changes, update these texts
+  'ajustes.pv.titulo': 'PRIVACY',
+  'ajustes.pv.h1': 'ON YOUR DEVICE',
+  'ajustes.pv.p1': "Your progress (coins, trophies, fighters, statistics and settings) is saved in this browser. If you don't create a profile, it never leaves it, and it is lost when you clear the browser's data.",
+  'ajustes.pv.h2': 'IF YOU CREATE A PROFILE',
+  'ajustes.pv.p2': 'It is optional (private leagues). An account is created with Google (Firebase), and our Cloudflare server stores your username (random until you choose another), the results of your online matches, your trophies, your league points from the last few weeks, the leagues you belong to and a copy of your progress. Your online rivals see your name. Members of your leagues see your name, your trophies and your points, not your identifier, and anyone with a league\'s code can join it (whoever created it can change the code and remove members). When you use the profile, Firebase and our server receive your IP address and technical device data. We do not ask for your real name or email; if you choose to save the account with Google or Apple, Firebase receives your email and the basic data of that account, which our server does not store. If you report a rival\'s name, who reported it, who was reported and what the name was are stored, so we can review it and remove offensive names. You can delete your account and your data from Settings.',
+  'ajustes.pv.h3': 'WHEN PLAYING ONLINE',
+  'ajustes.pv.p3': 'The game connects to a Cloudflare server to find an opponent or open a room. The server uses your IP address to connect you and to stop abuse. The match goes directly between the two devices whenever possible, so your rival could end up seeing your IP address.',
+  'ajustes.pv.p4': 'Some matches may pit you against rivals controlled by the game, which also count toward trophies and the league.',
+  'ajustes.pv.h4': 'THIRD-PARTY SERVICES',
+  'ajustes.pv.p5': 'The page is served from GitHub Pages and the fonts from Google Fonts. Like any website, they receive your IP address when it loads.',
+  'ajustes.pv.h5': 'FULL DOCUMENTS',
+  'ajustes.pv.politica': 'Privacy policy',
+  'ajustes.pv.terminos': 'Terms of service',
+  'ajustes.pv.borrar': 'Delete my account and data',
+  'ajustes.pv.h6': 'ADS AND TRACKING',
+  'ajustes.pv.analitica': 'Right now the ads are test ads, and there are no tracking or analytics tools.',
+};

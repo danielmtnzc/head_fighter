@@ -186,6 +186,10 @@ Cada personaje tiene su propia entrada (`src/entrances/`, campo `entrance`), rel
 
 Al terminar, decir al usuario qué se ha inventado (frase, textos, color) para que lo corrija.
 
+## Inglés
+
+Al terminar un personaje, añadir en `src/i18n/en/personajes.js` la traducción de su lema, especial, frase, onomatopeya y remate (`pj.<id>.*`). No traducir el nombre. Después, `node tools/i18n-check.mjs` debe dar «todo bien».
+
 ## Preferencias del usuario
 
 - Caricatura adaptada al juego, no recortar la cara.

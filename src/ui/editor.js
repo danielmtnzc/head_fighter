@@ -7,14 +7,15 @@ import { PIEZAS, COLORES, ESTILOS, ULTIS, REMATES, ENTRADAS_PROPIAS, NOMBRES, AP
 import * as progreso from '../progreso.js';
 import { sfx } from '../engine/audio.js';
 import { toast } from './modal.js';
+import { tr, pj, dato } from '../i18n/index.js';
 
 /** Pestañas y lo que se elige en cada una: [campo, título]. */
 const TABS = [
-  ['CARA', [['cara', 'Forma'], ['piel', 'Piel'], ['ojos', 'Ojos'], ['sonrisa', 'Sonrisa']]],
-  ['PELO', [['pelo', 'Peinado'], ['colorPelo', 'Color'], ['barba', 'Barba']]],
-  ['ROPA', [['ropa', 'Prenda'], ['camiseta', 'Color'], ['detalle', 'Detalle'], ['pantalon', 'Pantalón'], ['zapas', 'Zapatillas'], ['guantes', 'Guantes']]],
-  ['EXTRAS', [['acc', 'Accesorio'], ['complexion', 'Complexión'], ['nombre', 'Nombre'], ['apodo', 'Apodo']]],
-  ['PELEA', [['estilo', 'Estilo'], ['ulti', 'Golpe especial'], ['remate', 'Remate'], ['entrada', 'Entrada']]],
+  ['CARA', [['cara', tr('editor.campo.forma')], ['piel', tr('editor.campo.piel')], ['ojos', tr('editor.campo.ojos')], ['sonrisa', tr('editor.campo.sonrisa')]]],
+  ['PELO', [['pelo', tr('editor.campo.peinado')], ['colorPelo', tr('editor.campo.color')], ['barba', tr('editor.campo.barba')]]],
+  ['ROPA', [['ropa', tr('editor.campo.prenda')], ['camiseta', tr('editor.campo.color')], ['detalle', tr('editor.campo.detalle')], ['pantalon', tr('editor.campo.pantalon')], ['zapas', tr('editor.campo.zapatillas')], ['guantes', tr('editor.campo.guantes')]]],
+  ['EXTRAS', [['acc', tr('editor.campo.accesorio')], ['complexion', tr('editor.campo.complexion')], ['nombre', tr('editor.campo.nombre')], ['apodo', tr('editor.campo.apodo')]]],
+  ['PELEA', [['estilo', tr('editor.campo.estilo')], ['ulti', tr('editor.campo.golpeespecial')], ['remate', tr('editor.campo.remate')], ['entrada', tr('editor.campo.entrada')]]],
 ];
 
 /** Opciones con texto de los campos que no son piezas ni colores. */
@@ -22,8 +23,8 @@ const LISTS = {
   nombre: () => NOMBRES.map((n, i) => ({ id: i, nombre: n })),
   apodo: () => APODOS.map((n, i) => ({ id: i, nombre: n })),
   estilo: () => Object.entries(ESTILOS).map(([id, e]) => ({ id, nombre: e.nombre })),
-  ulti: () => Object.entries(ULTIS).map(([id, u]) => ({ id, nombre: u.name })),
-  remate: () => Object.entries(REMATES).map(([id, r]) => ({ id, nombre: r.name })),
+  ulti: () => Object.entries(ULTIS).map(([id, u]) => ({ id, nombre: dato(`pz.ulti.${id}.name`, u.name) })),
+  remate: () => Object.entries(REMATES).map(([id, r]) => ({ id, nombre: dato(`pz.remate.${id}.name`, r.name) })),
   entrada: () => Object.entries(ENTRADAS_PROPIAS).map(([id, nombre]) => ({ id, nombre })),
 };
 
@@ -48,7 +49,7 @@ export class EditorScreen {
     this.save.addEventListener('click', () => this.commit());
     TABS.forEach(([label], i) => {
       const b = document.createElement('button');
-      b.textContent = label;
+      b.textContent = tr(`editor.tab.${label.toLowerCase()}`);
       b.addEventListener('click', () => {
         sfx.select();
         this.tab = i;
@@ -86,12 +87,12 @@ export class EditorScreen {
     const cfg = buildCustom(this.draft);
     this.fighter = new Fighter(cfg, 0);
     this.name.textContent = cfg.name;
-    this.note.textContent = TABS[this.tab][0] === 'PELEA' ? cfg.special.description : '';
-    this.wallet.textContent = `${progreso.get().monedas.toLocaleString('es-ES')} monedas`;
+    this.note.textContent = TABS[this.tab][0] === 'PELEA' ? pj(cfg, 'special.description') : '';
+    this.wallet.textContent = tr('comun.monedas', { n: progreso.get().monedas });
     const missing = this.missing();
     const price = missing.reduce((n, m) => n + m.item.precio, 0);
     this.buy.classList.toggle('hidden', !missing.length);
-    this.buy.textContent = `COMPRAR · ${price.toLocaleString('es-ES')}`;
+    this.buy.textContent = tr('editor.comprar', { n: price });
     this.save.disabled = !!missing.length;
   }
 
@@ -112,7 +113,7 @@ export class EditorScreen {
         b.style.background = item.color;
         b.setAttribute('aria-label', `${title} ${item.id + 1}`);
       } else {
-        b.textContent = item.nombre;
+        b.textContent = dato(`pz.${field}.${item.id}`, item.nombre);
         if (PIEZAS[field] && !owns(field, item)) {
           b.classList.add('locked');
           const price = document.createElement('small');
@@ -136,7 +137,7 @@ export class EditorScreen {
       for (const m of missing) d.compras[clavePieza(m.grupo, m.item.id)] = 1;
       return true;
     });
-    if (!ok) return toast('No te llegan las monedas');
+    if (!ok) return toast(tr('editor.sinMonedas'));
     sfx.coin();
     this.render();
   }
@@ -150,7 +151,7 @@ export class EditorScreen {
       d.inicio = ID_PROPIO;
     });
     ponerMio(ficha);
-    toast('¡Luchador guardado!');
+    toast(tr('editor.guardado'));
     this.onSave();
   }
 

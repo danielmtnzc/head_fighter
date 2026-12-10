@@ -1,6 +1,7 @@
 // ESCENARIO: "La Discoteca" — bola de espejos, focos de colores, altavoces y pista de baile.
 import { FONT, OUTLINE } from '../config.js';
 import { mod, sky, layer, circle, polygon, makeCrowd, drawCrowd, ground, posts } from './common.js';
+import { tr } from '../i18n/index.js';
 
 const CROWD = makeCrowd(47, ['#10002b', '#240046', '#3c096c', '#1b0a3a']);
 const NEON = ['#ff2e93', '#7df9ff', '#ffd23f', '#9dff5c'];
@@ -22,7 +23,7 @@ function speaker(ctx, x, t) {
 
 export default {
   id: 'discoteca',
-  name: 'La Discoteca',
+  name: tr('datos.escenario.discoteca'),
 
   drawBackground(ctx, view, cam, t) {
     sky(ctx, view, [[0, '#07010f'], [0.65, '#1c0638'], [1, '#3a0f5c']]);

@@ -7,6 +7,7 @@ import { ahora } from './reloj.js';
 import { temporada, finTemporada } from './calendario.js';
 import { STAGES } from './stages/index.js';
 import { BETA_TODO_ABIERTO } from './coleccion.js';
+import { tr } from './i18n/index.js';
 
 // ------------------------------------------------------------ trofeos por combate
 /** Puntos del pase por combate. Arcade: la ascensión da +10 % al ganar por cada vuelta por encima de la 1.ª (tope ×2, desde la vuelta 11). */
@@ -104,10 +105,10 @@ export function botLevel() {
 // ------------------------------------------------------------ temporadas
 /** Temporadas de 4 semanas (src/calendario.js), con tema propio, a la hora del servidor (src/reloj.js). El camino no se reinicia. */
 export const TEMAS = [
-  { nombre: 'TEMPORADA DEL BOTIJO', color: '#2ec4b6', accesorio: 'cinta-botijo' },
-  { nombre: 'TEMPORADA DE LA VERBENA', color: '#ff3d5a', accesorio: 'cinta-verbena' },
-  { nombre: 'TEMPORADA DEL JAMÓN', color: '#c0392b', accesorio: 'cinta-jamon' },
-  { nombre: 'TEMPORADA DE LA SIERRA', color: '#9ad1f5', accesorio: 'cinta-sierra' },
+  { nombre: tr('datos.temp.botijo'), color: '#2ec4b6', accesorio: 'cinta-botijo' },
+  { nombre: tr('datos.temp.verbena'), color: '#ff3d5a', accesorio: 'cinta-verbena' },
+  { nombre: tr('datos.temp.jamon'), color: '#c0392b', accesorio: 'cinta-jamon' },
+  { nombre: tr('datos.temp.sierra'), color: '#9ad1f5', accesorio: 'cinta-sierra' },
 ];
 export const PASE_NIVELES = 20;
 export const PASE_PUNTOS = 50; // puntos por nivel del pase
@@ -148,10 +149,10 @@ export const pendingPass = () => {
  * combates a los que `aplica`.
  */
 export const EVENTOS = [
-  { id: 'navidad', nombre: 'NAVIDAD EN LA SIERRA', texto: 'Puntos del pase x1,5 en online y arcade.', color: '#9ad1f5', cuando: (d) => (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 6), trofeos: 1.5, aplica: () => true },
-  { id: 'finde', nombre: 'FINDE LOCO', texto: 'Online y arcade, +50 % de puntos del pase.', color: '#c77dff', cuando: (d) => [0, 5, 6].includes(d.getDay()), trofeos: 1.5, aplica: (c) => c.modo === 'online' || c.arcade },
-  { id: 'arcade', nombre: 'MIÉRCOLES DE ARCADE', texto: 'El arcade da el doble de puntos del pase.', color: '#ff3d5a', cuando: (d) => d.getDay() === 3, trofeos: 2, aplica: (c) => c.arcade },
-  { id: 'online', nombre: 'MARTES ONLINE', texto: 'Online, +50 % de puntos del pase.', color: '#7df9ff', cuando: (d) => d.getDay() === 2, trofeos: 1.5, aplica: (c) => c.modo === 'online' },
+  { id: 'navidad', nombre: tr('datos.evento.navidad'), texto: tr('datos.evento.navidadTxt'), color: '#9ad1f5', cuando: (d) => (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 6), trofeos: 1.5, aplica: () => true },
+  { id: 'finde', nombre: tr('datos.evento.finde'), texto: tr('datos.evento.findeTxt'), color: '#c77dff', cuando: (d) => [0, 5, 6].includes(d.getDay()), trofeos: 1.5, aplica: (c) => c.modo === 'online' || c.arcade },
+  { id: 'arcade', nombre: tr('datos.evento.arcade'), texto: tr('datos.evento.arcadeTxt'), color: '#ff3d5a', cuando: (d) => d.getDay() === 3, trofeos: 2, aplica: (c) => c.arcade },
+  { id: 'online', nombre: tr('datos.evento.online'), texto: tr('datos.evento.onlineTxt'), color: '#7df9ff', cuando: (d) => d.getDay() === 2, trofeos: 1.5, aplica: (c) => c.modo === 'online' },
 ];
 const NONE = { trofeos: 0, aplica: () => false };
 

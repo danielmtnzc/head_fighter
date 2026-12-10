@@ -1,6 +1,7 @@
 // ESCENARIO: "La Sierra Nevada" — montañas con aurora, pinos, refugio, muñeco de nieve y nevada.
 import { FONT, OUTLINE } from '../config.js';
 import { rng, mod, sky, layer, circle, polygon, ground, posts } from './common.js';
+import { tr } from '../i18n/index.js';
 
 const r = rng(83);
 
@@ -52,7 +53,7 @@ function snow(ctx, view, t) {
 
 export default {
   id: 'nevada',
-  name: 'La Sierra Nevada',
+  name: tr('datos.escenario.nevada'),
 
   drawBackground(ctx, view, cam, t) {
     sky(ctx, view, [[0, '#071333'], [0.55, '#1d4e89'], [1, '#a9d6f5']]);

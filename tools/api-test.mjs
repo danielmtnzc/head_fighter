@@ -329,7 +329,7 @@ check('quien no es miembro no la ve', (await lg('GET', `/${code}`, carla)).statu
 check('solo el creador renombra, cambia el código o expulsa', (await lg('PUT', `/${code}`, bea, { nombre: 'Otro nombre' })).status === 403 && (await lg('POST', `/${code}/codigo`, bea)).status === 403 && (await lg('DELETE', `/${code}/miembros/1`, bea)).status === 403);
 check('el creador renombra', (await lg('PUT', `/${code}`, ana, { nombre: 'Campeones' })).body.nombre === 'Campeones');
 
-// topes: 5 ligas por jugador y 50 miembros
+// topes: 4 ligas por jugador y 50 miembros
 for (let i = 0; i < MAX_LEAGUES - 1; i++) await lg('POST', '', ana, { nombre: `Liga ${i}` });
 check('tope de ligas al crear', (await lg('POST', '', ana, { nombre: 'Una más' })).body.error === 'maximo' && sqlite.prepare("SELECT COUNT(*) AS n FROM liga_miembros WHERE uid = 'ana'").get().n === MAX_LEAGUES);
 const other = (await lg('POST', '', bea, { nombre: 'Otra liga' })).body.codigo;
@@ -388,6 +388,12 @@ const l1 = sqlite.prepare('SELECT id FROM ligas WHERE codigo = ?').get(L1).id;
 bonus.run(l1, 'ana', 80, 4);
 let v = await asView(L1, 'ana', T + 8 * DAY);
 check('clasificación: puntos de la temporada más el extra, sin la temporada anterior', v.filas[0].nombre !== undefined && v.filas.map((f) => f.puntos).join() === '13,9' && v.filas[0].yo, JSON.stringify(v.filas));
+const asList = (uid, at) => leagueRoute({ db: DB, env, request: { method: 'GET' }, uid, path: '/ligas', body: async () => ({}), now: at });
+{
+  const mineL1 = (u) => asList(u, T + 8 * DAY).then((r) => r.ligas.find((l) => l.codigo === L1));
+  const [a, b] = [await mineL1('ana'), await mineL1('bea')];
+  check('mis ligas trae mi puesto y mis puntos', a.puesto === 1 && a.puntos === 13 && b.puesto === 2 && b.puntos === 9 && b.lider === 13, JSON.stringify([a, b]));
+}
 check('puntos de la semana en curso y días', v.filas.find((f) => !f.yo).semana === 6 && v.temporada.semana === 1 && v.temporada.fin === T + 28 * DAY);
 check('ganador de la jornada cerrada', v.jornadas.length === 1 && v.jornadas[0].semana === 0 && v.jornadas[0].alias.length === 1 && v.jornadas[0].alias[0] === v.filas[0].alias, JSON.stringify(v.jornadas));
 await asPost('/ligas/unirse', 'carla', { codigo: L1 }, T + 9 * DAY);

@@ -21,6 +21,8 @@ El proceso habitual (caricatura a partir de la foto) está en docs/claude/monigo
 2. Copiar `src/characters/defs/_plantilla.js` con otro nombre y rellenarlo.
 3. Importarlo en `src/characters/roster.js` y añadirlo a `ROSTER`. Aparece solo en la selección, el HUD y la presentación (con la entrada genérica mientras no tenga la suya).
 
+Textos en otros idiomas: el def se escribe en español y no se traduce dentro (forma parte del hash del online). Sus textos (tagline, especial, frase, onomatopeya, remate) se traducen en `src/i18n/en/personajes.js` con claves `pj.<id>.*`. Ver docs/claude/idiomas.md.
+
 ## Campos
 
 - `id`, `name`, `tagline`, `color` (color principal para interfaz y efectos).

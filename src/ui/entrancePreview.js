@@ -5,12 +5,13 @@ import { SEG } from '../entrances/base.js';
 import { Fighter } from '../characters/fighter.js';
 import { STAGES } from '../stages/index.js';
 import { VIEW_H } from '../config.js';
+import { tr } from '../i18n/index.js';
 
 export function previewEntrance(cfg, name) {
   const el = document.createElement('div');
   el.className = 'ent-preview';
-  el.innerHTML = `<canvas></canvas><b class="ent-name">ENTRADA: ${name}</b><div class="ent-bar">
-    <button class="btn-big ent-again" data-act="again">↻ REPETIR</button><button class="btn-big" data-act="close">✕ CERRAR</button></div>`;
+  el.innerHTML = `<canvas></canvas><b class="ent-name">${tr('luchadores.entradaN', { nombre: name })}</b><div class="ent-bar">
+    <button class="btn-big ent-again" data-act="again">↻ ${tr('luchadores.repetir')}</button><button class="btn-big" data-act="close">✕ ${tr('comun.cerrar')}</button></div>`;
   document.body.appendChild(el);
   const canvas = el.querySelector('canvas');
   const ctx = canvas.getContext('2d');

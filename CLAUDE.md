@@ -20,7 +20,8 @@ Si el usuario pide «crear nuevo personaje», seguir docs/claude/monigotes.md: p
 - docs/claude/plan-enganche.md — plan de progresión y monetización con anuncios con recompensa: bucle, economía, cofres, desbloqueos, modos, puntos de anuncio, rediseño y fases con su estado.
 - docs/claude/plan-social.md — ligas privadas, trofeos, temporada, copas y ranking: lo pendiente y cómo funciona hoy el servidor.
 - docs/claude/plan-ligas.md — cómo construir las ligas privadas, la temporada y los trofeos nuevos: datos, API, fases y su estado.
-- docs/claude/plan-app.md — plan de la app Android (Capacitor, anuncios reales, acceso con Google nativo) y su estado.
+- docs/claude/plan-app.md — plan de la app Android e iPhone (Capacitor, AdMob, acceso con Google nativo) y su estado.
+- docs/claude/idiomas.md — idiomas (español e inglés): cómo se traducen los textos, archivos por zona, selector, regla de no traducir los datos de personajes (hash del online) y cómo añadir un idioma.
 - docs/claude/soluciones.md — registro de bugs difíciles ya resueltos.
 - dudas.md — decisiones pendientes: grupos de amigos de pago, alta fiscal y qué falta para enganchar (amigos, liga, ranking).
 - docs/online.md y docs/online-plan.md — investigación y plan previos del modo online (históricos; manda docs/claude/online.md).

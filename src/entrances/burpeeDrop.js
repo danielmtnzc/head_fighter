@@ -4,6 +4,7 @@
 // cristal líquido que cuenta los burpees, una cinta con su nombre y la frase.
 import { Entrance, OUTLINE, lerp, rand, prog, ramp, backOut, write, badges, rect, circle, sfx, tone, noise } from './base.js';
 import burpees from '../combat/specials/burpees.js';
+import { tr, pj } from '../i18n/index.js';
 
 const FALL = [0, 0.32];
 const BURPEE = [0.32, 1.07]; // un burpee dura 0,75 s (poses.js)
@@ -59,7 +60,7 @@ class BurpeeDrop extends Entrance {
     if (this.cue('whistle', WHISTLE)) {
       p.set('callWind', { prop: burpees.prop, expr: 'attack', t: 0.1 });
       sfx.whistle();
-      fx.text(home + dir * 70, -220, '¡FIIIU!', '#fff', 40, 0.6, -dir * 0.1);
+      fx.text(home + dir * 70, -220, tr('entrada.burpeeDrop.fiiiu'), '#fff', 40, 0.6, -dir * 0.1);
     }
     if (t > WHISTLE && t < 1.42 && p.action) p.action.t = 0.1;
     if (this.cue('point', 1.42)) p.set('callGo', { expr: 'win' });
@@ -115,7 +116,7 @@ class BurpeeDrop extends Entrance {
       seg7(ctx, Math.floor(n / 10), -30, -14, 22, 30);
       seg7(ctx, n % 10, 2, -14, 22, 30);
     }
-    write(ctx, 'BURPEES', 0, 30, { font: 'orbitron', size: 9, color: '#2b2f3a', spacing: 1 });
+    write(ctx, tr('entrada.burpeeDrop.burpees'),0, 30, { font: 'orbitron', size: 9, color: '#2b2f3a', spacing: 1 });
     // aguja de segundos
     const a = this.t * 9 - Math.PI / 2;
     ctx.strokeStyle = TEAL;
@@ -140,7 +141,7 @@ class BurpeeDrop extends Entrance {
     ctx.restore();
     if (this.t > 0.82) {
       ctx.globalAlpha = c.alpha * prog(this.t, 0.82, 0.92);
-      write(ctx, (this.cfg.tagline || '').toUpperCase(), 0, r + 80, { font: 'orbitron', size: 15, color: '#fff', stroke: OUTLINE, line: 5, maxW: bw, spacing: 1 });
+      write(ctx, (pj(this.cfg, 'tagline') || '').toUpperCase(), 0, r + 80, { font: 'orbitron', size: 15, color: '#fff', stroke: OUTLINE, line: 5, maxW: bw, spacing: 1 });
       badges(ctx, this.cfg, 0, r + 110, {
         font: 'orbitron', size: 14, align: 'center', short: true, padX: 10, h: 28, color: () => '#fff',
         chip: (cx, g, bx, by, bw2, bh) => {

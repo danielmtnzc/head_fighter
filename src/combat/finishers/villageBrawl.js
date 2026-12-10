@@ -4,6 +4,7 @@
 // se pone la armadura y la revienta de un cabezazo: quedan todos amontonados, con el rival en lo
 // alto y JD sentado encima preguntando «¿QUIÉN MÁS?».
 import { Scene, scene, OUTLINE, lerp, rand, prog, ramp, backOut, pick, text, label, shape, circle, oval, rect, poly, star, face, drawFighter, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const SHOVE = 2.35;
 const CLOUD = 2.75;
@@ -17,9 +18,9 @@ const COLORS = ['#ff4f8b', '#ffd23f', '#3ddc97', '#3d9bff', '#ff8a3d'];
 
 // los de la verbena: aspecto, sitio de partida (desde el centro) y hueco en el montón
 const FOLK = [
-  { art: { hair: 'bald', extra: ['thickBrows', 'mustache'] }, body: { shirt: '#f4f6f8', detail: null, scale: 1 }, x: -330, pile: -74, py: 0, rot: 1.57, cry: '¡MI TROMPETA!', item: 'trumpet' },
-  { art: { hair: 'curtain', extra: ['glasses'] }, body: { shirt: '#2fa36b', detail: null, scale: 0.95 }, x: -255, pile: 72, py: 0, rot: -1.57, cry: '¡MI BOMBO!', item: 'drum' },
-  { art: { hair: 'buzz', extra: ['beard'] }, body: { shirt: '#e8c33a', detail: null, scale: 1.05, width: 1.25 }, x: 320, pile: 4, py: -34, rot: 1.5, cry: '¡MIS CHURROS!', item: null },
+  { art: { hair: 'bald', extra: ['thickBrows', 'mustache'] }, body: { shirt: '#f4f6f8', detail: null, scale: 1 }, x: -330, pile: -74, py: 0, rot: 1.57, cry: tr('remate.villageBrawl.miTrompeta'), item: 'trumpet' },
+  { art: { hair: 'curtain', extra: ['glasses'] }, body: { shirt: '#2fa36b', detail: null, scale: 0.95 }, x: -255, pile: 72, py: 0, rot: -1.57, cry: tr('remate.villageBrawl.miBombo'), item: 'drum' },
+  { art: { hair: 'buzz', extra: ['beard'] }, body: { shirt: '#e8c33a', detail: null, scale: 1.05, width: 1.25 }, x: 320, pile: 4, py: -34, rot: 1.5, cry: tr('remate.villageBrawl.misChurros'), item: null },
 ];
 
 class VillageBrawl extends Scene {
@@ -61,8 +62,8 @@ class VillageBrawl extends Scene {
     if (t < CLOUD) this.each('music', 0.2, 2.2, 0.28, () => sfx.beep());
     if (this.cue('shove', SHOVE)) {
       this.hold('punchHit');
-      fx.text(w.x, this.headY(w) - 90, '¡EH, TÚ!', '#ffd23f', 38, 0.6);
-      this.bonk({ x: l.x - dir * 40, y: -70, word: '¡PUM!', power: 1, flash: 0.15 });
+      fx.text(w.x, this.headY(w) - 90, tr('remate.villageBrawl.ehTu'), '#ffd23f', 38, 0.6);
+      this.bonk({ x: l.x - dir * 40, y: -70, word: tr('remate.villageBrawl.pum'), power: 1, flash: 0.15 });
     }
     if (t >= SHOVE && t < CLOUD) w.x = lerp(this.to.w, this.mid - dir * 55, ramp(t, SHOVE, CLOUD));
     if (t >= SHOVE + 0.15 && t < CLOUD) l.x = lerp(this.to.l, this.mid + dir * 55, ramp(t, SHOVE + 0.15, CLOUD));
@@ -70,7 +71,7 @@ class VillageBrawl extends Scene {
     this.hideLoser = t >= CLOUD + 0.12 && t < BUTT;
     if (this.cue('cloud', CLOUD)) {
       sfx.boom();
-      fx.text(this.mid, -230, '¡PELEA!', '#ff4f8b', 56, 0.8);
+      fx.text(this.mid, -230, tr('remate.villageBrawl.pelea'), '#ff4f8b', 56, 0.8);
       this.match.camera.shake(16);
     }
     // golpes dentro de la nube
@@ -78,7 +79,7 @@ class VillageBrawl extends Scene {
       const c = this.cloud();
       sfx.hit(i % 3 === 0 ? 3 : 2);
       fx.impact(c.x + rand(-c.r, c.r) * 0.8, c.y + rand(-c.r, c.r) * 0.5, 1, pick(COLORS));
-      if (i % 3 === 0) fx.text(c.x + rand(-110, 110), c.y - c.r - rand(0, 40), pick(['¡ZAS!', '¡PAF!', '¡TOMA!', '¡CATACROC!', '¡AY!']), pick(COLORS), 34, 0.45, rand(-0.2, 0.2));
+      if (i % 3 === 0) fx.text(c.x + rand(-110, 110), c.y - c.r - rand(0, 40), pick([tr('remate.villageBrawl.zas'), tr('remate.villageBrawl.paf'), tr('remate.villageBrawl.toma'), tr('remate.villageBrawl.catacroc'), tr('remate.villageBrawl.ay')]), pick(COLORS), 34, 0.45, rand(-0.2, 0.2));
       this.match.camera.shake(7);
     });
     [[BAND, 0], [BAND + 0.15, 1], [STALL + 0.1, 2]].forEach(([at, i]) => {
@@ -103,7 +104,7 @@ class VillageBrawl extends Scene {
     if (this.cue('armor', ARMOR)) {
       sfx.special();
       fx.ring(this.cloud().x, -200, '#8dff6a', 130, 0.4);
-      fx.text(this.cloud().x, -290, '¡CABEZA DE HIERRO!', '#8dff6a', 36, 0.55);
+      fx.text(this.cloud().x, -290, tr('remate.villageBrawl.cabezaDeHierro'), '#8dff6a', 36, 0.55);
     }
     if (this.cue('butt', BUTT)) {
       const c = this.cloud();
@@ -138,7 +139,7 @@ class VillageBrawl extends Scene {
       this.match.camera.shake(18);
       fx.dust(this.pileX, 0, 20);
     }
-    this.each('moan', BUTT + FALL + 0.15, this.winAt - 0.2, 0.3, (i) => fx.text(this.pileX + (i % 2 ? 90 : -80), -60, i % 2 ? 'ay...' : 'uf...', '#ffffff', 24, 0.5));
+    this.each('moan', BUTT + FALL + 0.15, this.winAt - 0.2, 0.3, (i) => fx.text(this.pileX + (i % 2 ? 90 : -80), -60, i % 2 ? tr('remate.villageBrawl.ayPuntos') : tr('remate.villageBrawl.uf'), '#ffffff', 24, 0.5));
   }
 
   onWin() {
@@ -296,7 +297,7 @@ class VillageBrawl extends Scene {
       const x = c.x + Math.cos(a) * c.r * (0.75 + k * 0.45);
       const y = c.y + Math.sin(a) * c.r * (0.75 + k * 0.45);
       face(ctx, heads[turn % heads.length], x, y, 30, 'hurt', t, turn % 2 ? 1 : -1);
-      if (k > 0.5 && turn % 2 === 0) text(ctx, '¡SOCORRO!', x, y - 52, 26, '#ffffff');
+      if (k > 0.5 && turn % 2 === 0) text(ctx, tr('remate.villageBrawl.socorro'), x, y - 52, 26, '#ffffff');
     }
     // y arriba, el yelmo
     if (t >= ARMOR) {
@@ -320,15 +321,15 @@ class VillageBrawl extends Scene {
     ctx.rotate(0.03);
     rect(ctx, '#ffd23f', -W / 2, -H / 2, W, H, 4, 5);
     for (const s of [-1, 1]) rect(ctx, 'rgba(255,255,255,0.6)', s * W * 0.42 - 26, -H / 2 - 9, 52, 20, 2, 0);
-    label(ctx, 'GRANDES', 0, -H * 0.4, 28, '#9c1428');
-    text(ctx, 'FIESTAS DEL PUEBLO', 0, -H * 0.29, 52, '#ff4f8b', 0, W - 40);
+    label(ctx, tr('remate.villageBrawl.grandes'),0, -H * 0.4, 28, '#9c1428');
+    text(ctx, tr('remate.villageBrawl.fiestasDelPueblo'),0, -H * 0.29, 52, '#ff4f8b', 0, W - 40);
     for (let i = 0; i < 9; i++) {
       const x = (i - 4) * (W / 10);
       poly(ctx, COLORS[i % COLORS.length], [[x - 14, -H * 0.2], [x + 14, -H * 0.2], [x, -H * 0.2 + 22]], 2);
     }
     face(ctx, this.w.cfg, 0, H * 0.04, Math.min(64, W * 0.17), 'attack', t, this.dir);
-    text(ctx, this.w.cfg.finisher.name.toUpperCase(), 0, H * 0.29, 40, '#ffffff', -0.03, W - 40);
-    label(ctx, 'VERBENA · CHURROS · TORTAS', 0, H * 0.4, 24, '#14161c', { maxW: W - 50 });
+    text(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), 0, H * 0.29, 40, '#ffffff', -0.03, W - 40);
+    label(ctx, tr('remate.villageBrawl.verbena'),0, H * 0.4, 24, '#14161c', { maxW: W - 50 });
     ctx.restore();
   }
 
@@ -355,7 +356,7 @@ class VillageBrawl extends Scene {
     ctx.lineTo(d * W * 0.62, 78);
     ctx.lineTo(d * W * 0.42, 20);
     ctx.fill();
-    text(ctx, '¿QUIÉN MÁS?', 0, 4, 64, '#8b5cf6', -0.03, W - 56);
+    text(ctx, tr('remate.villageBrawl.quienMas'), 0, 4, 64, '#8b5cf6', -0.03, W - 56);
     ctx.restore();
   }
 }
@@ -367,7 +368,7 @@ function stall(ctx) {
   rect(ctx, '#8a5a32', -60, -100, 6, 34, 1, 2);
   rect(ctx, '#8a5a32', 54, -100, 6, 34, 1, 2);
   rect(ctx, '#d7332c', -50, -56, 100, 26, 4, 3);
-  label(ctx, 'CHURROS', 0, -42, 20, '#ffffff', { maxW: 90 });
+  label(ctx, tr('remate.villageBrawl.churros'), 0, -42, 20, '#ffffff', { maxW: 90 });
   for (let i = 0; i < 5; i++) rect(ctx, '#d99a3a', -40 + i * 17, -86, 9, 18, 4, 2);
 }
 

@@ -6,6 +6,7 @@ import { PLANTILLA } from './characters/custom.js';
 import tanque from './characters/defs/tanque.js';
 import * as progreso from './progreso.js';
 import { LOCURAS } from './diario.js';
+import { tr } from './i18n/index.js';
 
 /** Dificultad de la CPU en cada peldaño (el 9.º es el jefe). */
 export const NIVELES = [0, 0, 1, 1, 1, 2, 2, 2, 2];
@@ -20,7 +21,7 @@ export const BOSS = {
   ...tanque,
   id: 'buitre',
   name: 'EL BUITRE',
-  tagline: 'El jefe de la Quinta. Nadie le ha ganado… todavía.',
+  tagline: tr('datos.buitre.tagline'),
   color: '#ffcf40',
   groups: ['quinta'],
   head: { ...tanque.head, size: 1.12, art: { ...tanque.head.art, hairColor: '#222', brows: '#111', extra: ['mustache', 'thickBrows', 'glasses', 'stubble'] } },

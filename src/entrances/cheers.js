@@ -3,6 +3,7 @@
 // la levanta hacia la cámara y brinda (¡CHIN, CHIN!) desbordando espuma. Rótulo: un posavasos del
 // bar que cae girando sobre la imagen, con el nombre a pincel y la frase debajo.
 import { Entrance, SEG, OUTLINE, P, lerp, rand, prog, ramp, backOut, write, badges, rect, circle, font, tone, noise } from './base.js';
+import { tr, pj } from '../i18n/index.js';
 
 const OPEN = [0.02, 0.3];
 const WALK = [0.3, 0.86];
@@ -76,7 +77,7 @@ class Cheers extends Entrance {
     if (this.cue('toast', TOAST)) {
       p.set(RAISE, { prop: cana, expr: 'win', rate: 30 });
       p.action.s.spill = 0;
-      fx.text(home + dir * 60, -235, '¡CHIN, CHIN!', '#f6c445', 36, 0.8, -dir * 0.08);
+      fx.text(home + dir * 60, -235, tr('entrada.cheers.chin'), '#f6c445', 36, 0.8, -dir * 0.08);
       [2637, 3136, 2637].forEach((f, i) => tone({ type: 'triangle', f, dur: 0.3, vol: 0.1, delay: 0.06 + i * 0.05 }));
     }
     if (t > TOAST && t < TOAST + 0.5) {
@@ -183,14 +184,14 @@ class Cheers extends Entrance {
     ctx.arc(r * 0.18, r * 0.12, r * 0.5, 0.3, 5.2);
     ctx.stroke();
     arcText(ctx, 'BAR · EL CARMEN', 0, r - 24, 'lobster', 15, RED, -Math.PI / 2);
-    arcText(ctx, '· DESDE SIEMPRE ·', 0, r - 24, 'lobster', 13, RED, Math.PI / 2, true);
+    arcText(ctx, tr('entrada.cheers.desde'),0, r - 24, 'lobster', 13, RED, Math.PI / 2, true);
     write(ctx, this.cfg.name, 0, 2, { font: 'lobster', size: 50, color: RED, stroke: CREAM, line: 6, maxW: (r - 38) * 2, rot: -0.06 });
     ctx.restore();
     // frase y grupos debajo
     const a2 = prog(this.t, 0.72, 0.85);
     ctx.save();
     ctx.globalAlpha = c.alpha * a2;
-    write(ctx, this.cfg.tagline || '', x, y + r + 28, { font: 'lobster', size: 26, color: '#fff', stroke: OUTLINE, line: 6, maxW: w });
+    write(ctx, pj(this.cfg, 'tagline') || '', x, y + r + 28, { font: 'lobster', size: 26, color: '#fff', stroke: OUTLINE, line: 6, maxW: w });
     badges(ctx, this.cfg, x, y + r + 62, {
       font: 'lobster', size: 18, align: 'center', upper: false, padX: 10, h: 29, color: () => RED, short: true,
       chip: (cx, g, bx, by, bw, bh) => {

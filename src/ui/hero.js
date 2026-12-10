@@ -4,6 +4,7 @@ import * as col from '../coleccion.js';
 import * as progreso from '../progreso.js';
 import { Fighter } from '../characters/fighter.js';
 import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
+import { tr } from '../i18n/index.js';
 
 const { w: W, h: H } = POSE_BOX; // tamaño lógico del canvas (se dibuja a 2x)
 const ROOM = 236; // alto disponible para el luchador
@@ -51,7 +52,7 @@ export class Hero {
     this.scale = Math.min(1.7, ROOM / heightOf(look));
     this.name.textContent = cfg.name;
     this.el.style.setProperty('--pc', cfg.color);
-    this.el.setAttribute('aria-label', `${cfg.name}: ver en Luchadores`);
+    this.el.setAttribute('aria-label', tr('progreso.heroe.aria', { nombre: cfg.name }));
   }
 
   /** Al tocarlo celebra un momento. */

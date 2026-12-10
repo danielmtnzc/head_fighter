@@ -3,6 +3,7 @@
 // Rayo pegándole desde otro sitio. Cae el rayo gordo, vuelve la luz y el rival, frito y con
 // los pelos de punta, cae tieso como un tablón.
 import { Scene, scene, OUTLINE, FONT, lerp, rand, prog, ramp, backOut, text, label, circle, rect, face, drawFighterTinted, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const DARK = 2.2; // revienta la bombilla
 const FLASHES = [2.75, 3.15, 3.5, 3.82, 4.1, 4.36, 4.6]; // fogonazos
@@ -55,7 +56,7 @@ class Blackout extends Scene {
     }
     FLASHES.forEach((at, i) => {
       if (this.cue(`zap${i}`, at)) {
-        this.bonk({ y: this.headY() + rand(-10, 30), color: '#ffe45c', word: ['¡ZAS!', '¡BZZT!', '¡PAF!', '¡CHISP!'][i % 4], power: 1, freeze: 0.06, flash: 0 });
+        this.bonk({ y: this.headY() + rand(-10, 30), color: '#ffe45c', word: [tr('remate.blackout.zas'), tr('remate.blackout.bzzt'), tr('remate.blackout.paf'), tr('remate.blackout.chisp')][i % 4], power: 1, freeze: 0.06, flash: 0 });
         sfx.shoot();
         this.fate.rot = rand(-0.25, 0.25);
         this.fate.dx = rand(-14, 14);
@@ -98,7 +99,7 @@ class Blackout extends Scene {
       this.fate.rot = t < TIMBER + 0.45 ? dir * k * k * (Math.PI / 2) : 0;
       this.fate.dy = 0;
     }
-    if (this.cue('cough', TIMBER - 0.35)) fx.text(l.x, this.headY() - 70, 'cof...', '#cfcfd8', 34, 0.8, 0);
+    if (this.cue('cough', TIMBER - 0.35)) fx.text(l.x, this.headY() - 70, tr('remate.blackout.cof'), '#cfcfd8', 34, 0.8, 0);
     if (this.cue('thud', TIMBER + 0.45)) {
       this.match.camera.shake(16);
       fx.dust(l.x + dir * 80, 0, 12);
@@ -271,8 +272,8 @@ class Blackout extends Scene {
       ctx.save();
       ctx.globalAlpha = a * ramp(t, 1.0, 1.25);
       face(ctx, this.w.cfg, view.w * 0.5 - Math.min(250, view.w * 0.26), view.h * 0.62, 64, 'attack', t, 1);
-      text(ctx, '¡SE VA LA LUZ!', view.w * 0.5 + Math.min(200, view.w * 0.2), view.h * 0.58, 54, '#fff6c2', -0.05, view.w * 0.4);
-      label(ctx, this.w.cfg.finisher.name.toUpperCase(), view.w * 0.5 + Math.min(200, view.w * 0.2), view.h * 0.69, 26, '#7df9ff', { maxW: view.w * 0.38 });
+      text(ctx, tr('remate.blackout.seVaLaLuz'),view.w * 0.5 + Math.min(200, view.w * 0.2), view.h * 0.58, 54, '#fff6c2', -0.05, view.w * 0.4);
+      label(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(),view.w * 0.5 + Math.min(200, view.w * 0.2), view.h * 0.69, 26, '#7df9ff', { maxW: view.w * 0.38 });
       ctx.restore();
     }
   }
@@ -292,9 +293,9 @@ class Blackout extends Scene {
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 12;
     ctx.strokeStyle = 'rgba(255,228,92,0.3)';
-    ctx.strokeText('¡CALAMBRAZO!', 0, 4, W - 60);
+    ctx.strokeText(tr('remate.blackout.calambrazo'), 0, 4, W - 60);
     ctx.fillStyle = '#ffe45c';
-    ctx.fillText('¡CALAMBRAZO!', 0, 4, W - 60);
+    ctx.fillText(tr('remate.blackout.calambrazo'), 0, 4, W - 60);
     ctx.restore();
   }
 }

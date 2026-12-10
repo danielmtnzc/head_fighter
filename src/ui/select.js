@@ -6,8 +6,9 @@ import { drawHead } from '../characters/heads.js';
 import { GROUPS, groupsOf, groupBadges } from '../characters/groups.js';
 import { buildCustom } from '../characters/custom.js';
 import { sfx } from '../engine/audio.js';
+import { tr, pj } from '../i18n/index.js';
 
-export const STATS = [['VIDA', 'health', 180], ['VELOCIDAD', 'speed', 1.35], ['FUERZA', 'power', 1.3], ['SALTO', 'jump', 1.2]];
+export const STATS = [[tr('luchadores.stat.vida'), 'health', 180], [tr('luchadores.stat.velocidad'), 'speed', 1.35], [tr('luchadores.stat.fuerza'), 'power', 1.3], [tr('luchadores.stat.salto'), 'jump', 1.2]];
 
 // Alto que cabe en la vista previa, en píxeles del lienzo, sin contar el pelo
 const ROOM = 226;
@@ -82,7 +83,7 @@ export class SelectScreen {
       const b = document.createElement('button');
       b.className = 'pick';
       b.style.setProperty('--pc', cfg.color);
-      b.innerHTML = '<canvas width="192" height="192"></canvas><span class="pick-get">CONSEGUIR</span>';
+      b.innerHTML = `<canvas width="192" height="192"></canvas><span class="pick-get">${tr('luchadores.conseguir')}</span>`;
       b.querySelector('.pick-get').addEventListener('click', (e) => {
         e.stopPropagation();
         this.locks?.onGet?.(i);
@@ -105,7 +106,7 @@ export class SelectScreen {
     const random = document.createElement('button');
     random.className = 'pick random';
     random.textContent = '?';
-    random.setAttribute('aria-label', 'Luchador aleatorio');
+    random.setAttribute('aria-label', tr('luchadores.aleatorioAria'));
     random.addEventListener('click', () => {
       if (this.online) return;
       this.random[side] = true;
@@ -203,22 +204,22 @@ export class SelectScreen {
     const s = this.sides[side];
     const random = this.isRandom(side);
     const cfg = random
-      ? { name: 'ALEATORIO', tagline: 'Se sortea al empezar el combate', color: 'var(--cyan)', special: { name: '???' } }
+      ? { name: tr('luchadores.aleatorio'), tagline: tr('luchadores.aleatorioTag'), color: 'var(--cyan)', special: { name: '???' } }
       : this.cfgAt(side, this.picks[side]);
     s.el.style.setProperty('--c', cfg.color);
     s.el.classList.toggle('mystery', random);
     const mine = side === (this.online?.side ?? 0);
     const [myName, rivalName] = this.online?.names ?? [];
-    s.el.querySelector('h3').textContent = mine ? (myName ? `TÚ · ${myName}` : 'TÚ') : rivalName || (this.online || this.mode === 'cpu' ? 'RIVAL' : 'JUGADOR 2');
+    s.el.querySelector('h3').textContent = mine ? (myName ? `${tr('partida.tu')} · ${myName}` : tr('partida.tu')) : rivalName || (this.online || this.mode === 'cpu' ? tr('partida.rival') : tr('luchadores.jugador2'));
     s.el.querySelector('.nm').textContent = cfg.name;
     s.el.querySelector('.badges').innerHTML = random ? '' : groupBadges(cfg);
-    s.el.querySelector('.tag').textContent = cfg.tagline || '';
+    s.el.querySelector('.tag').textContent = (cfg.id ? pj(cfg, 'tagline') : cfg.tagline) || '';
     s.el.querySelectorAll('.stat b').forEach((b, i) => {
       const [, key, max] = STATS[i];
       b.style.width = random ? '0' : `${Math.min(100, (cfg.stats[key] / max) * 100)}%`;
     });
-    s.el.querySelector('.sp').textContent = `★ ${cfg.special.name}`;
-    s.el.querySelector('.spd').textContent = cfg.special.description || '';
+    s.el.querySelector('.sp').textContent = `★ ${cfg.id ? pj(cfg, 'special.name') : cfg.special.name}`;
+    s.el.querySelector('.spd').textContent = (cfg.id ? pj(cfg, 'special.description') : cfg.special.description) || '';
     s.buttons.forEach((b, i) => {
       b.classList.toggle('on', !random && i === this.picks[side]);
       if (this.roster[i].propio) b.style.setProperty('--pc', this.cfgAt(side, i).color); // cambia al editarlo
@@ -242,7 +243,7 @@ export class SelectScreen {
     const on = !!this.online;
     this.root.classList.toggle('online', on);
     this.root.querySelector('#btn-back').textContent = on ? '◀ SALIR' : '◀ VOLVER';
-    this.root.querySelector('#btn-fight').textContent = on ? '¡LISTO!' : '¡A PELEAR!';
+    this.root.querySelector('#btn-fight').textContent = on ? tr('luchadores.listo') : tr('online.aPelear');
     this.sides.forEach((s, i) => {
       s.el.classList.toggle('rival', on && i !== side);
       s.el.classList.remove('ready');
@@ -272,7 +273,7 @@ export class SelectScreen {
       s.el.classList.toggle('ready', !!ready[i]);
     });
     o.locked = !!ready[o.side];
-    this.root.querySelector('#btn-fight').textContent = o.locked ? 'CANCELAR' : '¡LISTO!';
+    this.root.querySelector('#btn-fight').textContent = o.locked ? tr('comun.cancelar') : tr('luchadores.listo');
   }
 
   /** Muestra el grupo en el que está el personaje elegido. */

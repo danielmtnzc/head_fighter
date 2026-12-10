@@ -4,6 +4,7 @@
 // doradas que salen del humo, corona encima y sellos de lacre con sus grupos.
 import { Entrance, SEG, OUTLINE, lerp, rand, prog, ramp, backOut, window01, write, badges, circle, poly, star, sfx, tone, noise } from './base.js';
 import smoke from '../combat/specials/smoke.js';
+import { tr, pj } from '../i18n/index.js';
 
 const BUILD = [0, 0.6];
 const PART = [0.6, 0.95];
@@ -170,7 +171,7 @@ class SmokeKing extends Entrance {
     ctx.lineTo(w * 0.32, 20);
     ctx.stroke();
     poly(ctx, GOLD, [[0, 14], [7, 20], [0, 26], [-7, 20]], 1.5);
-    write(ctx, this.cfg.tagline || '', 0, 46, { font: 'cinzel', size: 22, color: '#f4f8ee', stroke: '#1d3318', line: 5, maxW: w * 0.9 });
+    write(ctx, pj(this.cfg, 'tagline') || '', 0, 46, { font: 'cinzel', size: 22, color: '#f4f8ee', stroke: '#1d3318', line: 5, maxW: w * 0.9 });
     ctx.restore();
     // sellos de lacre
     if (this.t > 1.0) {

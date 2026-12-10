@@ -3,6 +3,7 @@
 // se le meten en los guantes y quedan solo ascuas. Su nombre se marca a fuego en un tablón: sale
 // al rojo vivo y se va enfriando mientras humea.
 import { Entrance, SEG, P, lerp, rand, prog, ramp, window01, write, badges, paintPuppet, rect, circle, noise, tone } from './base.js';
+import { pj } from '../i18n/index.js';
 
 const WALK = [0.3, 0.86];
 const FISTS = 0.9;
@@ -173,7 +174,7 @@ class Wildfire extends Entrance {
     const name = this.cfg.name.toUpperCase();
     write(ctx, name, 0, -20, { font: 'rye', size: 60, color: null, stroke: `rgba(255,110,30,${0.75 * (1 - cool) + 0.15})`, line: 10, maxW: pw - 40 });
     write(ctx, name, 0, -20, { font: 'rye', size: 60, color: hot, maxW: pw - 40 });
-    write(ctx, this.cfg.tagline || '', 0, 26, { font: 'rye', size: 20, color: '#4a230d', maxW: pw - 50 });
+    write(ctx, pj(this.cfg, 'tagline') || '', 0, 26, { font: 'rye', size: 20, color: '#4a230d', maxW: pw - 50 });
     badges(ctx, this.cfg, 0, 54, {
       font: 'rye', size: 17, align: 'center', short: true, padX: 9, color: () => '#4a230d',
       chip: (cx, g, bx, by, bw, bh) => {

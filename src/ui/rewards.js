@@ -6,6 +6,7 @@ import { sfx } from '../engine/audio.js';
 import { FLAME_SVG } from './stats.js';
 import { chestHTML } from './chests.js';
 import { COFRES } from '../coleccion.js';
+import { tr } from '../i18n/index.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -34,16 +35,16 @@ export class RewardPanel {
     this.panel.classList.toggle('hidden', !premio);
     if (!premio) return;
     this.list.innerHTML = premio.abandono
-      ? '<span class="rw-chip bad">Abandono: sin monedas</span>'
+      ? `<span class="rw-chip bad">${tr('progreso.premio.abandono')}</span>`
       : premio.desglose.map((d, i) => `<span class="rw-chip" style="animation-delay:${0.25 + i * 0.12}s">${d.texto} <b>+${d.monedas}</b></span>`).join('');
     // colección: XP, cofre, nivel, maestría y retos
     const extra = [];
-    if (premio.pase) extra.push(`<span class="rw-chip tro">Pase +${premio.pase}</span>`);
-    if (premio.xp) extra.push(`<span class="rw-chip xp">+${premio.xp} XP</span>`);
-    if (premio.cofre === 'lleno') extra.push('<span class="rw-chip bad">Huecos de cofre llenos</span>');
-    else if (premio.cofre) extra.push(`<span class="rw-chip chest">${chestHTML(premio.cofre, 1.5)} ¡${COFRES[premio.cofre].nombre}!</span>`);
-    if (premio.subeNivel) extra.push(`<span class="rw-chip gold">¡Nivel ${premio.subeNivel}!</span>`);
-    if (premio.maestria) extra.push(`<span class="rw-chip gold">Maestría ${premio.maestria}</span>`);
+    if (premio.pase) extra.push(`<span class="rw-chip tro">${tr('progreso.premio.pase', { n: premio.pase })}</span>`);
+    if (premio.xp) extra.push(`<span class="rw-chip xp">${tr('progreso.premio.xp', { n: premio.xp })}</span>`);
+    if (premio.cofre === 'lleno') extra.push(`<span class="rw-chip bad">${tr('progreso.premio.cofreLleno')}</span>`);
+    else if (premio.cofre) extra.push(`<span class="rw-chip chest">${chestHTML(premio.cofre, 1.5)} ${tr('progreso.premio.cofre', { nombre: COFRES[premio.cofre].nombre })}</span>`);
+    if (premio.subeNivel) extra.push(`<span class="rw-chip gold">${tr('progreso.premio.nivel', { n: premio.subeNivel })}</span>`);
+    if (premio.maestria) extra.push(`<span class="rw-chip gold">${tr('progreso.premio.maestria', { n: premio.maestria })}</span>`);
     for (const r of premio.retos || []) extra.push(`<span class="rw-chip ad">✓ ${r}</span>`);
     const n = premio.desglose.length;
     this.list.insertAdjacentHTML('beforeend', extra.map((h, i) => h.replace('class="rw-chip', `style="animation-delay:${0.25 + (n + i) * 0.12}s" class="rw-chip`)).join(''));
@@ -68,8 +69,8 @@ export class RewardPanel {
     this.streak.classList.toggle('hidden', n < 2 && !lost);
     this.streak.classList.toggle('lost', lost);
     this.streak.innerHTML = lost
-      ? `${FLAME_SVG}<b>${p.rachaAntes}</b><span>RACHA PERDIDA</span>`
-      : `${FLAME_SVG}<b>${n}</b><span>${p.rachaSalvada ? '¡SALVADA!' : 'EN RACHA'}</span>`;
+      ? `${FLAME_SVG}<b>${p.rachaAntes}</b><span>${tr('progreso.premio.rachaPerdida')}</span>`
+      : `${FLAME_SVG}<b>${n}</b><span>${p.rachaSalvada ? tr('progreso.premio.salvada') : tr('progreso.premio.enRacha')}</span>`;
   }
 
   renderButtons() {
@@ -87,7 +88,7 @@ export class RewardPanel {
     if (p !== this.premio) return; // ya es otro combate
     if (ok && point === 'doblar' && progreso.doubleReward(p)) {
       sfx.select();
-      this.list.insertAdjacentHTML('beforeend', '<span class="rw-chip ad">Anuncio <b>x2</b></span>');
+      this.list.insertAdjacentHTML('beforeend', `<span class="rw-chip ad">${tr('progreso.premio.anuncioX2')}</span>`);
       this.countUp(p.monedas, p.monedas * 2);
     }
     if (ok && point === 'racha' && progreso.saveStreak(p)) {

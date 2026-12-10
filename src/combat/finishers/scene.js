@@ -23,6 +23,7 @@ import { Fighter } from '../../characters/fighter.js';
 import { drawFighter, drawFighterTinted, drawShadow } from '../../characters/fighterRenderer.js';
 import { drawHead } from '../../characters/heads.js';
 import { sfx } from '../../engine/audio.js';
+import { tr } from '../../i18n/index.js';
 
 export { clamp, lerp, rand, sfx, OUTLINE, FONT, drawFighter, drawFighterTinted, drawHead };
 
@@ -476,7 +477,7 @@ export class Scene {
     ctx.save();
     ctx.translate(view.w / 2, view.h * 0.2);
     ctx.scale(pop, pop);
-    text(ctx, '¡K.O.!', 0, 0, 100, '#ffd23f', -0.06, view.w * 0.85);
+    text(ctx, tr('remate.scene.ko'), 0, 0, 100, '#ffd23f', -0.06, view.w * 0.85);
     ctx.restore();
   }
 }

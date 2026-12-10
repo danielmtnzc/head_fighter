@@ -3,6 +3,7 @@
 // remata con el brazo en alto (¡OLE!). Los primos le jalean y se van por donde han venido. Rótulo:
 // cartel de fiesta con guirnalda de farolillos, la frase y las insignias de grupo.
 import { Entrance, Puppet, paintPuppet, OUTLINE, P, lerp, rand, prog, ramp, backOut, write, badges, rect, circle, oval, variant, tone, noise } from './base.js';
+import { tr, pj } from '../i18n/index.js';
 
 const IN = [0, 0.34];
 const DANCE = [0.4, 1.27];
@@ -81,7 +82,7 @@ class Palmas extends Entrance {
     if (this.cue('ole', OLE)) {
       p.facing = dir;
       p.set(FINAL, { expr: 'win', rate: 45 });
-      fx.text(home - dir * 20, p.headY - 118, '¡OLE!', '#ffd23f', 54, 0.7, -dir * 0.1);
+      fx.text(home - dir * 20, p.headY - 118, tr('entrada.palmas.ole'), '#ffd23f', 54, 0.7, -dir * 0.1);
       fx.ring(home, -70, '#ffd23f', 190, 0.4);
       fx.dust(home, 0, 12);
       this.intro.cam.shake(16);
@@ -148,7 +149,7 @@ class Palmas extends Entrance {
     ctx.lineWidth = 3;
     ctx.strokeRect(-cw / 2 + 8, -ch / 2 + 8, cw - 16, ch - 16);
     write(ctx, this.cfg.name, 0, -8, { font: 'lobster', size: 66, color: '#c8352f', stroke: '#3a1210', line: 6, maxW: cw - 50 });
-    write(ctx, (this.cfg.tagline || '').toUpperCase(), 0, 38, { font: 'oswald', size: 18, color: '#1d2740', maxW: cw - 44, spacing: 1 });
+    write(ctx, (pj(this.cfg, 'tagline') || '').toUpperCase(), 0, 38, { font: 'oswald', size: 18, color: '#1d2740', maxW: cw - 44, spacing: 1 });
     // guirnalda de farolillos colgando por encima
     const gy = -ch / 2 - 30;
     const sag = (u) => gy + Math.sin(u * Math.PI) * 14;

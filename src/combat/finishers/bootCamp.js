@@ -3,6 +3,7 @@
 // vez más rápido, pero a mitad la cinta se rebobina y le toca empezar de cero. Al llegar a
 // cien se desploma panza arriba echando humo. Lisa, a sus saltos de tijera.
 import { Scene, scene, OUTLINE, FONT, lerp, rand, prog, ramp, backOut, pick, text, label, oval, rect, poly, star, face, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 import burpees from '../specials/burpees.js';
 
 const START = 2.75;
@@ -74,7 +75,7 @@ class BootCamp extends Scene {
     }
     this.each('yell', START + 0.1, REWIND - 0.2, 0.45, (i) => {
       sfx.whistle();
-      fx.text(w.x + rand(-30, 30), -230 - (i % 2) * 26, pick(['¡ABAJO!', '¡ARRIBA!', '¡MÁS!', '¡VENGA!']), '#fff3a8', 38);
+      fx.text(w.x + rand(-30, 30), -230 - (i % 2) * 26, pick([tr('remate.bootCamp.abajo'), tr('remate.bootCamp.arriba'), tr('remate.bootCamp.mas'), tr('remate.bootCamp.venga')]), '#fff3a8', 38);
     });
     if (this.cue('rew', REWIND)) {
       sfx.shoot();
@@ -82,14 +83,14 @@ class BootCamp extends Scene {
     }
     if (this.cue('again', AGAIN)) {
       sfx.whistle();
-      fx.text(w.x, -240, '¡OTRA VEZ!', PINK, 46, 1);
+      fx.text(w.x, -240, tr('remate.bootCamp.otraVez'), PINK, 46, 1);
     }
     this.each('fast', AGAIN + 0.2, DONE - 0.1, 0.3, () => sfx.whistle());
     if (this.cue('done', this.hitAt)) {
       fx.impact(l.x, -40, 3, TEAL);
       fx.dust(l.x, 0, 14);
       this.slam({ freeze: 0.4, shake: 20, flashA: 0.6 });
-      fx.text(w.x, -230, '¡DESCANSO!', '#fff3a8', 44, 1.2);
+      fx.text(w.x, -230, tr('remate.bootCamp.descanso'), '#fff3a8', 44, 1.2);
     }
     if (t >= DONE && t < this.hitAt) {
       this.mode = 'dazed';
@@ -213,7 +214,7 @@ class BootCamp extends Scene {
       ctx.strokeStyle = PINK;
       ctx.lineWidth = 3;
       ctx.strokeRect(-92, -54, 184, 108);
-      label(ctx, 'BURPEES', 0, -32, 26, TEAL);
+      label(ctx, tr('remate.bootCamp.burpees'), 0, -32, 26, TEAL);
       vhs(ctx, String(n).padStart(3, '0'), 0, 16, 56, 'center');
       ctx.restore();
     }
@@ -221,9 +222,9 @@ class BootCamp extends Scene {
     // indicadores del vídeo
     const rew = this.rewinding();
     const stop = t >= this.hitAt && t < this.winAt;
-    vhs(ctx, rew ? '◀◀ REW' : stop ? '■ STOP' : '▶ PLAY', 26, 34, 28);
+    vhs(ctx, rew ? tr('remate.bootCamp.rew') : stop ? tr('remate.bootCamp.stop') : tr('remate.bootCamp.play'), 26, 34, 28);
     const secs = Math.floor(t * 7 + 83);
-    vhs(ctx, `SP 0:0${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, view.w - 24, view.h - 30, 22, 'right');
+    vhs(ctx, tr('remate.bootCamp.sp', { tiempo: `0:0${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` }),view.w - 24, view.h - 30, 22, 'right');
     // banda de ruido del tracking
     const band = rew ? 1 : (t * 0.7) % 1 < 0.12 ? 0.5 : 0;
     if (band) {
@@ -233,7 +234,7 @@ class BootCamp extends Scene {
       if (rew) {
         ctx.fillStyle = 'rgba(120,220,255,0.12)';
         ctx.fillRect(0, 0, view.w, view.h);
-        vhs(ctx, '◀◀ REBOBINANDO', view.w / 2, view.h * 0.5, 44, 'center');
+        vhs(ctx, tr('remate.bootCamp.rebobinando'), view.w / 2, view.h * 0.5, 44, 'center');
       }
     }
     ctx.fillStyle = 'rgba(0,0,0,0.12)';
@@ -269,11 +270,11 @@ class BootCamp extends Scene {
     ctx.restore();
     poly(ctx, '#ffd23f', [[0, -H * 0.36], [W * 0.36, H * 0.06], [-W * 0.36, H * 0.06]], 5);
     face(ctx, this.w.cfg, 0, -H * 0.1, Math.min(70, W * 0.24), 'attack', t, 1);
-    text(ctx, 'AERÓBIC', 0, H * 0.16, Math.min(60, W * 0.22), '#ffd1f0', -0.08, W - 30);
-    text(ctx, `CON ${this.w.cfg.name.toUpperCase()}`, 0, H * 0.25, 34, TEAL, -0.08, W - 30);
-    text(ctx, '¡CIEN BURPEES, YA!', 0, H * 0.37, 30, '#ffffff', -0.08, W - 30);
+    text(ctx, tr('remate.bootCamp.aerobic'),0, H * 0.16, Math.min(60, W * 0.22), '#ffd1f0', -0.08, W - 30);
+    text(ctx, tr('remate.bootCamp.con', { nombre: this.w.cfg.name.toUpperCase() }),0, H * 0.25, 34, TEAL, -0.08, W - 30);
+    text(ctx, tr('remate.bootCamp.cienBurpees'),0, H * 0.37, 30, '#ffffff', -0.08, W - 30);
     rect(ctx, '#ffffff', W / 2 - 70, -H / 2 + 14, 56, 26, 4, 2);
-    label(ctx, 'VHS', W / 2 - 42, -H / 2 + 28, 20, OUTLINE, { font: MONO });
+    label(ctx, tr('remate.bootCamp.vhs'),W / 2 - 42, -H / 2 + 28, 20, OUTLINE, { font: MONO });
     ctx.restore();
   }
 
@@ -290,10 +291,10 @@ class BootCamp extends Scene {
     ctx.lineJoin = 'round';
     ctx.lineWidth = size * 0.26;
     ctx.strokeStyle = PINK;
-    ctx.strokeText('¡SIN LLORAR!', 0, 0, view.w * 0.85);
+    ctx.strokeText(tr('remate.bootCamp.sinLlorar'), 0, 0, view.w * 0.85);
     ctx.lineWidth = size * 0.12;
     ctx.strokeStyle = OUTLINE;
-    ctx.strokeText('¡SIN LLORAR!', 0, 0, view.w * 0.85);
+    ctx.strokeText(tr('remate.bootCamp.sinLlorar'), 0, 0, view.w * 0.85);
     ctx.fillStyle = this.cached('chrome', view, () => {
       const g = ctx.createLinearGradient(0, -size / 2, 0, size / 2);
       g.addColorStop(0, '#ffffff');
@@ -302,7 +303,7 @@ class BootCamp extends Scene {
       g.addColorStop(1, '#ffd1f0');
       return g;
     });
-    ctx.fillText('¡SIN LLORAR!', 0, 0, view.w * 0.85);
+    ctx.fillText(tr('remate.bootCamp.sinLlorar'), 0, 0, view.w * 0.85);
     const s = 16 + Math.sin(this.t * 10) * 6;
     star(ctx, size * 2.2, -size * 0.35, s, s * 0.2, 4, '#ffffff', 0, 0);
     ctx.restore();

@@ -11,6 +11,7 @@ import { STATS } from './select.js';
 import { ask, close, toast } from './modal.js';
 import { NATIVA, compartir } from '../app.js';
 import { enlaceSala } from '../net/config.js';
+import { tr, pj } from '../i18n/index.js';
 
 const REEL_SPEED = 7; // cabezas por segundo de la ruleta del rival
 const BRAKE_S = 0.8; // lo que tarda en frenar al encontrar rival
@@ -63,7 +64,7 @@ function letters(el, code) {
     box.textContent = letter;
     return box;
   }));
-  el.setAttribute('aria-label', `Código de sala ${[...code].join(' ')}`);
+  el.setAttribute('aria-label', tr('online.codigoAria', { codigo: [...code].join(' ') }));
 }
 
 export class Lobby {
@@ -116,7 +117,7 @@ export class Lobby {
         fn();
       });
     click($('#btn-share'), () => this.share());
-    click($('#btn-copy'), () => this.copy(this.code, 'Código copiado'));
+    click($('#btn-copy'), () => this.copy(this.code, tr('perfil.liga.copiado')));
     click($('#btn-me'), () => this.pickFighter());
     click($('#btn-picked'), () => this.closePicker());
     // volver deshace: se queda el que había al abrir
@@ -148,20 +149,20 @@ export class Lobby {
   enterCode() {
     const join = () => {
       const code = parseCode(input.value);
-      if (!code) return toast('El código son 4 letras', 'bad');
+      if (!code) return toast(tr('online.codigo4'), 'bad');
       input.blur();
       close();
       this.onJoin(code);
     };
-    const buttons = [{ label: 'UNIRSE', cls: 'btn-big', keep: true, fn: join }];
+    const buttons = [{ label: tr('online.unirse'), cls: 'btn-big', keep: true, fn: join }];
     // leer el portapapeles solo se puede en webs seguras (https o localhost)
-    if (navigator.clipboard?.readText) buttons.push({ label: 'PEGAR', keep: true, fn: () => this.paste(input) });
+    if (navigator.clipboard?.readText) buttons.push({ label: tr('online.pegar'), keep: true, fn: () => this.paste(input) });
     const modal = ask({
-      title: 'CÓDIGO DE SALA',
+      title: tr('online.codigoSala'),
       cls: 'modal-name modal-code',
-      html: '<input class="aj-input" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Código de sala"><p>Las 4 letras que te ha mandado tu amigo.</p>',
+      html: `<input class="aj-input" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="${tr('online.codigoSalaAria')}"><p>${tr('online.codigoHint')}</p>`,
       buttons,
-      close: 'CANCELAR',
+      close: tr('comun.cancelar'),
     });
     const input = modal.querySelector('input');
     input.addEventListener('keydown', (e) => e.key === 'Enter' && join());
@@ -174,7 +175,7 @@ export class Lobby {
     this.mode = mode;
     this.root.dataset.mode = mode;
     this.reel = null;
-    this.backEl.textContent = ['search', 'found', 'host', 'join', 'met'].includes(mode) ? 'CANCELAR' : '◀ VOLVER';
+    this.backEl.textContent = ['search', 'found', 'host', 'join', 'met'].includes(mode) ? tr('comun.cancelar') : tr('comun.volver');
     this.status('');
   }
 
@@ -186,8 +187,8 @@ export class Lobby {
     const { partidas, victorias } = d.online;
     const { actual, mejor } = d.racha.online;
     this.statsEl.innerHTML = partidas
-      ? `<span>VICTORIAS ONLINE <b>${victorias}</b></span><span>RACHA <b>${actual}</b></span><span>MEJOR <b>${mejor}</b></span>`
-      : '<span>Aún no has peleado online</span>';
+      ? `<span>${tr('online.victorias')} <b>${victorias}</b></span><span>${tr('online.racha')} <b>${actual}</b></span><span>${tr('online.mejor')} <b>${mejor}</b></span>`
+      : `<span>${tr('online.sinPeleas')}</span>`;
     this.paintMenu();
     this.status(message);
   }
@@ -208,7 +209,7 @@ export class Lobby {
   }
 
   /** Prepara el duelo: yo en el panel `mine`, el otro es «?». */
-  duel(mode, title, mine, rivalLabel = 'RIVAL') {
+  duel(mode, title, mine, rivalLabel = tr('partida.rival')) {
     this.show(mode);
     this.mine = mine;
     this.titleEl.textContent = title;
@@ -217,17 +218,17 @@ export class Lobby {
       const me = i === mine;
       p.el.dataset.show = me ? 'me' : 'shadow';
       p.el.classList.remove('in');
-      p.label.textContent = me ? cuenta.miNombre() || 'TÚ' : rivalLabel;
+      p.label.textContent = me ? cuenta.miNombre() || tr('partida.tu') : rivalLabel;
       if (me) p.stand.set(this.roster[this.myPick()], i);
     });
   }
 
   /** Buscando rival: el tiempo que lleva y la ruleta de cabezas. */
   searching() {
-    this.duel('search', 'BUSCANDO RIVAL', 0);
+    this.duel('search', tr('online.buscando'), 0);
     this.since = Date.now();
     this.timeEl.textContent = '0:00';
-    this.panels[0].label.textContent = 'TÚ · TOCA PARA CAMBIAR';
+    this.panels[0].label.textContent = tr('online.tuCambiar');
     this.panels[1].el.dataset.show = 'reel';
     this.reel = { pos: Math.floor(Math.random() * this.roster.length), brake: null };
     this.tick(0);
@@ -236,7 +237,7 @@ export class Lobby {
   /** La ruleta frena y queda la silueta: ya hay rival, aunque no se sabe a quién elegirá. */
   found() {
     const spinning = this.reel;
-    this.duel('found', '¡RIVAL ENCONTRADO!', 0);
+    this.duel('found', tr('online.encontrado'), 0);
     this.panels[1].el.dataset.show = 'reel';
     this.reel = { pos: spinning?.pos ?? 0, brake: BRAKE_S };
     this.tick(0);
@@ -244,7 +245,7 @@ export class Lobby {
 
   /** Sala propia: espero a la izquierda, que es donde juega el anfitrión. */
   hosting() {
-    this.duel('host', 'TU SALA', 0, 'ESPERANDO A TU AMIGO…');
+    this.duel('host', tr('online.tuSala'), 0, tr('online.esperandoAmigo'));
     this.code = '';
     this.codeEl.replaceChildren();
     this.root.querySelector('.on-room').classList.add('hidden');
@@ -260,9 +261,9 @@ export class Lobby {
 
   /** Entrando en la sala de otro: juego a la derecha. */
   joining(code) {
-    this.duel('join', 'ENTRANDO EN LA SALA', 1, 'ANFITRIÓN');
+    this.duel('join', tr('online.entrando'), 1, tr('online.anfitrion'));
     this.code = code;
-    this.smallEl.textContent = `CÓDIGO ${code}`;
+    this.smallEl.textContent = tr('online.codigoN', { codigo: code });
     this.step(0);
     this.tick(0);
   }
@@ -290,9 +291,9 @@ export class Lobby {
     const joining = this.mode === 'join';
     this.show('met');
     this.root.classList.toggle('met-join', joining);
-    this.titleEl.textContent = '¡A PELEAR!';
+    this.titleEl.textContent = tr('online.aPelear');
     rival.el.classList.add('in');
-    rival.label.textContent = rivalName || 'RIVAL';
+    rival.label.textContent = rivalName || tr('partida.rival');
     this.step(this.stepEls.length);
     sfx.go();
   }
@@ -300,7 +301,7 @@ export class Lobby {
   /** No se ha podido entrar: el motivo, aquí mismo. */
   failed(message) {
     this.show('failed');
-    this.titleEl.textContent = 'NO SE HA PODIDO ENTRAR';
+    this.titleEl.textContent = tr('online.noEntrar');
     this.status(message);
   }
 
@@ -396,7 +397,7 @@ export class Lobby {
     this.cheer = 1.2;
     this.chosenStand.tick(0);
     this.chosenName.textContent = cfg.name;
-    this.specialEl.textContent = `★ ${cfg.special.name}`;
+    this.specialEl.textContent = `★ ${pj(cfg, 'special.name')}`;
     this.powersEl.querySelectorAll('b').forEach((bar, i) => {
       const [, key, max] = STATS[i];
       bar.style.width = `${Math.min(100, (cfg.stats[key] / max) * 100)}%`;
@@ -411,19 +412,19 @@ export class Lobby {
 
   /** Envía el código por la app que se elija; si no se puede, lo copia. */
   async share() {
-    const text = `¡Pelea conmigo en Head Fighter! Código de sala: ${this.code}`;
+    const text = tr('online.compartir', { codigo: this.code });
     // dentro de la app la dirección de la página es localhost: se manda el enlace del servidor
     if (NATIVA) {
       const message = `${text}
 ${enlaceSala(this.code)}`;
-      return compartir(message).catch(() => this.copy(message, 'Mensaje copiado: pégalo en un chat'));
+      return compartir(message).catch(() => this.copy(message, tr('online.copiado')));
     }
     const url = `${location.origin}${location.pathname}?sala=${this.code}`;
-    if (!navigator.share) return this.copy(`${text}\n${url}`, 'Mensaje copiado: pégalo en un chat');
+    if (!navigator.share) return this.copy(`${text}\n${url}`, tr('online.copiado'));
     try {
       await navigator.share({ title: 'Head Fighter', text, url });
     } catch (e) {
-      if (e.name !== 'AbortError') await this.copy(`${text}\n${url}`, 'Mensaje copiado: pégalo en un chat');
+      if (e.name !== 'AbortError') await this.copy(`${text}\n${url}`, tr('online.copiado'));
     }
   }
 
@@ -432,7 +433,7 @@ ${enlaceSala(this.code)}`;
       await navigator.clipboard.writeText(text);
       this.status(done);
     } catch {
-      this.status(`No se puede copiar. Código: ${this.code}`);
+      this.status(tr('online.noCopiar', { codigo: this.code }));
     }
   }
 
@@ -441,9 +442,9 @@ ${enlaceSala(this.code)}`;
     try {
       code = codeIn(await navigator.clipboard.readText());
     } catch {
-      return toast('No se puede pegar: escribe el código', 'bad');
+      return toast(tr('online.noPegar'), 'bad');
     }
-    if (!code) return toast('No hay ningún código copiado', 'bad');
+    if (!code) return toast(tr('online.sinCopiado'), 'bad');
     input.value = code;
   }
 

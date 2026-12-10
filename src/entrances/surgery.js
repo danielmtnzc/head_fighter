@@ -8,6 +8,7 @@ import {
   paintPuppet, rect, circle, oval, poly, tone, noise, sfx,
 } from './base.js';
 import { ITEMS } from '../combat/specials/items.js';
+import { tr, pj } from '../i18n/index.js';
 
 const CLAC = 0.92; // la rótula entra en su sitio
 const JUMP = [1.14, 1.5];
@@ -80,7 +81,7 @@ class Surgery extends Entrance {
       tone({ type: 'sawtooth', f: 540 + (i % 4) * 60, dur: 0.06, vol: 0.05 });
       fx.glow(this.bedX + dir * 30, TABLE - 10, '#ffd23f', rand(3, 6), 0.3, rand(-120, 120), rand(-160, -40));
     });
-    if (this.cue('brr', DRILL[0] + 0.05)) fx.text(this.bedX + dir * 80, TABLE - 120, '¡BRRRR!', '#fff3c4', 40, 0.55, dir * 0.1);
+    if (this.cue('brr', DRILL[0] + 0.05)) fx.text(this.bedX + dir * 80, TABLE - 120, tr('entrada.surgery.brrr'), '#fff3c4', 40, 0.55, dir * 0.1);
     if (this.cue('xray', XRAY[0])) {
       sfx.beep?.();
       tone({ type: 'sine', f: 300, f2: 1500, dur: 0.3, vol: 0.09 });
@@ -89,7 +90,7 @@ class Surgery extends Entrance {
     if (this.cue('push', CLAC - 0.22)) doc.set(PUSH, { expr: 'attack', rate: 26 });
     if (this.cue('clac', CLAC)) {
       const kx = this.bedX + dir * 30;
-      fx.text(kx + dir * 20, TABLE - 95, '¡CLAC!', '#fff3c4', 46, 0.7, -dir * 0.12);
+      fx.text(kx + dir * 20, TABLE - 95, tr('entrada.surgery.clac'), '#fff3c4', 46, 0.7, -dir * 0.12);
       fx.impact(kx, TABLE - 8, 2, '#fff3c4');
       sfx.hit(3);
       tone({ type: 'square', f: 1400, dur: 0.18, vol: 0.12, delay: 0.1 });
@@ -285,8 +286,8 @@ class Surgery extends Entrance {
     ctx.font = "bold 22px 'VT323', 'Courier New', monospace";
     ctx.fillStyle = '#bff6ff';
     ctx.textAlign = 'left';
-    ctx.fillText('RAYOS X · RODILLA IZQ.', 24, view.h - 28);
-    ctx.fillText('RÓTULA: FUERA DE SITIO', 24, view.h - 52);
+    ctx.fillText(tr('entrada.surgery.rayosX'), 24, view.h - 28);
+    ctx.fillText(tr('entrada.surgery.rotula'), 24, view.h - 52);
     ctx.restore();
   }
 
@@ -401,9 +402,9 @@ class Surgery extends Entrance {
     ctx.strokeStyle = GREEN;
     ctx.lineWidth = 2;
     ctx.strokeRect(-bw / 2 + 9, -77, bw - 18, 154);
-    write(ctx, '¡ALTA MÉDICA!', 0, -52, { font: 'dot', size: 34, color: Math.floor(this.t * 6) % 2 ? '#fff3c4' : GREEN, maxW: bw - 40 });
+    write(ctx, tr('entrada.surgery.alta'), 0, -52, { font: 'dot', size: 34, color: Math.floor(this.t * 6) % 2 ? '#fff3c4' : GREEN, maxW: bw - 40 });
     write(ctx, this.cfg.name.toUpperCase(), 0, -6, { font: 'dot', size: 66, color: '#ffffff', maxW: bw - 40, spacing: 3 });
-    write(ctx, this.cfg.tagline.toUpperCase(), 0, 32, { font: 'dot', size: 24, color: GREEN, maxW: bw - 40 });
+    write(ctx, pj(this.cfg, 'tagline').toUpperCase(), 0, 32, { font: 'dot', size: 24, color: GREEN, maxW: bw - 40 });
     badges(ctx, this.cfg, 0, 58, { font: 'dot', size: 20, align: 'center', color: () => '#062016', h: 22 });
     // pulso recorriendo el borde de abajo
     ctx.strokeStyle = GREEN;

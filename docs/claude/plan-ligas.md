@@ -1,6 +1,6 @@
 # Plan de desarrollo: ligas privadas, temporada y trofeos
 
-Estado: aprobado; **las 6 fases están hechas en local; falta desplegar** (pasos al final de la fase 5: migrar la D1 remota, que borra todo, y publicar el Worker, con el visto bueno del usuario; añadir antes el límite `LIGA_LIMIT`, ya en `wrangler.toml`) y publicar las páginas legales de `aevloop`. Las reglas del juego están en `plan-social.md`; aquí va cómo construirlas. Límites decididos: 50 miembros por liga y 5 ligas por jugador. Copas, ranking, disputas y Apple quedan fuera.
+Estado: aprobado; **las 6 fases están hechas y publicadas** (D1 remota con todas las migraciones, hasta `0005_ligas`; Worker publicado el 2026-12-09); falta publicar las páginas legales de `aevloop`. Las reglas del juego están en `plan-social.md`; aquí va cómo construirlas. Límites decididos: 50 miembros por liga y 4 ligas por jugador. Copas, ranking, disputas y Apple quedan fuera.
 
 ## Datos y calendario
 

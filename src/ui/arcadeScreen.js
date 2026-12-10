@@ -11,8 +11,9 @@ import { chestHTML } from './chests.js';
 import { STATS } from './select.js';
 import { adLabel, ask } from './modal.js';
 import { canShowAd } from '../ads.js';
+import { tr, num, pj } from '../i18n/index.js';
 
-const LEVELS = ['FÁCIL', 'NORMAL', 'DIFÍCIL'];
+const LEVELS = [tr('progreso.dificultad.facil'), tr('progreso.dificultad.normal'), tr('progreso.dificultad.dificil')];
 const { w: W, h: H } = POSE_BOX;
 const ROOM = 318; // alto disponible para el luchador
 const FEET = 14; // margen bajo los pies
@@ -113,12 +114,12 @@ export class ArcadeScreen {
     this.chooser.style.setProperty('--pc', cfg.color);
     const $ = (s) => this.chooser.querySelector(s);
     $('.ar-pname').textContent = cfg.name;
-    $('.ar-ptag').textContent = cfg.tagline || '';
+    $('.ar-ptag').textContent = pj(cfg, 'tagline') || '';
     $('.ar-stats').innerHTML = STATS.map(([label, key, max]) => {
       const n = Math.max(1, Math.min(5, Math.round((cfg.stats[key] / max) * 5)));
-      return `<div aria-label="${label}: ${n} de 5"><span>${label}</span>${[1, 2, 3, 4, 5].map((k) => `<b class="${k <= n ? 'on' : ''}"></b>`).join('')}</div>`;
+      return `<div aria-label="${tr('progreso.arcade.statAria', { label, n })}"><span>${label}</span>${[1, 2, 3, 4, 5].map((k) => `<b class="${k <= n ? 'on' : ''}"></b>`).join('')}</div>`;
     }).join('');
-    $('.ar-psp').textContent = `★ ${cfg.special.name}`;
+    $('.ar-psp').textContent = `★ ${pj(cfg, 'special.name')}`;
   }
 
   setFighter(s, look) {
@@ -175,11 +176,11 @@ export class ArcadeScreen {
     const btn = (to, label, aria, off) => `<button data-v="${to}" aria-label="${aria}" ${off ? 'disabled' : ''}>${label}</button>`;
     this.asc.classList.toggle('locked', !choosing);
     this.asc.dataset.tramo = tramo;
-    this.asc.innerHTML = `${choosing ? btn(1, '⏮', 'Primera vuelta', v <= 1) + btn(v - 1, '◀', 'Vuelta anterior', v <= 1) : ''}
-      <button class="asc-help" aria-label="Vuelta ${v}: qué son las vueltas">
-        <span class="asc-mid"><b>VUELTA ${v}</b><span><em>${tramo}</em>${loc}</span></span><i>?</i>
+    this.asc.innerHTML = `${choosing ? btn(1, '⏮', tr('progreso.arcade.primeraVuelta'), v <= 1) + btn(v - 1, '◀', tr('progreso.arcade.vueltaAnterior'), v <= 1) : ''}
+      <button class="asc-help" aria-label="${tr('progreso.arcade.vueltaQue', { v })}">
+        <span class="asc-mid"><b>${tr('progreso.arcade.vuelta', { v })}</b><span><em>${tr(`progreso.tramo.${tramo}`)}</em>${loc}</span></span><i>?</i>
       </button>
-      ${choosing ? btn(v + 1, '▶', 'Vuelta siguiente', v >= open) + btn(open, '⏭', 'Vuelta más alta', v >= open) : ''}`;
+      ${choosing ? btn(v + 1, '▶', tr('progreso.arcade.vueltaSiguiente'), v >= open) + btn(open, '⏭', tr('progreso.arcade.vueltaMasAlta'), v >= open) : ''}`;
   }
 
   /** Ventana del «?»: el recorrido, lo que tiene la vuelta elegida, las reglas y la escala de tramos. */
@@ -189,38 +190,41 @@ export class ArcadeScreen {
     const a = progreso.get().arcade;
     const first = v <= 1 ? !a.completado : v > (a.vueltaMax || 0);
     const premio = arcade.premioVuelta(v, first);
-    const x = (n) => `×${n.toFixed(n < 10 ? 2 : 1).replace(/\.?0+$/, '').replace('.', ',')}`;
+    const x = (n) => `×${num(Number(n.toFixed(n < 10 ? 2 : 1)))}`;
     const tile = (label, val, note = '') => `<div><small>${label}</small><b>${val}</b>${note && `<i>${note}</i>`}</div>`;
     const tiles = v > 1
-      ? tile('VIDA RIVAL', x(h.vida), `Jefe ${x(h.vidaJefe)}`) + tile('PEGADA RIVAL', x(h.pegada), `Jefe ${x(h.pegadaJefe)}`) + tile('CPU', 'DIFÍCIL') + tile('PUNTOS', x(h.trofeos))
-      : tile('VIDA RIVAL', 'NORMAL') + tile('PEGADA RIVAL', 'NORMAL') + tile('CPU', 'SUBE', 'de fácil a difícil') + tile('PUNTOS', 'NORMAL');
+      ? tile(tr('progreso.arcade.vidaRival'), x(h.vida), tr('progreso.arcade.jefe', { x: x(h.vidaJefe) })) + tile(tr('progreso.arcade.pegadaRival'), x(h.pegada), tr('progreso.arcade.jefe', { x: x(h.pegadaJefe) })) + tile(tr('partida.cpu'), tr('progreso.dificultad.dificil')) + tile(tr('progreso.arcade.puntos'), x(h.trofeos))
+      : tile(tr('progreso.arcade.vidaRival'), tr('progreso.dificultad.normal')) + tile(tr('progreso.arcade.pegadaRival'), tr('progreso.dificultad.normal')) + tile(tr('partida.cpu'), tr('progreso.arcade.sube'), tr('progreso.arcade.deFacilADificil')) + tile(tr('progreso.arcade.puntos'), tr('progreso.dificultad.normal'));
     const next = (Math.floor(v / 3) + 1) * 3;
-    const locura = h.locura ? `Esta vuelta lleva <b>${h.locura.nombre}</b>` : `La próxima, <b>${arcade.locuraDe(next).nombre}</b> en la vuelta ${next}`;
+    const locura = h.locura
+      ? tr('progreso.arcade.locuraEsta', { nombre: `<b>${h.locura.nombre}</b>` })
+      : tr('progreso.arcade.locuraProxima', { nombre: `<b>${arcade.locuraDe(next).nombre}</b>`, v: next });
     const rule = (icon, title, text) => `<li><span>${icon}</span><p><b>${title}</b>${text}</p></li>`;
+    // los tramos se comparan con arcade.tramo(v) (id en español, también en el CSS): se traducen solo al mostrarlos
     const tramos = [['1', 'NORMAL'], ['2-5', 'ASUMIBLE'], ['6-10', 'DURA'], ['11-15', 'EL MURO'], ['16+', 'IMPOSIBLE']]
-      .map(([n, t]) => `<div data-tramo="${t}" class="${t === arcade.tramo(v) ? 'on' : ''}"><b>${t}</b><small>${n}</small></div>`)
+      .map(([n, id]) => `<div data-tramo="${id}" class="${id === arcade.tramo(v) ? 'on' : ''}"><b>${tr(`progreso.tramo.${id}`)}</b><small>${n}</small></div>`)
       .join('');
     ask({
-      title: 'LAS VUELTAS',
+      title: tr('progreso.arcade.tituloVueltas'),
       cls: 'asc-modal',
-      close: '¡ENTENDIDO!',
-      html: `<div class="am-path"><span>8 RIVALES</span><i>▶</i><span class="boss">EL BUITRE</span><i>▶</i><span class="open">SE ABRE LA SIGUIENTE VUELTA</span></div>
+      close: tr('progreso.arcade.entendido'),
+      html: `<div class="am-path"><span>${tr('progreso.arcade.ochoRivales')}</span><i>▶</i><span class="boss">${tr('progreso.arcade.buitre')}</span><i>▶</i><span class="open">${tr('progreso.arcade.seAbre')}</span></div>
         <div class="am-cols">
           <section>
-            <h4>TU VUELTA ${v}</h4>
+            <h4>${tr('progreso.arcade.tuVuelta', { v })}</h4>
             <div class="am-tiles">${tiles}</div>
             <div class="am-prize">${chestHTML(premio.cofre, 3.4)}
-              <p><b>Al vencer al jefe${first ? ' por primera vez' : ' (repetida)'}</b>Cofre ${premio.cofre === 'epico' ? 'épico' : 'de oro'} y ${premio.monedas} monedas<br>Cada victoria: +${arcadePuntos(false, v)} puntos del pase (jefe +${arcadePuntos(true, v)})</p>
+              <p><b>${first ? tr('progreso.arcade.alVencerPrimera') : tr('progreso.arcade.alVencerRepetida')}</b>${tr('progreso.arcade.premioCofre', { tipo: tr(premio.cofre === 'epico' ? 'progreso.arcade.tipoEpico' : 'progreso.arcade.tipoOro'), n: premio.monedas })}<br>${tr('progreso.arcade.cadaVictoria', { n: arcadePuntos(false, v), jefe: arcadePuntos(true, v) })}</p>
             </div>
             <div class="am-scale">${tramos}</div>
           </section>
           <section>
-            <h4>REGLAS</h4>
+            <h4>${tr('progreso.arcade.reglas')}</h4>
             <ul>
-              ${rule('♥', `Tienes ${arcade.CONTINUES} corazones`, 'Si pierdes, ves un anuncio, gastas uno y repites ese rival. Sin corazones, empiezas de cero.')}
-              ${rule('⚠', 'Salir a medias es perder', 'Abandonar un combate cuenta como derrota. Entre combates puedes salir y seguir luego. El empate se repite gratis.')}
-              ${rule('⇄', 'Elige antes de empezar', 'Vuelta y luchador se fijan al primer combate. Puedes repetir vueltas.')}
-              ${rule('★', 'Locura cada 3 vueltas', `Reglas raras que valen para los dos. ${locura}.`)}
+              ${rule('♥', tr('progreso.arcade.corazones', { n: arcade.CONTINUES }), tr('progreso.arcade.corazonesTexto'))}
+              ${rule('⚠', tr('progreso.arcade.salirMedias'), tr('progreso.arcade.salirMediasTexto'))}
+              ${rule('⇄', tr('progreso.arcade.elegirAntes'), tr('progreso.arcade.elegirAntesTexto'))}
+              ${rule('★', tr('progreso.arcade.locuraCada3'), tr('progreso.arcade.locuraReglas', { locura }))}
             </ul>
           </section>
         </div>`,
@@ -238,10 +242,10 @@ export class ArcadeScreen {
         .map((c, i) => {
           const state = i < run.idx ? 'beaten' : i === run.idx ? 'now' : 'next';
           const level = v > 1 ? 2 : arcade.NIVELES[i];
-          const stamp = i < run.idx ? `<b class="ko${advanced && i === run.idx - 1 ? ' stamp' : ''}">K.O.</b>` : '';
+          const stamp = i < run.idx ? `<b class="ko${advanced && i === run.idx - 1 ? ' stamp' : ''}">${tr('progreso.arcade.ko')}</b>` : '';
           return `<div class="rung ${state} l${level}${i === last ? ' boss' : ''}${advanced && i === run.idx ? ' arrive' : ''}"><canvas width="160" height="160"></canvas>${stamp}</div>`;
         })
-        .join('<i class="ar-step"></i>') + `<span class="ar-prize" title="Premio por vencer al jefe">${chestHTML(chest, 3.2)}</span>`;
+        .join('<i class="ar-step"></i>') + `<span class="ar-prize" title="${tr('progreso.arcade.premioAria')}">${chestHTML(chest, 3.2)}</span>`;
     this.ladder.querySelectorAll('canvas').forEach((cv, i) => {
       const c = cv.getContext('2d');
       c.translate(80, 90);
@@ -260,17 +264,19 @@ export class ArcadeScreen {
     this.seen = { run, idx: run.idx };
     this.chooser.classList.add('hidden');
     this.root.querySelector('.ar-title').innerHTML = boss
-      ? '<span class="ar-boss-title">¡EL JEFE!</span>'
-      : `RIVAL <b>${run.idx + 1}</b>/${run.ladder.length} · ${LEVELS[arcade.level()]}`;
+      ? `<span class="ar-boss-title">${tr('progreso.arcade.elJefe')}</span>`
+      : tr('progreso.arcade.rivalTitulo', { i: `<b>${run.idx + 1}</b>`, total: run.ladder.length, nivel: LEVELS[arcade.level()] });
     // continuaciones como corazones
     const hearts = this.root.querySelector('.ar-hearts');
     hearts.innerHTML = Array.from({ length: arcade.CONTINUES }, (_, i) => `<i class="${i < run.continues ? '' : 'lost'}">♥</i>`).join('');
-    hearts.setAttribute('aria-label', `Continuaciones: ${run.continues} de ${arcade.CONTINUES}`);
+    hearts.setAttribute('aria-label', tr('progreso.arcade.continuaciones', { n: run.continues, total: arcade.CONTINUES }));
     const vmax = d.arcade.vueltaMax || 0;
     this.root.querySelector('.ar-best').textContent = !d.arcade.completado
-      ? d.arcade.mejor ? `Tu récord: rival ${d.arcade.mejor}` : 'Cofre épico al vencer al jefe'
-      : run.vuelta > vmax ? `Vuelta nueva: ${run.vuelta >= 4 ? 'cofre épico' : 'cofre de oro'} y ${arcade.premioVuelta(run.vuelta, true).monedas} monedas` : `★ Récord: vuelta ${vmax}`;
-    this.root.querySelector('.ar-reward').innerHTML = `Si ganas <span>+${arcadePuntos(boss, run.vuelta)} pase</span>`;
+      ? d.arcade.mejor ? tr('progreso.arcade.tuRecord', { n: d.arcade.mejor }) : tr('progreso.arcade.cofreEpicoJefe')
+      : run.vuelta > vmax
+        ? tr('progreso.arcade.vueltaNueva', { cofre: tr(run.vuelta >= 4 ? 'progreso.arcade.cofreEpicoNombre' : 'progreso.arcade.cofreOroNombre'), n: arcade.premioVuelta(run.vuelta, true).monedas })
+        : tr('progreso.arcade.recordVuelta', { n: vmax });
+    this.root.querySelector('.ar-reward').innerHTML = tr('progreso.arcade.siGanas', { pase: `<span>${tr('progreso.arcade.pase', { n: arcadePuntos(boss, run.vuelta) })}</span>` });
     this.renderAscension(run);
     this.renderLadder(run, advanced);
 
@@ -282,8 +288,10 @@ export class ArcadeScreen {
       s.name.textContent = c.name;
       s.el.style.setProperty('--pc', c.color);
     }
-    const special = rival.special?.name;
-    other.el.querySelector('.ar-info').textContent = `${LEVELS[arcade.level()]}${special ? ` · ${special}` : ''}`;
+    const special = rival.special?.name && pj(rival, 'special.name');
+    other.el.querySelector('.ar-info').textContent = special
+      ? tr('progreso.arcade.infoEspecial', { nivel: LEVELS[arcade.level()], especial: special })
+      : LEVELS[arcade.level()];
     // antes del primer combate se puede cambiar de luchador
     this.change.classList.toggle('hidden', arcade.saved());
     this.root.classList.toggle('boss-fight', Boolean(boss));
@@ -298,6 +306,6 @@ export class ArcadeScreen {
     const fight = this.root.querySelector('#btn-arcade-fight');
     fight.className = run.caido ? 'btn-ad' : 'btn-big';
     fight.classList.toggle('hidden', Boolean(run.caido && !canShowAd('continuar')));
-    fight.innerHTML = run.caido ? adLabel('SEGUIR') : '¡A PELEAR!';
+    fight.innerHTML = run.caido ? adLabel(tr('partida.pausa.seguir')) : tr('progreso.arcade.aPelear');
   }
 }

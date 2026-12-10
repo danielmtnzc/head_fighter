@@ -7,6 +7,7 @@
 // no puede depender del azar, de la pantalla ni de lo que haga `draw`.
 // Una escena es { update(dt) -> true cuando termina, draw(ctx, view) }; la base está en scene.js.
 import { FONT, OUTLINE } from '../../config.js';
+import { tr } from '../../i18n/index.js';
 import blackout from './blackout.js';
 import barbecue from './barbecue.js';
 import meteor from './meteor.js';
@@ -56,7 +57,7 @@ export const FINISH_WINDOW = {
 
 export const DEFAULT_COMBO = ['punch', 'kick', 'special'];
 
-const LABELS = { jump: 'SALTO', punch: 'PUÑO', kick: 'PATADA', special: 'ESPECIAL' };
+const LABELS = { jump: tr('remate.index.salto'), punch: tr('remate.index.puno'), kick: tr('remate.index.patada'), special: tr('remate.index.especial') };
 const COLORS = { jump: '#7df9ff', punch: '#ffd23f', kick: '#ff8a3d', special: '#ff3d5a' };
 
 /** La combinación a meter, con lo ya acertado y el tiempo que queda (espacio de pantalla). */

@@ -13,8 +13,8 @@ import { sfx } from '../engine/audio.js';
 import { chestHTML, openChest } from './chests.js';
 import { ask, close, toast, adLabel } from './modal.js';
 import { pickHero } from './hero.js';
+import { tr, num } from '../i18n/index.js';
 
-const fmt = (n) => n.toLocaleString('es-ES');
 const { w: W, h: H } = POSE_BOX;
 const ROOM = 232;
 const heightOf = ({ head, body }) => (88 + 40 * (head.size || 1) + ((body.legs || 1) - 1) * 21) * (body.scale || 1);
@@ -112,9 +112,9 @@ function artHTML(o) {
 
 /** Qué se lleva quien compra, dicho en claro. */
 function note(o) {
-  if (o.tipo === 'atuendo') return `Solo para ${getCharacter(o.char).name}`;
-  if (o.tipo === 'accesorio') return 'Para todos tus luchadores';
-  if (o.tipo === 'cofre') return 'Se abre al momento';
+  if (o.tipo === 'atuendo') return tr('tienda.nota.soloPara', { nombre: getCharacter(o.char).name });
+  if (o.tipo === 'accesorio') return tr('tienda.nota.todos');
+  if (o.tipo === 'cofre') return tr('tienda.nota.alMomento');
   return getCharacter(o.char).name;
 }
 
@@ -122,33 +122,35 @@ function note(o) {
 function progressHTML(o) {
   if (o.tipo !== 'fichas') return '';
   const m = col.mastery(o.char);
-  const text = m.max ? `Maestría ${m.nivel} (máx.)` : `Maestría ${m.nivel} · +${o.n * col.MXP_POR_FICHA} puntos`;
+  const text = m.max
+    ? tr('tienda.progreso.maestriaMax', { nivel: m.nivel })
+    : tr('tienda.progreso.maestria', { nivel: m.nivel, n: o.n * col.MXP_POR_FICHA });
   return `<span class="sh-prog"><i><em style="width:${100 * (m.max ? 1 : m.k)}%"></em></i><small>${text}</small></span>`;
 }
 
 /** Botón de precio a lo ancho de la carta (la carta entera es el botón). */
 function priceHTML(o) {
-  if (o.comprado) return '<span class="sh-buy done">YA ES TUYO</span>';
+  if (o.comprado) return `<span class="sh-buy done">${tr('tienda.oferta.yaEsTuyo')}</span>`;
   const missing = o.precio - progreso.get().monedas;
   return `<span class="sh-buy ${missing > 0 ? 'poor' : ''}">
-    <span><i class="coin"></i>${fmt(o.precio)}${o.antes ? ` <s>${fmt(o.antes)}</s>` : ''}</span>
-    ${missing > 0 ? `<small>Te faltan ${fmt(missing)}</small>` : ''}
+    <span><i class="coin"></i>${num(o.precio)}${o.antes ? ` <s>${num(o.antes)}</s>` : ''}</span>
+    ${missing > 0 ? `<small>${tr('tienda.oferta.teFaltan', { n: num(missing) })}</small>` : ''}
   </span>`;
 }
 
 /** Cinta de cada tipo de oferta. */
-const CATS = { atuendo: 'ATUENDO', accesorio: 'ACCESORIO', cofre: 'COFRE', fichas: 'FICHAS' };
+const cat = (tipo) => tr(`tienda.cat.${tipo}`);
 
 function cardHTML(o, featured) {
   const art = featured && previewLook(o) ? FIGHTER_HTML : artHTML(o);
   const tier = o.tipo === 'cofre' ? `c-${o.cofre}` : '';
   return `<button class="sh-card t-${o.tipo} ${tier} ${featured ? 'feat' : ''} ${o.comprado ? 'sold' : ''}" data-offer="${o.id}" ${o.comprado ? 'disabled' : ''}>
     ${o.antes && !o.comprado ? `<span class="sh-off">-${Math.round(100 - (100 * o.precio) / o.antes)}%</span>` : ''}
-    <span class="sh-cat">${featured ? '★ OFERTA DEL DÍA ★' : CATS[o.tipo]}</span>
+    <span class="sh-cat">${featured ? tr('tienda.oferta.delDia') : cat(o.tipo)}</span>
     <span class="sh-art">${art}</span>
     <span class="sh-info"><b>${o.titulo}</b><small>${note(o)}</small>${progressHTML(o)}</span>
     ${priceHTML(o)}
-    ${o.comprado ? '<span class="sh-sold">VENDIDO</span>' : ''}
+    ${o.comprado ? `<span class="sh-sold">${tr('tienda.oferta.vendido')}</span>` : ''}
   </button>`;
 }
 
@@ -169,7 +171,7 @@ export class ShopScreen {
       if (b.dataset.offer) return this.detail(b.dataset.offer);
       if (await showAd('tienda')) {
         tienda.freeCoins();
-        toast(`+${tienda.FREE_COINS} monedas`, 'gold');
+        toast(tr('tienda.gratis.toast', { n: tienda.FREE_COINS }), 'gold');
         this.fly(b, this.root.querySelector('.sh-wallet'));
         this.refresh();
       }
@@ -183,16 +185,16 @@ export class ShopScreen {
 
   render() {
     this.day = progreso.today();
-    this.root.querySelector('.sh-wallet').innerHTML = `<i class="coin"></i><b>${fmt(progreso.get().monedas)}</b>`;
+    this.root.querySelector('.sh-wallet').innerHTML = `<i class="coin"></i><b>${num(progreso.get().monedas)}</b>`;
     this.clock = '';
     this.updateClock();
 
     const offers = tienda.offers();
     const feat = offers[0];
     const free = canShowAd('tienda')
-      ? `<button class="sh-card t-gratis" data-free><span class="sh-dot">¡GRATIS!</span><span class="sh-cat">REGALO</span>
+      ? `<button class="sh-card t-gratis" data-free><span class="sh-dot">${tr('tienda.gratis.dot')}</span><span class="sh-cat">${tr('tienda.gratis.regalo')}</span>
           <span class="sh-art"><span class="sh-pile"><i class="coin"></i><i class="coin"></i><i class="coin"></i></span></span>
-          <span class="sh-info"><b>${tienda.FREE_COINS} monedas</b><small>Regalo del día</small></span><span class="btn-ad">${adLabel('GRATIS')}</span></button>`
+          <span class="sh-info"><b>${tr('comun.monedas', { n: tienda.FREE_COINS })}</b><small>${tr('tienda.gratis.regaloDia')}</small></span><span class="btn-ad">${adLabel(tr('comun.gratis'))}</span></button>`
       : '';
     this.root.querySelector('.sh-feat').innerHTML = cardHTML(feat, true);
     this.root.querySelector('.sh-grid').innerHTML = free + offers.slice(1).map((o) => cardHTML(o, false)).join('');
@@ -209,7 +211,7 @@ export class ShopScreen {
     const text = `${two(Math.floor(secs / 3600))}:${two(Math.floor(secs / 60) % 60)}:${two(secs % 60)}`;
     if (text === this.clock) return;
     this.clock = text;
-    this.root.querySelector('.sh-reset').innerHTML = `${CLOCK_SVG}<span>Nuevas ofertas en <b>${text}</b></span>`;
+    this.root.querySelector('.sh-reset').innerHTML = `${CLOCK_SVG}<span>${tr('tienda.reloj.nuevas', { hora: `<b>${text}</b>` })}</span>`;
   }
 
   /** Cada fotograma mientras la tienda está a la vista: reloj y luchadores de la vista previa. */
@@ -236,21 +238,21 @@ export class ShopScreen {
     if (!o || o.comprado) return;
     const look = previewLook(o);
     const missing = o.precio - progreso.get().monedas;
-    const extra = o.tipo === 'atuendo' ? ' Se le pone al comprarlo.' : '';
+    const nota = note(o);
     const el = ask({
       title: o.titulo,
       cls: 'sh-modal',
-      close: 'AHORA NO',
+      close: tr('tienda.ficha.ahoraNo'),
       html: `<div class="sh-detail"><span class="sh-art">${look ? FIGHTER_HTML : artHTML(o)}</span>
-        <div><p>${note(o)}.${extra}</p>${progressHTML(o)}
-        ${missing > 0 ? `<p>Te faltan <b>${fmt(missing)}</b> monedas. Se ganan en el arcade y con los retos de hoy.</p>` : ''}</div></div>`,
+        <div><p>${o.tipo === 'atuendo' ? tr('tienda.ficha.notaPone', { nota }) : tr('tienda.ficha.nota', { nota })}</p>${progressHTML(o)}
+        ${missing > 0 ? `<p>${tr('tienda.ficha.faltan', { n: `<b>${num(missing)}</b>` })}</p>` : ''}</div></div>`,
       buttons:
         missing > 0
           ? [
-              { label: 'IR AL ARCADE', cls: 'btn-big', fn: () => this.onEarn.arcade() },
-              { label: 'VER RETOS', cls: 'btn-big', fn: () => this.onEarn.daily() },
+              { label: tr('tienda.ficha.irArcade'), cls: 'btn-big', fn: () => this.onEarn.arcade() },
+              { label: tr('tienda.ficha.verRetos'), cls: 'btn-big', fn: () => this.onEarn.daily() },
             ]
-          : [{ label: `COMPRAR <i class="coin"></i>${fmt(o.precio)}`, cls: 'btn-big', fn: () => this.buy(o) }],
+          : [{ label: tr('tienda.ficha.comprar', { precio: `<i class="coin"></i>${num(o.precio)}` }), cls: 'btn-big', fn: () => this.buy(o) }],
     });
     drawHeads(el);
     this.modalFighter = look ? makeFighter(look) : null;
@@ -266,18 +268,18 @@ export class ShopScreen {
     this.fly(this.root.querySelector('.sh-wallet'), card);
     if (r.cofre) openChest(r.cofre, () => this.refresh());
     else if (o.tipo === 'accesorio') this.chooseWearer(o);
-    else toast('¡Comprado!', 'gold');
+    else toast(tr('tienda.toast.comprado'), 'gold');
   }
 
   /** Tras comprar un accesorio: a quién ponérselo (a varios si se quiere). */
   chooseWearer(o) {
     const list = wearers();
-    if (!list.length) return toast('¡Comprado! Está en Luchadores', 'gold');
+    if (!list.length) return toast(tr('tienda.toast.enLuchadores'), 'gold');
     const el = ask({
-      title: '¿PONÉRSELO A QUIÉN?',
+      title: tr('tienda.accesorio.titulo'),
       cls: 'sh-modal',
-      close: 'LISTO',
-      html: `<p>${accessory(o.accesorio).nombre} sirve para todos. Toca a quién se lo pones; luego se cambia en Luchadores.</p>
+      close: tr('tienda.accesorio.listo'),
+      html: `<p>${tr('tienda.accesorio.texto', { accesorio: accessory(o.accesorio).nombre })}</p>
         <div class="sh-who">${list
           .map((c) => {
             const on = col.equippedAccessory(c.id) === o.accesorio;

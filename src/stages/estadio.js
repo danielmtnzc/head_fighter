@@ -1,6 +1,7 @@
 // ESCENARIO: "El Estadio" — campo de fútbol de noche, gradas llenas y focos.
 import { FONT } from '../config.js';
 import { rng, mod, sky, layer, circle, polygon, gradient, ground, posts } from './common.js';
+import { tr } from '../i18n/index.js';
 
 const FANS = ['#e9ecef', '#ffd23f', '#4895ef', '#ef476f', '#8d99ae'];
 const r = rng(31);
@@ -15,7 +16,7 @@ const FLASHES = Array.from({ length: 24 }, () => ({ x: -1300 + r() * 2600, y: -1
 
 export default {
   id: 'estadio',
-  name: 'El Estadio',
+  name: tr('datos.escenario.estadio'),
 
   drawBackground(ctx, view, cam, t) {
     sky(ctx, view, [[0, '#050b1f'], [0.6, '#122a5c'], [1, '#2b5a9e']]);
@@ -78,7 +79,7 @@ export default {
       for (let x = -1680 + shift, i = 0; x <= 1700; x += 420, i++) {
         const n = mod(i - Math.floor((t * 60) / 840) * 2, 2);
         ctx.fillStyle = n ? '#ffd23f' : '#fff';
-        ctx.fillText(n ? '⚽ ¡GOOOL! ⚽' : '★ LA QUINTA DEL BUITRE ★', x, -30);
+        ctx.fillText(n ? tr('datos.cartel.gol') : '★ LA QUINTA DEL BUITRE ★', x, -30);
       }
     });
   },

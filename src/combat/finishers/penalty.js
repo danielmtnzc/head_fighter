@@ -4,6 +4,7 @@
 // le queda, la pierna entra girando y el portero acaba dentro de la portería, enredado en la
 // red. Marcador y ¡GOOOL!
 import { Scene, scene, OUTLINE, lerp, rand, clamp, prog, ramp, backOut, window01, text, label, circle, rect, poly, sfx } from './scene.js';
+import { tr } from '../../i18n/index.js';
 import { drawLegProp } from '../../characters/legProp.js';
 import { tone, noise } from '../../engine/audio.js';
 
@@ -63,7 +64,7 @@ class Penalty extends Scene {
     if (t >= POP - 0.25 && t < PLANT) this.hold('legGrab');
     if (this.cue('pop', POP)) {
       this.hold('legGrab', { form: { ...w.cfg, body: { ...w.cfg.body, legGone: true } } });
-      fx.text(w.x + dir * 40, -165, '¡CLAC!', '#fff3c4', 46, 0.8);
+      fx.text(w.x + dir * 40, -165, tr('remate.penalty.clac'), '#fff3c4', 46, 0.8);
       fx.flash('#fff', 0.4);
       sfx.hit(3);
     }
@@ -79,7 +80,7 @@ class Penalty extends Scene {
     }
     if (this.cue('whistle', WHISTLE)) {
       sfx.whistle();
-      fx.text(this.mid, -215, '¡PIII!', '#ffffff', 34, 0.6);
+      fx.text(this.mid, -215, tr('remate.penalty.pii'), '#ffffff', 34, 0.6);
     }
     if (t >= WHISTLE && t < RUN[0]) this.hold('legWind');
     if (t >= RUN[0] && t < RUN[1]) {
@@ -125,7 +126,7 @@ class Penalty extends Scene {
     }
     if (this.cue('roar', this.hitAt + 0.15)) {
       noise({ dur: 2.6, vol: 0.35, freq: 900, type: 'bandpass', loop: true, attack: 0.4 });
-      fx.text(this.to.l, -200, '¡A LA RED!', '#ffffff', 40, 0.9);
+      fx.text(this.to.l, -200, tr('remate.penalty.aLaRed'), '#ffffff', 40, 0.9);
     }
     if (t >= this.winAt) this.confetti(w.x, ['#d9a21b', '#ffffff', '#a4163a'], 0.8);
   }
@@ -172,7 +173,7 @@ class Penalty extends Scene {
     this.layer(ctx, view, 1, () => {
       // valla publicitaria y césped
       rect(ctx, '#a4163a', -1500, -34, 3000, 30, 0, 3);
-      for (let x = -1400; x < 1500; x += 330) label(ctx, 'RÓTULAS DE GOMA · ABIERTO 24 H', x, -18, 20, '#ffffff', { maxW: 300 });
+      for (let x = -1400; x < 1500; x += 330) label(ctx, tr('remate.penalty.valla'),x, -18, 20, '#ffffff', { maxW: 300 });
       ctx.fillStyle = '#2f8f4a';
       ctx.fillRect(-1500, -4, 3000, 400);
       ctx.fillStyle = '#287d40';
@@ -246,8 +247,8 @@ class Penalty extends Scene {
     ctx.translate(view.w * 0.06, view.h * 0.3);
     rect(ctx, '#d7332c', 0, -20, 190, 40, 6, 3);
     circle(ctx, '#ffffff', 22, 0, 7, 0);
-    label(ctx, 'REPETICIÓN', 106, 2, 22, '#ffffff', { maxW: 140 });
-    label(ctx, 'CÁMARA LENTA', 0, 36, 16, '#ffffff', { align: 'left' });
+    label(ctx, tr('remate.penalty.repeticion'),106, 2, 22, '#ffffff', { maxW: 140 });
+    label(ctx, tr('remate.penalty.camaraLenta'),0, 36, 16, '#ffffff', { align: 'left' });
     ctx.restore();
   }
 
@@ -262,10 +263,10 @@ class Penalty extends Scene {
     ctx.translate(view.w / 2, view.h * 0.73 + (1 - a) * 40);
     rect(ctx, '#0c1230', -W / 2, -64, W, 128, 12, 5);
     rect(ctx, '#d9a21b', -W / 2 + 14, -52, 128, 34, 6, 3);
-    label(ctx, "MIN. 90+4'", -W / 2 + 78, -34, 24, OUTLINE, { maxW: 112 });
-    label(ctx, 'FINAL', W / 2 - 24, -34, 24, '#8fa0d8', { align: 'right' });
-    text(ctx, '¡PENALTI!', 0, 14, 62, '#ffffff', -0.03, W - 40);
-    label(ctx, `LANZA ${this.w.cfg.name.toUpperCase()} · PARA ${this.l.cfg.name.toUpperCase()}`, 0, 50, 19, '#d9a21b', { maxW: W - 40 });
+    label(ctx, tr('remate.penalty.min'),-W / 2 + 78, -34, 24, OUTLINE, { maxW: 112 });
+    label(ctx, tr('remate.penalty.final'),W / 2 - 24, -34, 24, '#8fa0d8', { align: 'right' });
+    text(ctx, tr('remate.penalty.penalti'),0, 14, 62, '#ffffff', -0.03, W - 40);
+    label(ctx, tr('remate.penalty.lanza', { tirador: this.w.cfg.name.toUpperCase(), portero: this.l.cfg.name.toUpperCase() }),0, 50, 19, '#d9a21b', { maxW: W - 40 });
     ctx.restore();
   }
 
@@ -276,7 +277,7 @@ class Penalty extends Scene {
     ctx.save();
     ctx.translate(view.w / 2, view.h * 0.2);
     ctx.scale(pop, pop);
-    const word = '¡GOOOL!';
+    const word = tr('remate.penalty.gol');
     const gap = Math.min(66, (W - 40) / word.length);
     for (let i = 0; i < word.length; i++) {
       const x = (i - (word.length - 1) / 2) * gap;

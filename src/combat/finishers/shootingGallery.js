@@ -2,6 +2,7 @@
 // caseta sale del suelo detrás del rival, tres tapones, un taponazo gigante a cámara lenta
 // que lo manda a las estrellas, y el peluche de premio bajo el letrero de bombillas.
 import { Scene, scene, CONFETTI, OUTLINE, clamp, lerp, rand, ease, prog, ramp, backOut, text, label, shape, circle, rect, star, face, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 import shotgun from '../specials/shotgun.js';
 
 const SHOTS = [3.35, 3.85, 4.35]; // disparos rápidos
@@ -42,7 +43,7 @@ class ShootingGallery extends Scene {
       if (this.cue(`fire${i}`, at)) this.muzzle(1);
       if (this.cue(`hit${i}`, at + FLIGHT)) {
         const y = this.headY() + [20, -14, 4][i];
-        this.bonk({ y, color: CONFETTI[i], word: ['¡PUM!', '¡PAF!', '¡CRAC!'][i], freeze: 0.09 });
+        this.bonk({ y, color: CONFETTI[i], word: [tr('remate.shootingGallery.pum'), tr('remate.shootingGallery.paf'), tr('remate.shootingGallery.crac')][i], freeze: 0.09 });
         for (const c of CONFETTI) fx.debris(l.x, y, 3, c, 460);
         sfx.beep();
       }
@@ -237,7 +238,7 @@ class ShootingGallery extends Scene {
       });
     }
     shape(ctx, '#ffd23f', () => ctx.roundRect(-105, -298, 210, 40, 10), 4);
-    text(ctx, 'TIRO AL PATO', 0, -276, 28, '#ffffff');
+    text(ctx, tr('remate.shootingGallery.tiroAlPato'),0, -276, 28, '#ffffff');
     for (let i = 0; i < 11; i++) circle(ctx, (Math.floor(t * 7) + i) % 2 ? '#fff6c2' : '#7df9ff', -150 + i * 30, -262, 5, 2);
     ctx.restore();
   }
@@ -368,9 +369,9 @@ class ShootingGallery extends Scene {
     circle(ctx, '#fff3d0', fx, 0, 66, 5);
     face(ctx, this.w.cfg, fx, 4, 58, 'attack', t, 1);
     const rx = (cut + W / 2) / 2;
-    text(ctx, '¡TIRO AL PATO!', rx, -36, 58, '#ffffff', -0.04, W * 0.62);
-    text(ctx, this.w.cfg.finisher.name.toUpperCase(), rx, 22, 32, '#ffd23f', -0.04, W * 0.6);
-    label(ctx, 'ADMITE 1 · PARTIDA ÚNICA', rx, 66, 20, OUTLINE, { maxW: W * 0.6 });
+    text(ctx, tr('remate.shootingGallery.tiroAlPatoTitulo'),rx, -36, 58, '#ffffff', -0.04, W * 0.62);
+    text(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), rx, 22, 32, '#ffd23f', -0.04, W * 0.6);
+    label(ctx, tr('remate.shootingGallery.admite'),rx, 66, 20, OUTLINE, { maxW: W * 0.6 });
     ctx.restore();
   }
 
@@ -399,7 +400,7 @@ class ShootingGallery extends Scene {
       else [x, y] = [-W / 2, H / 2 - (d - W)];
       circle(ctx, (i + Math.floor(this.t * 8)) % 3 ? '#fff6c2' : '#ff5d8f', x, y, 6, 2);
     }
-    text(ctx, '¡PREMIO!', 0, 4, 78, '#ffffff', 0, W - 60);
+    text(ctx, tr('remate.shootingGallery.premio'),0, 4, 78, '#ffffff', 0, W - 60);
     ctx.restore();
   }
 }

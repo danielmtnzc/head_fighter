@@ -3,6 +3,7 @@
 // negatoscopio enseña las costillas partiéndose, el monitor se vuelve loco y el rival acaba
 // escayolado de arriba abajo y con muletas.
 import { Scene, scene, OUTLINE, lerp, rand, prog, ramp, backOut, text, label, circle, rect, poly, star, face, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const MORPH = 2.55;
 const LEAP = 3.4;
@@ -78,7 +79,7 @@ class Xray extends Scene {
       fx.flash('#ffffff', 0.9);
       fx.dust(l.x, 0, 10);
       sfx.hit(2);
-      fx.text(l.x, this.headY() - 90, '¡ESCAYOLA!', '#ffffff', 44, 1);
+      fx.text(l.x, this.headY() - 90, tr('remate.xray.escayola'), '#ffffff', 44, 1);
     }
     if (t >= CAST) {
       // escayolado entero, tieso y tambaleándose sobre las muletas
@@ -122,7 +123,7 @@ class Xray extends Scene {
       rect(ctx, '#7fb3c9', -90, -330, 180, 330, 6, 4);
       circle(ctx, '#d8f0ff', 0, -250, 30, 4);
       rect(ctx, '#ffffff', -70, -420, 140, 40, 6, 3);
-      label(ctx, 'SILENCIO', 0, -399, 24, '#d6402c');
+      label(ctx, tr('remate.xray.silencio'),0, -399, 24, '#d6402c');
     });
     this.layer(ctx, view, 1, () => {
       ctx.fillStyle = '#e4e9ec';
@@ -250,10 +251,10 @@ class Xray extends Scene {
     circle(ctx, '#ffffff', kx - 12, 24, 12, 0);
     if (broken) {
       star(ctx, 6, 36, 62 + Math.sin(this.t * 30) * 6, 24, 11, '#ffd23f');
-      text(ctx, '¡CRAC!', 6, 38, 38, '#ff3d5a', -0.15);
+      text(ctx, tr('remate.xray.crac'),6, 38, 38, '#ff3d5a', -0.15);
     }
     label(ctx, this.l.cfg.name.toUpperCase(), -190, -150, 20, '#bfeaff', { align: 'left' });
-    label(ctx, 'R', 180, -150, 22, '#bfeaff');
+    label(ctx, tr('remate.xray.r'), 180, -150, 22, '#bfeaff');
     ctx.restore();
   }
 
@@ -273,7 +274,7 @@ class Xray extends Scene {
     rect(ctx, '#b9c0c9', -60, -H / 2 - 12, 120, 40, 8, 4);
     ctx.fillStyle = '#cfe8ff';
     for (let y = -H / 2 + 100; y < H / 2 - 20; y += 26) ctx.fillRect(-W / 2 + 30, y, W - 60, 2);
-    label(ctx, 'HISTORIA CLÍNICA', 0, -H / 2 + 62, 30, '#1f4d78');
+    label(ctx, tr('remate.xray.historia'),0, -H / 2 + 62, 30, '#1f4d78');
     // foto del paciente
     ctx.save();
     ctx.translate(-W / 2 + 95, -H / 2 + 165);
@@ -283,11 +284,11 @@ class Xray extends Scene {
     face(ctx, this.w.cfg, 0, -2, 42, 'attack', t, 1);
     ctx.restore();
     const tx = W * 0.14;
-    label(ctx, 'PACIENTE:', tx, -H / 2 + 120, 20, '#8794a3', { maxW: W * 0.5 });
+    label(ctx, tr('remate.xray.paciente'),tx, -H / 2 + 120, 20, '#8794a3', { maxW: W * 0.5 });
     label(ctx, this.l.cfg.name.toUpperCase(), tx, -H / 2 + 148, 28, OUTLINE, { maxW: W * 0.5 });
-    label(ctx, 'TRATAMIENTO:', tx, -H / 2 + 186, 20, '#8794a3', { maxW: W * 0.5 });
-    label(ctx, this.w.cfg.finisher.name.toUpperCase(), tx, -H / 2 + 214, 24, '#1f4d78', { maxW: W * 0.5 });
-    text(ctx, '¡AHÍ VA MI RODILLA!', 0, H * 0.22, 40, '#d6402c', -0.06, W - 40);
+    label(ctx, tr('remate.xray.tratamiento'),tx, -H / 2 + 186, 20, '#8794a3', { maxW: W * 0.5 });
+    label(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), tx, -H / 2 + 214, 24, '#1f4d78', { maxW: W * 0.5 });
+    text(ctx, tr('remate.xray.ahiVa'), 0, H * 0.22, 40, '#d6402c', -0.06, W - 40);
     ctx.restore();
   }
 
@@ -303,8 +304,8 @@ class Xray extends Scene {
     rect(ctx, '#d6402c', cx - 40, -14, 80, 28, 4, 3);
     ctx.fillStyle = '#d6402c';
     ctx.fillRect(cx - 12, -12, 24, 24);
-    text(ctx, '¡CLONC!', 50, -10, 70, '#4f8fc0', -0.04, W - 160);
-    label(ctx, `RODILLA 1 · ${this.l.cfg.name.toUpperCase()} 0`, 50, 40, 20, '#8794a3', { maxW: W - 160 });
+    text(ctx, tr('remate.xray.clonc'),50, -10, 70, '#4f8fc0', -0.04, W - 160);
+    label(ctx, tr('remate.xray.marcador', { nombre: this.l.cfg.name.toUpperCase() }),50, 40, 20, '#8794a3', { maxW: W - 160 });
     ctx.restore();
   }
 }

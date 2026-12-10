@@ -4,13 +4,14 @@
 // pantalla con su nombre y su frase, y debajo una barra de búsqueda que se escribe sola.
 import { Entrance, P, lerp, rand, prog, ramp, write, measure, badges, rect, circle, tone, noise } from './base.js';
 import { targetPose } from '../characters/poses.js';
+import { tr, pj } from '../i18n/index.js';
 
 const WALK = [0, 0.86];
 const LOOK_UP = 0.94;
 const POCKET = 1.06;
 const POINT = 1.2;
 const BLUE = '#22b8e8';
-const QUERY = '¿quién tiene razón?';
+const QUERY = tr('entrada.scrolling.query');
 const POCKETED = P({ lean: -0.05, headTilt: -0.05, af: [-0.35, 0.7], ab: [0.15, 1.75], lf: [0.35, -0.4], lb: [-0.35, -0.1] });
 
 /** Móvil en la mano, con la pantalla encendida y el dedo deslizando. */
@@ -62,11 +63,11 @@ class Scrolling extends Entrance {
     }
     if (this.cue('look', LOOK_UP)) {
       p.set(P({ lean: 0, headTilt: -0.12, af: [0.75, 2.2], asF: 1.15, ab: [0.6, 1.9], lf: [0.35, -0.4], lb: [-0.35, -0.1] }), { prop: phone, expr: 'attack', rate: 30 });
-      fx.text(home + dir * 10, p.headY - p.headR - 34, '¡!', '#ffd23f', 44, 0.35, 0);
+      fx.text(home + dir * 10, p.headY - p.headR - 34, tr('entrada.scrolling.alerta'), '#ffd23f', 44, 0.35, 0);
     }
     if (this.cue('pocket', POCKET)) {
       p.set(POCKETED, { expr: 'win', rate: 50 });
-      fx.text(home - dir * 50, -70, '¡FIU!', '#bfefff', 28, 0.4, -dir * 0.2);
+      fx.text(home - dir * 50, -70, tr('entrada.scrolling.fiu'), '#bfefff', 28, 0.4, -dir * 0.2);
       noise({ dur: 0.12, vol: 0.25, freq: 2500, type: 'highpass' });
       tone({ type: 'sine', f: 900, f2: 300, dur: 0.12, vol: 0.06 });
     }
@@ -127,10 +128,10 @@ class Scrolling extends Entrance {
     ctx.moveTo(left + 40, y - 4);
     ctx.lineTo(left + 48, y + 4);
     ctx.stroke();
-    write(ctx, 'BÚSCALO', left + 70, y - 30, { font: 'system', size: 13, color: '#8a8f99', align: 'left', spacing: 1 });
-    write(ctx, 'ahora', left + bw - 16, y - 30, { font: 'system', size: 13, color: '#8a8f99', align: 'right' });
+    write(ctx, tr('entrada.scrolling.busca'), left + 70, y - 30, { font: 'system', size: 13, color: '#8a8f99', align: 'left', spacing: 1 });
+    write(ctx, tr('entrada.scrolling.ahora'), left + bw - 16, y - 30, { font: 'system', size: 13, color: '#8a8f99', align: 'right' });
     write(ctx, this.cfg.name, left + 70, y - 6, { font: 'systemBold', size: 28, color: '#14161c', align: 'left', maxW: bw - 90 });
-    write(ctx, this.cfg.tagline || '', left + 70, y + 24, { font: 'system', size: 17, color: '#3d4350', align: 'left', maxW: bw - 90 });
+    write(ctx, pj(this.cfg, 'tagline') || '', left + 70, y + 24, { font: 'system', size: 17, color: '#3d4350', align: 'left', maxW: bw - 90 });
     // barra de búsqueda que se escribe sola
     if (this.t > 0.8) {
       const k = prog(this.t, 0.8, 0.9);

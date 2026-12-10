@@ -5,6 +5,7 @@
 import { OUTLINE, FONT, STAGE } from '../../config.js';
 import { specialHit } from './common.js';
 import { sfx } from '../../engine/audio.js';
+import { tr } from '../../i18n/index.js';
 
 class Shout {
   constructor(owner, sp) {
@@ -64,8 +65,8 @@ class Shout {
     ctx.lineWidth = 6;
     ctx.strokeStyle = OUTLINE;
     ctx.fillStyle = color2 || '#fff';
-    ctx.strokeText('¡YA!', -this.dir * 8, -44);
-    ctx.fillText('¡YA!', -this.dir * 8, -44);
+    ctx.strokeText(tr('remate.especial.ya'), -this.dir * 8, -44);
+    ctx.fillText(tr('remate.especial.ya'), -this.dir * 8, -44);
     ctx.restore();
   }
 }

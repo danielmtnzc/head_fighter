@@ -3,6 +3,7 @@
 // parpadea en amarillo y sale convertido en un bichito con su cara. Desfila el último,
 // tropieza, y Ara saluda. ¡UN RECLUTA MÁS!
 import { Scene, scene, OUTLINE, lerp, prog, ramp, backOut, window01, text, label, circle, rect, poly, oval, sfx } from './scene.js';
+import { tr } from '../../i18n/index.js';
 import { drawBicho, BICHO_YELLOW } from '../../characters/bichos.js';
 import { variant } from '../../entrances/base.js';
 import { SpeechBubble } from '../specials/bubble.js';
@@ -64,7 +65,7 @@ class YellowSerum extends Scene {
   act(t, dt) {
     const { w, l, fx, dir } = this;
     if (this.cue('bugle', 0.9)) [523, 659, 784].forEach((f, i) => tone({ type: 'sawtooth', f, dur: 0.14, vol: 0.06, delay: i * 0.13 }));
-    if (this.cue('grab', HOLD + 0.5)) this.bonk({ word: '¡SUJETO!', color: '#ffffff', power: 1, y: this.headY() + 40 });
+    if (this.cue('grab', HOLD + 0.5)) this.bonk({ word: tr('remate.yellowSerum.sujeto'), color: '#ffffff', power: 1, y: this.headY() + 40 });
     // el rival forcejea
     if (t >= HOLD + 0.5 && t < this.hitAt) {
       this.mode = 'hurt';
@@ -75,7 +76,7 @@ class YellowSerum extends Scene {
       sfx.special();
       fx.flash('#fff', 0.35);
     }
-    if (this.cue('say', SAY)) this.bubble = new SpeechBubble(w, '¡Esto no duele, es una orden!', 1.6);
+    if (this.cue('say', SAY)) this.bubble = new SpeechBubble(w, tr('remate.yellowSerum.estoNoDuele'), 1.6);
     if (t >= LUNGE[0] && t < this.hitAt) {
       const k = prog(t, LUNGE[0], LUNGE[1]);
       w.x = lerp(this.to.w, this.to.l - dir * 150, k * k);
@@ -83,7 +84,7 @@ class YellowSerum extends Scene {
     }
     if (this.cue('stab', this.hitAt)) {
       this.slam({ freeze: 0.35 });
-      this.bonk({ word: '¡PINCHAZO!', color: BICHO_YELLOW, power: 3, sound: false, flash: 0 });
+      this.bonk({ word: tr('remate.yellowSerum.pinchazo'), color: BICHO_YELLOW, power: 3, sound: false, flash: 0 });
     }
     if (t >= this.hitAt && t < POOF) {
       // se vacía la jeringa y el rival se hincha y parpadea
@@ -104,7 +105,7 @@ class YellowSerum extends Scene {
       fx.flash(BICHO_YELLOW, 1);
       fx.impact(l.x, -60, 3, BICHO_YELLOW);
       fx.debris(l.x, -60, 22, BICHO_YELLOW, 380);
-      fx.text(l.x, -150, '¡PUF!', '#ffffff', 54, 0.7);
+      fx.text(l.x, -150, tr('remate.yellowSerum.puf'), '#ffffff', 54, 0.7);
       this.match.camera.shake(18);
       sfx.boom();
     }
@@ -116,7 +117,7 @@ class YellowSerum extends Scene {
     if (this.cue('trip', TRIP + 0.3)) {
       const { x } = this.recruitAt(t);
       fx.dust(x, 0, 10);
-      fx.text(x, -110, '¡PLOF!', '#ffffff', 34, 0.6);
+      fx.text(x, -110, tr('remate.yellowSerum.plof'), '#ffffff', 34, 0.6);
       sfx.land();
     }
     if (this.bubble && !this.bubble.dead) this.bubble.update(dt);
@@ -164,9 +165,9 @@ class YellowSerum extends Scene {
       // cartel de reclutamiento
       rect(ctx, '#f2e3b6', -135, -345, 270, 190, 6, 5);
       rect(ctx, '#c1121f', -123, -333, 246, 36, 4, 3);
-      label(ctx, 'RECLUTAMIENTO', 0, -314, 26, '#ffffff', { font: STENCIL, maxW: 228 });
+      label(ctx, tr('remate.yellowSerum.reclutamiento'),0, -314, 26, '#ffffff', { font: STENCIL, maxW: 228 });
       drawBicho(ctx, { y: -192, s: 1.1, arm: 'front', expr: 'attack' });
-      label(ctx, '¡TE QUEREMOS AMARILLO!', 0, -173, 17, '#1b2a1c', { font: STENCIL, maxW: 240 });
+      label(ctx, tr('remate.yellowSerum.teQueremos'),0, -173, 17, '#1b2a1c', { font: STENCIL, maxW: 240 });
       // estanterías con matraces que burbujean
       for (const x of [-470, -290, 290, 470]) {
         rect(ctx, '#7a5230', x - 75, -215, 150, 10, 2, 3);
@@ -236,8 +237,8 @@ class YellowSerum extends Scene {
     ctx.globalAlpha = a;
     ctx.translate(view.w / 2, view.h * 0.74 + (1 - a) * 40);
     rect(ctx, '#f2e3b6', -W / 2, -56, W, 112, 10, 5);
-    text(ctx, 'SUERO AMARILLO', 0, -16, 46, BICHO_YELLOW, -0.02, W - 40, STENCIL);
-    label(ctx, `DOSIS ÚNICA · PACIENTE: ${this.l.cfg.name.toUpperCase()}`, 0, 30, 20, '#1b2a1c', { font: STENCIL, maxW: W - 40 });
+    text(ctx, tr('remate.yellowSerum.suero'),0, -16, 46, BICHO_YELLOW, -0.02, W - 40, STENCIL);
+    label(ctx, tr('remate.yellowSerum.dosis', { nombre: this.l.cfg.name.toUpperCase() }),0, 30, 20, '#1b2a1c', { font: STENCIL, maxW: W - 40 });
     ctx.restore();
   }
 
@@ -251,13 +252,13 @@ class YellowSerum extends Scene {
       poly(ctx, '#c1121f', [[s * (W / 2 + 34), -34], [s * (W / 2 - 20), 0], [s * (W / 2 + 34), 34], [s * (W / 2 - 40), 34], [s * (W / 2 - 40), -34]], 4);
     }
     rect(ctx, '#46542a', -W / 2, -46, W, 92, 8, 5);
-    text(ctx, '¡UN RECLUTA MÁS!', 0, 2, 56, BICHO_YELLOW, 0, W - 40, STENCIL);
+    text(ctx, tr('remate.yellowSerum.unRecluta'),0, 2, 56, BICHO_YELLOW, 0, W - 40, STENCIL);
     const k = backOut(prog(this.t, this.winAt + 0.55, this.winAt + 0.85));
     if (this.t > this.winAt + 0.55) {
       ctx.translate(0, 70);
       ctx.scale(k, k);
       oval(ctx, '#ffffff', 0, 0, 150, 20, 0, 3);
-      label(ctx, `SOLDADO ${this.l.cfg.name.toUpperCase()}`, 0, 1, 19, OUTLINE, { font: STENCIL, maxW: 270 });
+      label(ctx, tr('remate.yellowSerum.soldado', { nombre: this.l.cfg.name.toUpperCase() }),0, 1, 19, OUTLINE, { font: STENCIL, maxW: 270 });
     }
     ctx.restore();
   }

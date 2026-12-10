@@ -3,6 +3,7 @@
 // espátula, flambeado final, campana de plata... y se sirve en plato con una manzana en la
 // boca y la banderita de «al punto». Brasas, con gorro de chef, lanza un beso de cocinero.
 import { Scene, scene, OUTLINE, FONT, lerp, rand, prog, ramp, backOut, window01, text, label, circle, rect, oval, poly, face, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const GRILL = 2.3;
 const SALT = [2.75, 3.55];
@@ -67,13 +68,13 @@ class Barbecue extends Scene {
       }
     }
     this.each('shake', SALT[0], SALT[1], 0.13, () => sfx.swing());
-    if (this.cue('saltWord', SALT[0] + 0.2)) fx.text(l.x, this.headY() - 120, '¡UNA PIZCA!', '#ffffff', 40, 0.9);
+    if (this.cue('saltWord', SALT[0] + 0.2)) fx.text(l.x, this.headY() - 120, tr('remate.barbecue.unaPizca'), '#ffffff', 40, 0.9);
     // vueltas con la espátula
     FLIPS.forEach((at, i) => {
       if (this.cue(`flip${i}`, at)) {
         sfx.jump();
         sfx.splash();
-        this.bonk({ y: -80, color: '#ff8a1a', word: i ? '¡VUELTA Y VUELTA!' : '¡CHSSS!', power: 1, freeze: 0.05, flash: 0.2 });
+        this.bonk({ y: -80, color: '#ff8a1a', word: i ? tr('remate.barbecue.vueltaYVuelta') : tr('remate.barbecue.chsss'), power: 1, freeze: 0.05, flash: 0.2 });
       }
       if (t >= at - 0.25 && t < at + FLIP) this.hold(t < at ? 'castWind' : 'castThrow');
       if (t >= at && t < at + FLIP) {
@@ -97,7 +98,7 @@ class Barbecue extends Scene {
       fx.impact(l.x, -150, 3, '#ff8a1a');
       for (const c of ['#ff3d1a', '#ff8a1a', '#ffd23f']) fx.debris(l.x, -100, 10, c, 700);
       this.slam({ freeze: 0.35, flash: '#ffb347', flashA: 0.8 });
-      fx.text(l.x, -300, '¡FLAMBÉ!', '#ffd23f', 64, 1.1);
+      fx.text(l.x, -300, tr('remate.barbecue.flambe'), '#ffd23f', 64, 1.1);
       sfx.shotgun();
     }
     if (t >= this.hitAt && t < this.winAt) {
@@ -130,7 +131,7 @@ class Barbecue extends Scene {
     const since = this.t - this.winAt;
     const k = since % 1.1;
     this.hold(k < 0.45 ? 'smokeDrag' : 'callGo');
-    if (k >= 0.45 && this.t < this.end && this.cue(`muak${Math.floor(since / 1.1)}`, 0)) this.fx.text(this.w.x + this.dir * 50, this.headY(this.w) - 20, '¡MUAK!', '#ff5d8f', 30, 0.6, 0);
+    if (k >= 0.45 && this.t < this.end && this.cue(`muak${Math.floor(since / 1.1)}`, 0)) this.fx.text(this.w.x + this.dir * 50, this.headY(this.w) - 20, tr('remate.barbecue.muak'), '#ff5d8f', 30, 0.6, 0);
   }
 
   update(dt) {
@@ -232,7 +233,7 @@ class Barbecue extends Scene {
       rect(ctx, 'rgba(230,240,250,0.9)', -32, -50, 64, 90, 12, 4);
       rect(ctx, '#b9c0c9', -34, -66, 68, 22, 8, 4);
       for (let i = -1; i <= 1; i++) circle(ctx, OUTLINE, i * 16, -58, 3, 0);
-      label(ctx, 'SAL', 0, 0, 26, '#3d6b8f');
+      label(ctx, tr('remate.barbecue.sal'),0, 0, 26, '#3d6b8f');
       ctx.restore();
     }
     // espátula
@@ -271,7 +272,7 @@ class Barbecue extends Scene {
       ctx.lineTo(l.x - l.facing * r * 0.2, hy - r * 1.7);
       ctx.stroke();
       poly(ctx, '#ffffff', [[l.x - l.facing * r * 0.2, hy - r * 1.7], [l.x - l.facing * r * 0.2 - l.facing * 70, hy - r * 1.55], [l.x - l.facing * r * 0.2, hy - r * 1.35]], 3);
-      label(ctx, 'AL PUNTO', l.x - l.facing * (r * 0.2 + 30), hy - r * 1.53, 14, '#d6402c');
+      label(ctx, tr('remate.barbecue.alPunto'),l.x - l.facing * (r * 0.2 + 30), hy - r * 1.53, 14, '#d6402c');
     }
     // gorro de chef
     if (t >= 1.0) {
@@ -301,8 +302,8 @@ class Barbecue extends Scene {
       const y = view.h - 92;
       rect(ctx, '#ffffff', x, y, W, 64, 6, 3);
       rect(ctx, '#d6402c', x, y, 14, 64, 0, 0);
-      const step = t < SALT[1] ? 'PASO 1: SALPIMENTAR' : t < FLIPS[1] + FLIP ? 'PASO 2: VUELTA Y VUELTA' : 'PASO 3: FLAMBEAR';
-      label(ctx, `RECETA: ${this.l.cfg.name.toUpperCase()} A LA BRASA`, x + 30, y + 22, 22, OUTLINE, { align: 'left', maxW: W - 50 });
+      const step = t < SALT[1] ? tr('remate.barbecue.paso1') : t < FLIPS[1] + FLIP ? tr('remate.barbecue.paso2') : tr('remate.barbecue.paso3');
+      label(ctx, tr('remate.barbecue.receta', { nombre: this.l.cfg.name.toUpperCase() }),x + 30, y + 22, 22, OUTLINE, { align: 'left', maxW: W - 50 });
       label(ctx, step, x + 30, y + 46, 18, '#d6402c', { align: 'left', maxW: W - 50 });
     }
   }
@@ -337,9 +338,9 @@ class Barbecue extends Scene {
       ctx.translate(cx, cy + 175);
       ctx.scale(s, s);
       rect(ctx, '#d6402c', -Math.min(300, view.w * 0.4), -34, Math.min(600, view.w * 0.8), 68, 34, 5);
-      text(ctx, '¡HOY HAY BARBACOA!', 0, 2, 44, '#ffffff', 0, Math.min(560, view.w * 0.74));
+      text(ctx, tr('remate.barbecue.hoyHayBarbacoa'),0, 2, 44, '#ffffff', 0, Math.min(560, view.w * 0.74));
       ctx.restore();
-      text(ctx, this.w.cfg.finisher.name.toUpperCase(), cx, cy - 190, 36, '#d6402c', -0.04, view.w * 0.6);
+      text(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), cx, cy - 190, 36, '#d6402c', -0.04, view.w * 0.6);
     }
   }
 
@@ -356,8 +357,8 @@ class Barbecue extends Scene {
     ctx.beginPath();
     ctx.roundRect(-W / 2, -60, W, 120, 14);
     ctx.stroke();
-    label(ctx, 'PLATO DEL DÍA', 0, -42, 24, '#ffffff', { font: FONT });
-    text(ctx, '¡AL PUNTO!', 0, 18, 68, '#ff8a1a', 0, W - 50);
+    label(ctx, tr('remate.barbecue.platoDelDia'),0, -42, 24, '#ffffff', { font: FONT });
+    text(ctx, tr('remate.barbecue.alPuntoTitulo'),0, 18, 68, '#ff8a1a', 0, W - 50);
     ctx.restore();
   }
 }

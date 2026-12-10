@@ -3,6 +3,7 @@
 // uno detrás de otro sobre el rival hasta hacer una montaña; Huesito remata desde el poste,
 // cuenta de tres a pantalla completa, campana, y alza el cinturón de campeón.
 import { Scene, scene, OUTLINE, lerp, rand, prog, ramp, backOut, pick, text, label, circle, oval, rect, star, face, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const COUNT = 6;
 const CLIMB = 2.45; // corren a los postes
@@ -73,7 +74,7 @@ class HumanTower extends Scene {
         f.x += Math.sin(t * 5 + f.i * 0.5) * f.i * 1.2;
         f.y = top + 6;
         if (this.cue(`land${f.i}`, at + FLY)) {
-          this.bonk({ x: this.to.l, y: top - 10, color: pick(['#c1272d', '#1f9e5a', '#ffd23f']), word: f.i % 2 ? '¡PLAF!' : '¡PUM!', freeze: 0.03, power: 1, flash: 0 });
+          this.bonk({ x: this.to.l, y: top - 10, color: pick(['#c1272d', '#1f9e5a', '#ffd23f']), word: f.i % 2 ? tr('remate.humanTower.plaf') : tr('remate.humanTower.pum'), freeze: 0.03, power: 1, flash: 0 });
           fx.dust(this.to.l, 0, 6);
         }
       }
@@ -174,7 +175,7 @@ class HumanTower extends Scene {
       const x0 = -RING - 30;
       rect(ctx, '#d9dde8', x0, -4, (RING + 30) * 2, 22, 2, 4);
       rect(ctx, '#c1272d', x0, 18, (RING + 30) * 2, 70, 0, 4);
-      label(ctx, 'LUCHA LIBRE', 0, 54, 40, '#ffffff');
+      label(ctx, tr('remate.humanTower.luchaLibre'),0, 54, 40, '#ffffff');
       ctx.fillStyle = '#1f9e5a';
       ctx.fillRect(x0, 18, (RING + 30) * 2, 6);
     });
@@ -214,7 +215,7 @@ class HumanTower extends Scene {
     ctx.scale(s, s);
     ctx.globalAlpha = last ? 1 : 1 - prog(since, 0.3, 0.45);
     if (last) star(ctx, 0, 0, 170, 110, 16, '#c1272d', t);
-    text(ctx, ['¡UNO!', '¡DOS!', '¡TRES!'][i], 0, 0, last ? 120 : 100, last ? '#ffd23f' : '#ffffff', -0.05);
+    text(ctx, [tr('remate.humanTower.uno'), tr('remate.humanTower.dos'), tr('remate.humanTower.tres')][i], 0, 0, last ? 120 : 100, last ? '#ffd23f' : '#ffffff', -0.05);
     ctx.restore();
   }
 
@@ -239,10 +240,10 @@ class HumanTower extends Scene {
     ctx.restore();
     face(ctx, this.w.cfg, cx, cy, 86 * k, 'attack', t, 1);
     const tx = view.w * 0.68;
-    label(ctx, 'ESTA NOCHE · COMBATE ESTELAR', tx, view.h * 0.22, 24, '#ffd23f', { maxW: view.w * 0.5 });
+    label(ctx, tr('remate.humanTower.estaNoche'),tx, view.h * 0.22, 24, '#ffd23f', { maxW: view.w * 0.5 });
     text(ctx, '¡PERRO', tx, view.h * 0.38, Math.min(96, view.w * 0.1), '#ffffff', -0.08, view.w * 0.5);
     text(ctx, 'SANXE!', tx, view.h * 0.55, Math.min(96, view.w * 0.1), '#ffd23f', -0.08, view.w * 0.5);
-    label(ctx, this.w.cfg.finisher.name.toUpperCase(), tx, view.h * 0.7, 30, '#ffffff', { maxW: view.w * 0.5 });
+    label(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), tx, view.h * 0.7, 30, '#ffffff', { maxW: view.w * 0.5 });
     ctx.restore();
   }
 
@@ -269,7 +270,7 @@ function belt(ctx, x, y, s, str) {
   oval(ctx, '#ffd23f', 0, 0, 150, 62, 0, 5);
   oval(ctx, '#e6b422', 0, 0, 130, 50, 0, 3);
   text(ctx, str, 0, -4, 36, '#c1272d', 0, 230);
-  label(ctx, 'CAMPEÓN', 0, 30, 16, OUTLINE);
+  label(ctx, tr('remate.humanTower.campeon'),0, 30, 16, OUTLINE);
   ctx.restore();
 }
 

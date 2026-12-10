@@ -14,8 +14,8 @@ import * as col from '../coleccion.js';
 import { STAGES } from '../stages/index.js';
 import { Fighter } from '../characters/fighter.js';
 import { drawFighterPreview, POSE_BOX } from '../characters/fighterRenderer.js';
+import { tr, num } from '../i18n/index.js';
 
-const fmt = (n) => n.toLocaleString('es-ES');
 const ICON = {
   monedas: () => '<i class="coin"></i>',
   cofre: (p) => chestHTML(p.cofre, 3.4),
@@ -105,8 +105,8 @@ export class RoadScreen {
 
   render() {
     const d = progreso.get();
-    this.root.querySelector('.rd-now').innerHTML = `<button class="rd-help" data-act="help" aria-label="Cómo funciona el camino">?</button>
-      <span class="rd-trophy">${PATH_SVG}</span><b>${fmt(d.trofeos)}</b><small>récord ${fmt(d.trofeosMax)}</small>`;
+    this.root.querySelector('.rd-now').innerHTML = `<button class="rd-help" data-act="help" aria-label="${tr('progreso.camino.ayudaAria')}">?</button>
+      <span class="rd-trophy">${PATH_SVG}</span><b>${num(d.trofeos)}</b><small>${tr('progreso.camino.record', { n: d.trofeosMax })}</small>`;
     this.root.querySelectorAll('.rd-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === this.tab));
     const body = this.root.querySelector('.rd-body');
     const camino = this.tab === 'camino';
@@ -150,29 +150,29 @@ export class RoadScreen {
   roadHTML(d) {
     // una zona por arena: del hito de la arena hasta el siguiente
     const zones = [{ arena: START, at: 0, nodes: [] }];
-    esc.CAMINO.forEach((t, i) => {
-      if (t.premio.tipo === 'arena') zones.push({ arena: t.premio.arena, at: t.trofeos, nodes: [] });
-      zones.at(-1).nodes.push({ ...t, i });
+    esc.CAMINO.forEach((hito, i) => {
+      if (hito.premio.tipo === 'arena') zones.push({ arena: hito.premio.arena, at: hito.trofeos, nodes: [] });
+      zones.at(-1).nodes.push({ ...hito, i });
     });
-    const node = (t) => {
-      const got = t.i < d.camino;
-      const ready = !got && d.trofeosMax >= t.trofeos;
-      const cls = got ? 'got' : ready ? 'ready' : t.i === d.camino ? 'next' : 'far';
-      const arena = t.premio.tipo === 'arena';
+    const node = (h) => {
+      const got = h.i < d.camino;
+      const ready = !got && d.trofeosMax >= h.trofeos;
+      const cls = got ? 'got' : ready ? 'ready' : h.i === d.camino ? 'next' : 'far';
+      const arena = h.premio.tipo === 'arena';
       const inner = arena
-        ? `<img src="${postcard(t.premio.arena)}" alt=""><b>${esc.arenaName(t.premio.arena)}</b><small>${d.trofeosMax >= t.trofeos ? 'Arena abierta' : '🔒 Arena nueva'}</small>`
-        : `<span class="rd-art">${art(t.premio)}</span><small>${tienda.prizeLabel(t.premio)}</small>`;
-      const claim = ready && t.i === d.camino;
-      return `<div class="rd-node ${cls} p-${t.premio.tipo}">
-        <${claim ? 'button data-act="road"' : 'div'} class="rd-prize">${inner}${claim ? '<span class="rd-claim">¡COBRAR!</span>' : ''}${got ? '<i class="rd-ok">✓</i>' : ''}</${claim ? 'button' : 'div'}>
-        <span class="rd-at" data-t="${t.trofeos}">${fmt(t.trofeos)}</span>
+        ? `<img src="${postcard(h.premio.arena)}" alt=""><b>${esc.arenaName(h.premio.arena)}</b><small>${d.trofeosMax >= h.trofeos ? tr('progreso.camino.arenaAbierta') : tr('progreso.camino.arenaNueva')}</small>`
+        : `<span class="rd-art">${art(h.premio)}</span><small>${tienda.prizeLabel(h.premio)}</small>`;
+      const claim = ready && h.i === d.camino;
+      return `<div class="rd-node ${cls} p-${h.premio.tipo}">
+        <${claim ? 'button data-act="road"' : 'div'} class="rd-prize">${inner}${claim ? `<span class="rd-claim">${tr('progreso.camino.cobrar')}</span>` : ''}${got ? '<i class="rd-ok">✓</i>' : ''}</${claim ? 'button' : 'div'}>
+        <span class="rd-at" data-t="${h.trofeos}">${num(h.trofeos)}</span>
       </div>`;
     };
     const html = zones.map((z) => {
       const locked = d.trofeosMax < z.at;
       const start = z.at
         ? ''
-        : `<div class="rd-node rd-start"><div><b>${esc.arenaName(START)}</b><small>y ${esc.arenaName('estadio')}</small></div><span class="rd-at" data-t="0">0</span></div>`;
+        : `<div class="rd-node rd-start"><div><b>${esc.arenaName(START)}</b><small>${tr('progreso.camino.yArena', { arena: esc.arenaName('estadio') })}</small></div><span class="rd-at" data-t="0">0</span></div>`;
       return `<div class="rd-zone ${locked ? 'locked' : ''}" style="background-image:url(${postcard(z.arena)})">${start}${z.nodes.map(node).join('')}</div>`;
     }).join('');
     return `<div class="rd-track"><div class="rd-world">${html}<div class="rd-line"><em></em></div><div class="rd-me">${headHTML(heroCfg().id)}</div></div></div>`;
@@ -180,30 +180,30 @@ export class RoadScreen {
 
   /** Franja de abajo: lo que hay que cobrar o lo que falta para el siguiente premio. */
   nextHTML(d) {
-    const t = esc.CAMINO[d.camino];
-    if (!t) return '<div class="rd-goal"><span><b>¡Camino completado!</b></span></div>';
-    const ready = d.trofeosMax >= t.trofeos;
+    const paso = esc.CAMINO[d.camino];
+    if (!paso) return `<div class="rd-goal"><span><b>${tr('progreso.camino.completado')}</b></span></div>`;
+    const ready = d.trofeosMax >= paso.trofeos;
     const from = esc.CAMINO[d.camino - 1]?.trofeos ?? 0;
-    const k = ready ? 1 : Math.max(0, Math.min(1, (d.trofeos - from) / (t.trofeos - from)));
-    const label = tienda.prizeLabel(t.premio);
+    const k = ready ? 1 : Math.max(0, Math.min(1, (d.trofeos - from) / (paso.trofeos - from)));
+    const label = tienda.prizeLabel(paso.premio);
     return `<div class="rd-goal ${ready ? 'ready' : ''}"><span>
-        <b>${ready ? `¡Premio listo! ${label}` : `Te faltan <em>${fmt(t.trofeos - d.trofeos)}</em> puntos: ${label}`}</b>
+        <b>${ready ? tr('progreso.camino.premioListo', { label }) : tr('progreso.camino.faltan', { faltan: `<em>${num(paso.trofeos - d.trofeos)}</em>`, label })}</b>
         <i><em style="width:${Math.round(k * 100)}%"></em></i></span>
-      <button class="btn-big" data-act="${ready ? 'road' : 'play'}">${ready ? '¡COBRAR!' : 'JUGAR'}</button></div>`;
+      <button class="btn-big" data-act="${ready ? 'road' : 'play'}">${ready ? tr('progreso.camino.cobrar') : tr('progreso.camino.jugar')}</button></div>`;
   }
 
   help() {
     const pass = this.tab === 'pase';
     ask({
-      title: pass ? 'TEMPORADA' : 'CAMINO',
-      close: 'VALE',
+      title: pass ? tr('progreso.camino.tituloPase') : tr('progreso.camino.tituloCamino'),
+      close: tr('progreso.camino.vale'),
       html: pass
-        ? `<p>Online y arcade dan puntos: ganar +${esc.PASE.online.victoria} online y +${esc.PASE.arcade.victoria} en arcade (jefe +${esc.PASE.arcade.jefe}), jugar +${esc.PASE.jugar}. Cada ${esc.PASE_PUNTOS} puntos subes un nivel. JUGAR es entrenamiento y no da puntos.</p>
-          <p>Cada temporada dura 28 días. Al empezar otra, el pase vuelve a cero; el camino no se reinicia.</p>
-          <p>Cobra tus premios antes de que acabe.</p>`
-        : `<p>El camino avanza con tus trofeos online, también contra los bots: ganar da +30.</p>
-          <p>Perder quita 5 trofeos si tienes menos de 150, 10 de 150 a 299 y 15 desde 300. Los premios que ya alcanzaste no se pierden.</p>
-          <p>Hace falta un perfil. JUGAR y el arcade no dan trofeos.</p>`,
+        ? `<p>${tr('progreso.camino.paseAyuda1', { online: esc.PASE.online.victoria, arcade: esc.PASE.arcade.victoria, jefe: esc.PASE.arcade.jefe, jugar: esc.PASE.jugar, puntos: esc.PASE_PUNTOS })}</p>
+          <p>${tr('progreso.camino.paseAyuda2')}</p>
+          <p>${tr('progreso.camino.paseAyuda3')}</p>`
+        : `<p>${tr('progreso.camino.caminoAyuda1')}</p>
+          <p>${tr('progreso.camino.caminoAyuda2')}</p>
+          <p>${tr('progreso.camino.caminoAyuda3')}</p>`,
       buttons: [],
     });
   }
@@ -220,7 +220,7 @@ export class RoadScreen {
       const cls = got ? 'got' : ready ? 'ready' : n === p.nivel + 1 ? 'next' : '';
       const tag = claim ? 'button data-act="pass"' : 'div';
       return `<div class="rd-node ps-node ${cls} ${n % 5 === 0 ? 'big' : ''}">
-        <${tag} class="rd-prize"><span class="rd-art">${art(pr)}</span><small>${tienda.prizeLabel(pr)}</small>${claim ? '<span class="rd-claim">¡COBRAR!</span>' : ''}${got ? '<i class="rd-ok">✓</i>' : ''}</${claim ? 'button' : 'div'}>
+        <${tag} class="rd-prize"><span class="rd-art">${art(pr)}</span><small>${tienda.prizeLabel(pr)}</small>${claim ? `<span class="rd-claim">${tr('progreso.camino.cobrar')}</span>` : ''}${got ? '<i class="rd-ok">✓</i>' : ''}</${claim ? 'button' : 'div'}>
         <span class="rd-at">${n}</span>
       </div>`;
     }).join('');
@@ -228,9 +228,9 @@ export class RoadScreen {
     return `<div class="ps-wrap" style="--sc:${p.color}">
       <div class="ps-show">
         <b>${p.nombre}</b>
-        <small class="ps-days ${p.diasQuedan <= 3 ? 'soon' : ''}">${p.diasQuedan === 1 ? '¡Último día!' : `Quedan ${p.diasQuedan} días`}</small>
+        <small class="ps-days ${p.diasQuedan <= 3 ? 'soon' : ''}">${p.diasQuedan === 1 ? tr('progreso.camino.ultimoDia') : tr('progreso.camino.quedanDias', { n: p.diasQuedan })}</small>
         <canvas class="ps-fighter" width="${W * 2}" height="${H * 2}"></canvas>
-        <span class="ps-final">Nivel ${esc.PASE_NIVELES}: ${tienda.prizeLabel(last)}</span>
+        <span class="ps-final">${tr('progreso.camino.nivelFinal', { n: esc.PASE_NIVELES, premio: tienda.prizeLabel(last) })}</span>
       </div>
       <div class="rd-track ps-track"><div class="rd-world"><div class="ps-motif" aria-hidden="true">${motif}</div>${cards}<div class="rd-line"><em></em></div></div></div>
     </div>`;
@@ -270,18 +270,18 @@ export class RoadScreen {
   passNextHTML(p) {
     const pending = p.nivel - p.cobrados;
     if (pending > 0) {
-      const label = pending === 1 ? tienda.prizeLabel(esc.passReward(p.nivel)) : `${pending} premios`;
-      return `<div class="rd-goal ready"><span><b>¡Tienes ${label} por cobrar!</b><i><em style="width:100%"></em></i></span>
-        <button class="btn-big" data-act="${pending === 1 ? 'pass' : 'all'}">${pending === 1 ? '¡COBRAR!' : 'COBRAR TODO'}</button></div>`;
+      const label = pending === 1 ? tienda.prizeLabel(esc.passReward(p.nivel)) : tr('progreso.camino.nPremios', { n: pending });
+      return `<div class="rd-goal ready"><span><b>${tr('progreso.camino.porCobrar', { label })}</b><i><em style="width:100%"></em></i></span>
+        <button class="btn-big" data-act="${pending === 1 ? 'pass' : 'all'}">${pending === 1 ? tr('progreso.camino.cobrar') : tr('progreso.camino.cobrarTodo')}</button></div>`;
     }
-    if (p.nivel >= esc.PASE_NIVELES) return '<div class="rd-goal"><span><b>¡Pase completado!</b></span></div>';
+    if (p.nivel >= esc.PASE_NIVELES) return `<div class="rd-goal"><span><b>${tr('progreso.camino.paseCompleto')}</b></span></div>`;
     const missing = (p.nivel + 1) * esc.PASE_PUNTOS - p.puntos;
     const wins = Math.ceil(missing / PUNTOS.victoria);
     const k = 1 - missing / esc.PASE_PUNTOS;
     return `<div class="rd-goal"><span>
-        <b>Nivel ${p.nivel + 1}: ${tienda.prizeLabel(esc.passReward(p.nivel + 1))} · faltan <em>${missing}</em> puntos (${wins} ${wins === 1 ? 'victoria' : 'victorias'})</b>
+        <b>${tr('progreso.camino.faltanNivel', { n: wins, nivel: p.nivel + 1, label: tienda.prizeLabel(esc.passReward(p.nivel + 1)), faltan: `<em>${num(missing)}</em>` })}</b>
         <i><em style="width:${Math.round(k * 100)}%"></em></i></span>
-      <button class="btn-big" data-act="play">JUGAR</button></div>`;
+      <button class="btn-big" data-act="play">${tr('progreso.camino.jugar')}</button></div>`;
   }
 
   /** Cobra todos los niveles pendientes y enseña los cofres uno detrás de otro. */

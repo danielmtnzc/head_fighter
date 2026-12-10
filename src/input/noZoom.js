@@ -3,13 +3,14 @@ const DOUBLE_TAP_MS = 400;
 
 export function blockZoom() {
   const opts = { passive: false };
-  // botones de menú: usan `click`, así que no se puede cancelar su primer toque
-  const menuButton = (el) => el.closest?.('button:not(.tbtn)');
+  // botones de menú y etiquetas de casillas: usan `click`, así que no se puede cancelar su primer toque
+  const menuButton = (el) => el.closest?.('button:not(.tbtn), label');
   let lastEnd = -Infinity;
 
-  // fuera de los botones de menú y de la fila deslizable de retratos no hace falta ningún gesto nativo (los controles usan Pointer Events)
+  // fuera de los botones de menú, de las zonas que se desplazan (retratos, ventanas que no caben…) no hace falta
+  // ningún gesto nativo (los controles usan Pointer Events); en las ventanas, `touch-action: pan-y` frena el zoom
   document.addEventListener('touchstart', (e) => {
-    if (e.cancelable && !menuButton(e.target) && !e.target.closest?.('.picks, .fg-grid, .fg-list, .rd-track, .dy-right, .pv-body, .ar-grid, .on-grid, input')) e.preventDefault();
+    if (e.cancelable && !menuButton(e.target) && !e.target.closest?.('.picks, .fg-grid, .fg-list, .rd-track, .dy-right, .pv-body, .ar-grid, .on-grid, .modal-card, input')) e.preventDefault();
   }, opts);
 
   document.addEventListener('touchend', (e) => {

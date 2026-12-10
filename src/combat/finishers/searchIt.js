@@ -3,14 +3,20 @@
 // gigante sale del suelo, le hace una foto y se lo traga. Acaba dentro de la pantalla como
 // vídeo viral: corazones que no paran de subir y comentarios dándole la razón a Chemi.
 import { Scene, scene, OUTLINE, FONT, lerp, rand, prog, ramp, backOut, pick, text, label, circle, rect, poly, face, drawFighter, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const TYPE = 2.35;
 const PROOF = 3.7;
 const RISE = 4.85; // sale el móvil gigante
-const QUERY = '¿QUIÉN TIENE RAZÓN?';
-const PROOFS = ['ESTUDIO', 'FUENTE', 'FOTO', 'GRÁFICA', 'WIKI', 'DATO', 'AUDIO', 'PDF'];
+const QUERY = tr('remate.searchIt.query');
+const PROOFS = [
+  tr('remate.searchIt.estudio'), tr('remate.searchIt.fuente'), tr('remate.searchIt.foto'), tr('remate.searchIt.grafica'),
+  tr('remate.searchIt.wiki'), tr('remate.searchIt.dato'), tr('remate.searchIt.audio'), tr('remate.searchIt.pdf'),
+];
 const BLUE = '#22b8e8';
-const COMMENTS = ['jajajaja', '¡Chemi tenía razón!', 'a favoritos', 'esto es historia', 'búscalo y verás 😂'];
+const COMMENTS = [
+  tr('remate.searchIt.jajaja'), tr('remate.searchIt.chemiRazon'), tr('remate.searchIt.favoritos'), tr('remate.searchIt.historia'), tr('remate.searchIt.busca'),
+];
 const PH = { w: 210, h: 380 }; // móvil gigante
 
 class SearchIt extends Scene {
@@ -45,7 +51,7 @@ class SearchIt extends Scene {
     for (const c of this.cardsIn) {
       if (c.hit || t < c.at + 0.28) continue;
       c.hit = true;
-      this.bonk({ y: c.y, color: pick([BLUE, '#fff3a8', '#35c46a']), word: pick(['¡LEE!', '¡MIRA!', '', '¡ZAS!']), freeze: 0.03, power: 1, flash: 0 });
+      this.bonk({ y: c.y, color: pick([BLUE, '#fff3a8', '#35c46a']), word: pick([tr('remate.searchIt.lee'), tr('remate.searchIt.mira'), '', tr('remate.searchIt.zas')]), freeze: 0.03, power: 1, flash: 0 });
     }
     if (t >= RISE && t < this.winAt) this.hold('callGo');
     if (this.cue('rise', RISE)) {
@@ -64,7 +70,7 @@ class SearchIt extends Scene {
     if (this.cue('snap', this.hitAt)) {
       this.slam({ freeze: 0.3, shake: 12, flash: '#ffffff' });
       sfx.glass();
-      fx.text(this.to.l, -PH.h - 50, '¡CLIC!', '#ffffff', 48, 0.8);
+      fx.text(this.to.l, -PH.h - 50, tr('remate.searchIt.clic'),'#ffffff', 48, 0.8);
     }
     if (t >= this.hitAt) this.fate.alpha = 0;
     this.each('like', this.hitAt + 0.4, this.end, 0.22, () => sfx.select());
@@ -235,7 +241,7 @@ class SearchIt extends Scene {
       label(ctx, QUERY.slice(0, n) + cursor, -W / 2 + 70, 2, 32, '#22323f', { align: 'left', maxW: W - 100 });
       if (t >= PROOF - 0.15) {
         rect(ctx, '#ffffff', -W / 2, 40, W, 46, 12, 3);
-        label(ctx, `1.º RESULTADO: ${this.w.cfg.name.toUpperCase()} (100 %)`, 0, 63, 26, '#1f9e5a', { maxW: W - 30 });
+        label(ctx, tr('remate.searchIt.resultado', { nombre: this.w.cfg.name.toUpperCase() }),0, 63, 26, '#1f9e5a', { maxW: W - 30 });
       }
       ctx.restore();
     }
@@ -277,9 +283,9 @@ class SearchIt extends Scene {
     rect(ctx, BLUE, -W / 2 + 22, -H / 2 + 22, 126, 126, 28, 3);
     face(ctx, this.w.cfg, -W / 2 + 85, -H / 2 + 88, 50, 'attack', t, 1);
     const tx = -W / 2 + 170;
-    label(ctx, `${this.w.cfg.name.toUpperCase()} · AHORA`, tx, -H / 2 + 36, 22, '#7a8a96', { align: 'left', maxW: W - 200 });
-    label(ctx, 'BÚSCALO Y VERÁS', tx, -6, 48, '#22323f', { align: 'left', maxW: W - 200 });
-    label(ctx, this.w.cfg.finisher.name, tx, 44, 28, BLUE, { align: 'left', maxW: W - 200 });
+    label(ctx, tr('remate.searchIt.ahora', { nombre: this.w.cfg.name.toUpperCase() }),tx, -H / 2 + 36, 22, '#7a8a96', { align: 'left', maxW: W - 200 });
+    label(ctx, tr('remate.searchIt.busqueda'),tx, -6, 48, '#22323f', { align: 'left', maxW: W - 200 });
+    label(ctx, pj(this.w.cfg, 'finisher.name'), tx, 44, 28, BLUE, { align: 'left', maxW: W - 200 });
     ctx.restore();
   }
 
@@ -293,7 +299,7 @@ class SearchIt extends Scene {
     rect(ctx, BLUE, -W / 2, -58, W, 116, 30, 5);
     ctx.fillStyle = BLUE;
     ctx.fillRect(W / 2 - 44, 18, 40, 24);
-    text(ctx, '¡RAZÓN!', -14, -4, 78, '#ffffff', 0, W - 110);
+    text(ctx, tr('remate.searchIt.razon'),-14, -4, 78, '#ffffff', 0, W - 110);
     label(ctx, '✓✓', W / 2 - 34, 36, 22, '#bff3ff');
     ctx.restore();
   }

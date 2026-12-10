@@ -3,6 +3,7 @@
 // palotes. Luego, «¡invita él!»: lo pone boca abajo y lo sacude hasta vaciarle los bolsillos
 // (monedas, billetes y la cartera) y lo deja caer de cabeza. Escu brinda con su caña.
 import { Scene, scene, OUTLINE, FONT, lerp, rand, prog, ramp, backOut, pick, text, label, circle, oval, rect, face, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const RAIN = 2.6;
 const RAIN_END = 4.2;
@@ -74,7 +75,7 @@ class LastRound extends Scene {
     if (t >= 2.25 && t < WALK) this.hold(Math.floor(t * 3) % 2 ? 'callWind' : 'callGo');
     if (this.cue('order', 2.3)) {
       sfx.whistle();
-      fx.text(w.x, this.headY(w) - 80, '¡OTRA RONDA!', '#f6c445', 38, 1.2);
+      fx.text(w.x, this.headY(w) - 80, tr('remate.lastRound.otraRonda'), '#f6c445', 38, 1.2);
     }
     this.each('drop', RAIN, RAIN_END, 0.12, (i) => {
       this.chickens.push({ at: this.t, x: this.to.l + (i % 3 === 2 ? rand(-200, 200) : rand(-45, 45)), spin: rand(-7, 7), s: rand(0.8, 1.3), done: false, rest: false });
@@ -85,7 +86,7 @@ class LastRound extends Scene {
       this.tally++;
       const onHead = Math.abs(c.x - l.x) < 60;
       c.rest = !onHead;
-      if (onHead) this.bonk({ x: c.x, y: this.headY() - 20, color: '#eaa94a', word: pick(['¡COC!', '¡PLOF!', '', '']), freeze: 0, power: 1, flash: 0 });
+      if (onHead) this.bonk({ x: c.x, y: this.headY() - 20, color: '#eaa94a', word: pick([tr('remate.lastRound.coc'), tr('remate.lastRound.plof'), '', '']), freeze: 0, power: 1, flash: 0 });
       else {
         fx.dust(c.x, 0, 3);
         sfx.land();
@@ -98,7 +99,7 @@ class LastRound extends Scene {
       w.walkPhase += 0.35;
       this.hold('headRun');
     }
-    if (this.cue('invite', WALK)) fx.text(w.x + dir * 40, this.headY(w) - 90, '¡INVITA ÉL!', '#ffffff', 40, 1.1);
+    if (this.cue('invite', WALK)) fx.text(w.x + dir * 40, this.headY(w) - 90, tr('remate.lastRound.invitaEl'), '#ffffff', 40, 1.1);
     if (this.cue('grab', GRAB)) {
       fx.impact(l.x, -60, 2, '#f6c445');
       this.slam({ freeze: 0.25, shake: 16, flashA: 0.5 });
@@ -125,17 +126,17 @@ class LastRound extends Scene {
       }
       this.coins++;
       sfx.coin();
-      if (i % 3 === 0) fx.text(x + rand(-40, 40), -170, pick(['¡CLINK!', '¡CLONK!', '¡TILÍN!']), '#ffd23f', 32, 0.5);
+      if (i % 3 === 0) fx.text(x + rand(-40, 40), -170, pick([tr('remate.lastRound.clink'), tr('remate.lastRound.clonk'), tr('remate.lastRound.tilin')]), '#ffd23f', 32, 0.5);
     });
     if (this.cue('wallet', GRAB + 0.9)) {
       fx.add({ type: 'chunk', x: l.x, y: -50, vx: dir * -80, vy: -260, rot: 0, vr: 6, life: 1, max: 1, size: 22, color: '#6b3a1f', grav: 1200 });
-      fx.text(l.x, -230, '¡LA CARTERA!', '#ffffff', 40, 0.9);
+      fx.text(l.x, -230, tr('remate.lastRound.cartera'), '#ffffff', 40, 0.9);
     }
     if (this.cue('drop', SHAKE_END)) {
       sfx.hit(3);
       this.match.camera.shake(18);
       fx.dust(l.x, 0, 12);
-      fx.text(l.x, -140, '¡PUM!', '#ff3d5a', 54, 0.8);
+      fx.text(l.x, -140, tr('remate.lastRound.pum'), '#ff3d5a', 54, 0.8);
     }
     if (t >= SHAKE_END) {
       this.mode = 'ko';
@@ -177,10 +178,10 @@ class LastRound extends Scene {
       }
       // pizarra del menú
       board(ctx, -130, -420, 260, 190);
-      chalk(ctx, 'HOY', 0, -390, 30);
-      chalk(ctx, 'POLLOS ASAOS', 0, -350, 30, '#ffe45c', 230);
-      chalk(ctx, 'CAÑA ......... 1 €', 0, -305, 24, CHALK, 230);
-      chalk(ctx, 'BRAVAS ...... 3 €', 0, -270, 24, CHALK, 230);
+      chalk(ctx, tr('remate.lastRound.hoy'), 0, -390, 30);
+      chalk(ctx, tr('remate.lastRound.pollosAsaos'), 0, -350, 30, '#ffe45c', 230);
+      chalk(ctx, tr('remate.lastRound.cana'), 0, -305, 24, CHALK, 230);
+      chalk(ctx, tr('remate.lastRound.bravas'), 0, -270, 24, CHALK, 230);
       // asador de pollos
       const ax = this.dir * -330;
       rect(ctx, '#b9c0c9', ax - 80, -240, 160, 150, 8, 4);
@@ -241,7 +242,7 @@ class LastRound extends Scene {
     ctx.scale(k, k);
     ctx.rotate(-0.03);
     board(ctx, 0, 0, 230, 140);
-    chalk(ctx, 'LA CUENTA', 115, 24, 28, '#ffe45c');
+    chalk(ctx, tr('remate.lastRound.cuenta'),115, 24, 28, '#ffe45c');
     // palotes de cinco en cinco
     ctx.strokeStyle = CHALK;
     ctx.lineWidth = 3;
@@ -262,7 +263,7 @@ class LastRound extends Scene {
       }
       ctx.stroke();
     }
-    chalk(ctx, t >= WALK ? `PAGA: ${this.l.cfg.name.toUpperCase()}` : `${this.tally} POLLOS`, 115, 116, 24, t >= WALK ? '#ff8a7a' : CHALK, 200);
+    chalk(ctx, t >= WALK ? tr('remate.lastRound.paga', { nombre: this.l.cfg.name.toUpperCase() }) : tr('remate.lastRound.pollos', { n: this.tally }),115, 116, 24, t >= WALK ? '#ff8a7a' : CHALK, 200);
     ctx.restore();
   }
 
@@ -297,9 +298,9 @@ class LastRound extends Scene {
     ctx.stroke();
     const tx = fx + 110 + (W / 2 - fx - 110) / 2;
     const tw = W / 2 - fx - 130;
-    chalk(ctx, '¡CERVEZA EN', tx, -60, 52, CHALK, tw, -0.03);
+    chalk(ctx, tr('remate.lastRound.cervezaEn'), tx, -60, 52, CHALK, tw, -0.03);
     chalk(ctx, 'EL CARMEN!', tx, 0, 52, CHALK, tw, -0.03);
-    chalk(ctx, this.w.cfg.finisher.name.toUpperCase(), tx, 70, 34, '#ffe45c', tw, -0.03);
+    chalk(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), tx, 70, 34, '#ffe45c', tw, -0.03);
     ctx.restore();
   }
 
@@ -312,8 +313,8 @@ class LastRound extends Scene {
     ctx.scale(pop, pop);
     ctx.rotate(Math.sin(this.t * 3) * 0.03);
     board(ctx, -W / 2, -H / 2, W, H);
-    chalk(ctx, '¡LA CUENTA!', 0, -14, 72, CHALK, W - 40);
-    chalk(ctx, `PAGA ${this.l.cfg.name.toUpperCase()} ✓`, 0, 40, 26, '#ffe45c', W - 40);
+    chalk(ctx, tr('remate.lastRound.cuentaTitulo'),0, -14, 72, CHALK, W - 40);
+    chalk(ctx, tr('remate.lastRound.pagaCheck', { nombre: this.l.cfg.name.toUpperCase() }),0, 40, 26, '#ffe45c', W - 40);
     ctx.restore();
   }
 }

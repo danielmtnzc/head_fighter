@@ -5,6 +5,7 @@ import * as progreso from './progreso.js';
 import { PLANTILLA } from './characters/custom.js';
 import { GROUPS } from './characters/groups.js';
 import { seeded, daySeed, gainXp, unlockedRoster } from './coleccion.js';
+import { tr } from './i18n/index.js';
 
 const groupName = (id) => GROUPS.find((g) => g.id === id)?.name ?? id;
 const inGroup = (c, g) => {
@@ -14,18 +15,18 @@ const inGroup = (c, g) => {
 
 /** Retos posibles: `ok(c)` dice si el combate cuenta, `meta` cuántos hacen falta. */
 export const RETOS = [
-  { id: 'ganar3', texto: 'Gana 3 combates', meta: 3, monedas: 50, ok: (c) => c.resultado === 'victoria' },
-  { id: 'jugar5', texto: 'Juega 5 combates', meta: 5, monedas: 40, ok: () => true },
-  { id: 'online2', texto: 'Juega 2 combates online', meta: 2, monedas: 60, ok: (c) => c.modo === 'online' },
-  { id: 'remate', texto: 'Remata a un rival', meta: 1, monedas: 50, ok: (c) => c.resultado === 'victoria' && c.remate },
-  { id: 'perfecta', texto: 'Gana sin que te toquen', meta: 1, monedas: 70, ok: (c) => c.resultado === 'victoria' && c.perfecta },
-  { id: 'dificil', texto: 'Gana a la CPU en DIFÍCIL', meta: 1, monedas: 60, ok: (c) => c.resultado === 'victoria' && c.modo === 'local' && c.nivel === 2 },
-  { id: 'arcade3', texto: 'Supera 3 rivales del arcade', meta: 3, monedas: 60, ok: (c) => c.resultado === 'victoria' && c.arcade },
-  { id: 'locura', texto: 'Gana un combate de la Locura del día', meta: 1, monedas: 50, ok: (c) => c.resultado === 'victoria' && c.locura },
+  { id: 'ganar3', texto: tr('datos.reto.ganar3'), meta: 3, monedas: 50, ok: (c) => c.resultado === 'victoria' },
+  { id: 'jugar5', texto: tr('datos.reto.jugar5'), meta: 5, monedas: 40, ok: () => true },
+  { id: 'online2', texto: tr('datos.reto.online2'), meta: 2, monedas: 60, ok: (c) => c.modo === 'online' },
+  { id: 'remate', texto: tr('datos.reto.remate'), meta: 1, monedas: 50, ok: (c) => c.resultado === 'victoria' && c.remate },
+  { id: 'perfecta', texto: tr('datos.reto.perfecta'), meta: 1, monedas: 70, ok: (c) => c.resultado === 'victoria' && c.perfecta },
+  { id: 'dificil', texto: tr('datos.reto.dificil'), meta: 1, monedas: 60, ok: (c) => c.resultado === 'victoria' && c.modo === 'local' && c.nivel === 2 },
+  { id: 'arcade3', texto: tr('datos.reto.arcade3'), meta: 3, monedas: 60, ok: (c) => c.resultado === 'victoria' && c.arcade },
+  { id: 'locura', texto: tr('datos.reto.locura'), meta: 1, monedas: 50, ok: (c) => c.resultado === 'victoria' && c.locura },
   ...GROUPS.map((g) => ({
     id: `grupo_${g.id}`,
     grupo: g.id,
-    texto: `Gana 2 con alguien de ${groupName(g.id)}`,
+    texto: tr('datos.reto.grupo', { grupo: groupName(g.id) }),
     meta: 2,
     monedas: 60,
     ok: (c) => c.resultado === 'victoria' && inGroup(c, g.id),
@@ -81,15 +82,15 @@ export const pendingClaims = () => todayChallenges().filter((r) => r.hecho && !r
 // ------------------------------------------------------------ Locura del día
 /** Reglas locas (`mods` de Match; `mirror` lo resuelve main.js). Solo local. */
 export const LOCURAS = [
-  { id: 'lunar', nombre: 'GRAVEDAD LUNAR', texto: 'Saltos eternos: la gravedad baja a menos de la mitad.', color: '#9ad1f5', mods: { gravity: 0.45 } },
-  { id: 'turbo', nombre: 'TURBO', texto: 'Todo va un 30 % más rápido. Reflejos de gato.', color: '#ff3d5a', mods: { speed: 1.3 } },
-  { id: 'energia', nombre: 'ESPECIAL INFINITO', texto: 'La barra de energía siempre llena.', color: '#ffd23f', mods: { energy: true } },
-  { id: 'subita', nombre: 'MUERTE SÚBITA', texto: 'Empezáis con un tercio de la vida.', color: '#e0263c', mods: { hp: 0.35 } },
-  { id: 'espejo', nombre: 'ESPEJO', texto: 'Tu rival es… tú mismo.', color: '#c77dff', mods: { mirror: true } },
-  { id: 'hielo', nombre: 'SUELO DE HIELO', texto: 'Pista helada: frenar cuesta y todo resbala.', color: '#bde0fe', mods: { ice: 0.12 } },
-  { id: 'jamones', nombre: 'LLUVIA DE JAMONES', texto: 'Caen jamones que curan y botijos que cargan el especial.', color: '#ff7a6b', mods: { items: true } },
-  { id: 'cabezones', nombre: 'CABEZONES XXL', texto: 'Cabezas mucho más gordas. Solo por las risas.', color: '#ffb15c', mods: { bigHeads: 1.6 } },
-  { id: 'ruleta', nombre: 'LUCHADORES AL AZAR', texto: 'Cada combate, luchadores al azar para los dos.', color: '#2fbf71', mods: { roulette: true } },
+  { id: 'lunar', nombre: tr('datos.locura.lunar'), texto: tr('datos.locura.lunarTxt'), color: '#9ad1f5', mods: { gravity: 0.45 } },
+  { id: 'turbo', nombre: tr('datos.locura.turbo'), texto: tr('datos.locura.turboTxt'), color: '#ff3d5a', mods: { speed: 1.3 } },
+  { id: 'energia', nombre: tr('datos.locura.energia'), texto: tr('datos.locura.energiaTxt'), color: '#ffd23f', mods: { energy: true } },
+  { id: 'subita', nombre: tr('datos.locura.subita'), texto: tr('datos.locura.subitaTxt'), color: '#e0263c', mods: { hp: 0.35 } },
+  { id: 'espejo', nombre: tr('datos.locura.espejo'), texto: tr('datos.locura.espejoTxt'), color: '#c77dff', mods: { mirror: true } },
+  { id: 'hielo', nombre: tr('datos.locura.hielo'), texto: tr('datos.locura.hieloTxt'), color: '#bde0fe', mods: { ice: 0.12 } },
+  { id: 'jamones', nombre: tr('datos.locura.jamones'), texto: tr('datos.locura.jamonesTxt'), color: '#ff7a6b', mods: { items: true } },
+  { id: 'cabezones', nombre: tr('datos.locura.cabezones'), texto: tr('datos.locura.cabezonesTxt'), color: '#ffb15c', mods: { bigHeads: 1.6 } },
+  { id: 'ruleta', nombre: tr('datos.locura.ruleta'), texto: tr('datos.locura.ruletaTxt'), color: '#2fbf71', mods: { roulette: true } },
 ];
 export const LOCURA_VICTORIAS = 3;
 

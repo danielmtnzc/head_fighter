@@ -8,6 +8,7 @@ import * as progreso from './progreso.js';
 import { applyPase } from './escalera.js';
 import { ahora } from './reloj.js';
 import { dia } from './calendario.js';
+import { tr } from './i18n/index.js';
 
 const params = new URLSearchParams(location.search);
 
@@ -105,13 +106,13 @@ export function buyCharacter(id) {
  * cada amigo y escalan con la plantilla). `maestria`: se regala al llegar a ese nivel con él.
  */
 export const ATUENDOS = [
-  { id: 'clasico', nombre: 'Clásico', precio: 0, body: null },
-  { id: 'ninja', nombre: 'Ninja', precio: 600, body: { shirt: '#22222e', shorts: '#22222e', shoes: '#111118', detailColor: '#e0263c' } },
-  { id: 'pijama', nombre: 'Pijama', precio: 700, body: { shirt: '#9ad1f5', shorts: '#9ad1f5', shoes: '#f7a8c4', detailColor: '#ffffff' } },
-  { id: 'playa', nombre: 'Playero', precio: 800, body: { shirt: '#ff9f1c', shorts: '#2ec4b6', shoes: '#f4e409', detailColor: '#ffffff' } },
-  { id: 'seleccion', nombre: 'La Roja', precio: 1000, body: { shirt: '#c60b1e', shorts: '#1f3a93', shoes: '#111111', detailColor: '#ffc400' } },
-  { id: 'neon', nombre: 'Neón', precio: 1500, maestria: 5, body: { shirt: '#ff2bd6', shorts: '#1a1026', shoes: '#39ff14', detailColor: '#39ff14' } },
-  { id: 'dorado', nombre: 'Dorado', precio: 0, maestria: 10, body: { shirt: '#ffcf40', shorts: '#b8860b', shoes: '#ffcf40', detailColor: '#fff3a8' } },
+  { id: 'clasico', nombre: tr('datos.atuendo.clasico'), precio: 0, body: null },
+  { id: 'ninja', nombre: tr('datos.atuendo.ninja'), precio: 600, body: { shirt: '#22222e', shorts: '#22222e', shoes: '#111118', detailColor: '#e0263c' } },
+  { id: 'pijama', nombre: tr('datos.atuendo.pijama'), precio: 700, body: { shirt: '#9ad1f5', shorts: '#9ad1f5', shoes: '#f7a8c4', detailColor: '#ffffff' } },
+  { id: 'playa', nombre: tr('datos.atuendo.playa'), precio: 800, body: { shirt: '#ff9f1c', shorts: '#2ec4b6', shoes: '#f4e409', detailColor: '#ffffff' } },
+  { id: 'seleccion', nombre: tr('datos.atuendo.seleccion'), precio: 1000, body: { shirt: '#c60b1e', shorts: '#1f3a93', shoes: '#111111', detailColor: '#ffc400' } },
+  { id: 'neon', nombre: tr('datos.atuendo.neon'), precio: 1500, maestria: 5, body: { shirt: '#ff2bd6', shorts: '#1a1026', shoes: '#39ff14', detailColor: '#39ff14' } },
+  { id: 'dorado', nombre: tr('datos.atuendo.dorado'), precio: 0, maestria: 10, body: { shirt: '#ffcf40', shorts: '#b8860b', shoes: '#ffcf40', detailColor: '#fff3a8' } },
 ];
 const atuendo = (id) => ATUENDOS.find((a) => a.id === id);
 
@@ -153,29 +154,29 @@ export const equipped = (charId) => {
  * en el camino de trofeos o en el pase de temporada.
  */
 export const ACCESORIOS = [
-  { id: 'ninguno', nombre: 'Ninguno', precio: 0 },
-  { id: 'gafas', nombre: 'Gafas', precio: 500, extra: 'glasses' },
-  { id: 'cinta', nombre: 'Cinta roja', precio: 600, extra: 'headband', art: { extraColor: '#e63946' } },
-  { id: 'punto', nombre: 'Cinta de punto', precio: 800, extra: 'sweatband', art: { bandColor: '#3a86ff' } },
-  { id: 'gorra', nombre: 'Gorra de sargento', precio: 1200, extra: 'drillCap' },
-  { id: 'auricular', nombre: 'Auricular', precio: 400, extra: 'earbud' },
+  { id: 'ninguno', nombre: tr('datos.acc.ninguno'), precio: 0 },
+  { id: 'gafas', nombre: tr('datos.acc.gafas'), precio: 500, extra: 'glasses' },
+  { id: 'cinta', nombre: tr('datos.acc.cinta'), precio: 600, extra: 'headband', art: { extraColor: '#e63946' } },
+  { id: 'punto', nombre: tr('datos.acc.punto'), precio: 800, extra: 'sweatband', art: { bandColor: '#3a86ff' } },
+  { id: 'gorra', nombre: tr('datos.acc.gorra'), precio: 1200, extra: 'drillCap' },
+  { id: 'auricular', nombre: tr('datos.acc.auricular'), precio: 400, extra: 'earbud' },
   { id: 'aro', nombre: 'Aro', precio: 400, extra: 'hoop' },
-  { id: 'cinta-oro', nombre: 'Cinta de oro', origen: 'Camino: 500 puntos', extra: 'sweatband', art: { bandColors: ['#ffcf40', '#fff3a8', '#ffcf40'] } },
-  { id: 'gafas-oro', nombre: 'Gafas de oro', origen: 'Camino: 2000 puntos', extra: 'hexGlasses', art: { frameColor: '#ffcf40' } },
-  { id: 'cinta-botijo', nombre: 'Cinta del Botijo', origen: 'Pase de temporada', extra: 'sweatband', art: { bandColors: ['#2ec4b6', '#ffffff', '#2ec4b6'] } },
-  { id: 'cinta-verbena', nombre: 'Cinta de verbena', origen: 'Pase de temporada', extra: 'sweatband', art: { bandColors: ['#ff3d5a', '#ffd23f', '#2fbf71'] } },
-  { id: 'cinta-jamon', nombre: 'Cinta jamonera', origen: 'Pase de temporada', extra: 'sweatband', art: { bandColors: ['#c0392b', '#f5d0c5', '#c0392b'] } },
-  { id: 'cinta-sierra', nombre: 'Cinta de la Sierra', origen: 'Pase de temporada', extra: 'sweatband', art: { bandColors: ['#9ad1f5', '#ffffff', '#9ad1f5'] } },
+  { id: 'cinta-oro', nombre: tr('datos.acc.cintaOro'), origen: tr('datos.origen.camino', { n: 500 }), extra: 'sweatband', art: { bandColors: ['#ffcf40', '#fff3a8', '#ffcf40'] } },
+  { id: 'gafas-oro', nombre: tr('datos.acc.gafasOro'), origen: tr('datos.origen.camino', { n: 2000 }), extra: 'hexGlasses', art: { frameColor: '#ffcf40' } },
+  { id: 'cinta-botijo', nombre: tr('datos.acc.cintaBotijo'), origen: tr('datos.origen.pase'), extra: 'sweatband', art: { bandColors: ['#2ec4b6', '#ffffff', '#2ec4b6'] } },
+  { id: 'cinta-verbena', nombre: tr('datos.acc.cintaVerbena'), origen: tr('datos.origen.pase'), extra: 'sweatband', art: { bandColors: ['#ff3d5a', '#ffd23f', '#2fbf71'] } },
+  { id: 'cinta-jamon', nombre: tr('datos.acc.cintaJamon'), origen: tr('datos.origen.pase'), extra: 'sweatband', art: { bandColors: ['#c0392b', '#f5d0c5', '#c0392b'] } },
+  { id: 'cinta-sierra', nombre: tr('datos.acc.cintaSierra'), origen: tr('datos.origen.pase'), extra: 'sweatband', art: { bandColors: ['#9ad1f5', '#ffffff', '#9ad1f5'] } },
 ];
 /** Entradas alternativas: de la biblioteca de src/entrances/ que no dependen del personaje. */
 export const ENTRADAS = [
   { id: 'propia', nombre: 'La suya', precio: 0 },
-  { id: 'thunder', nombre: 'Rayo', precio: 2000 },
-  { id: 'wildfire', nombre: 'Llamas', precio: 2000 },
-  { id: 'crane', nombre: 'Grúa', precio: 2000 },
-  { id: 'arcade', nombre: 'Recreativa', precio: 2000 },
-  { id: 'portaloo', nombre: 'Baño portátil', precio: 2000 },
-  { id: 'spotlight', nombre: 'Foco', precio: 1000 },
+  { id: 'thunder', nombre: tr('datos.ent.thunder'), precio: 2000 },
+  { id: 'wildfire', nombre: tr('datos.ent.wildfire'), precio: 2000 },
+  { id: 'crane', nombre: tr('datos.ent.crane'), precio: 2000 },
+  { id: 'arcade', nombre: tr('datos.ent.arcade'), precio: 2000 },
+  { id: 'portaloo', nombre: tr('datos.ent.portaloo'), precio: 2000 },
+  { id: 'spotlight', nombre: tr('datos.ent.spotlight'), precio: 1000 },
 ];
 const accesorio = (id) => ACCESORIOS.find((a) => a.id === id);
 const entrada = (id) => ENTRADAS.find((e) => e.id === id);
@@ -246,7 +247,7 @@ export const PREMIO_NIVEL = 100;
 
 export const MAESTRIA = [0, 40, 100, 180, 280, 400, 550, 730, 950, 1200];
 /** Premios de maestría: nivel → texto (los atuendos con `maestria` se dan solos). */
-export const PREMIOS_MAESTRIA = { 3: 'Marco de plata', 5: 'Atuendo Neón', 7: 'Marco de oro', 10: 'Atuendo Dorado' };
+export const PREMIOS_MAESTRIA = { 3: tr('datos.maestria.marcoPlata'), 5: tr('datos.maestria.neon'), 7: tr('datos.maestria.marcoOro'), 10: tr('datos.maestria.dorado') };
 
 export function mastery(charId) {
   const mxp = progreso.get().personajes[charId]?.mxp || 0;
@@ -281,10 +282,10 @@ export function addMxp(d, id, n) {
 
 // ------------------------------------------------------------ cofres
 export const COFRES = {
-  madera: { nombre: 'Cofre de madera', seg: 15 * 60, monedas: [20, 40], fichas: 3, atuendo: 0 },
-  plata: { nombre: 'Cofre de plata', seg: 3600, monedas: [50, 90], fichas: 8, atuendo: 0 },
-  oro: { nombre: 'Cofre de oro', seg: 3 * 3600, monedas: [120, 200], fichas: 20, atuendo: 0.1 },
-  epico: { nombre: 'Cofre épico', seg: 8 * 3600, monedas: [300, 500], fichas: 50, atuendo: 1 },
+  madera: { nombre: tr('datos.cofre.madera'), seg: 15 * 60, monedas: [20, 40], fichas: 3, atuendo: 0 },
+  plata: { nombre: tr('datos.cofre.plata'), seg: 3600, monedas: [50, 90], fichas: 8, atuendo: 0 },
+  oro: { nombre: tr('datos.cofre.oro'), seg: 3 * 3600, monedas: [120, 200], fichas: 20, atuendo: 0.1 },
+  epico: { nombre: tr('datos.cofre.epico'), seg: 8 * 3600, monedas: [300, 500], fichas: 50, atuendo: 1 },
 };
 const CICLO_BASE = [...Array(12).fill('madera'), ...Array(6).fill('plata'), 'oro', 'epico'];
 export const GRATIS_CADA = 4 * 3600 * 1000;

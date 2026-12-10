@@ -7,6 +7,7 @@
 import { STAGE, OUTLINE } from '../../config.js';
 import { specialHit } from './common.js';
 import { sfx } from '../../engine/audio.js';
+import { tr } from '../../i18n/index.js';
 
 const HALF = 26; // medio lado de la caja de golpe del pie
 const FOOT_Y = -34; // altura del pie
@@ -85,7 +86,7 @@ class Stretch {
       this.dead = true;
       o.legStretchT = 0;
       world.fx.ring(o.x, -45, this.sp.fx?.color2 || '#fff', 70, 0.25);
-      world.fx.text(o.x, -205, '¡BOING!', this.sp.fx?.color2 || '#fff', 34, 0.6);
+      world.fx.text(o.x, -205, tr('remate.especial.boing'), this.sp.fx?.color2 || '#fff', 34, 0.6);
       world.camera.shake(6);
       sfx.hit(1);
     }
@@ -171,7 +172,7 @@ export default {
     if (!a.s.kicked && a.t >= p.startup) {
       a.s.kicked = true;
       world.spawn(new Stretch(f, sp, { x: f.x + f.facing * 44, dir: f.facing, speed: p.speed }));
-      world.fx.text(f.x + f.facing * 60, -150, '¡BOIIING!', sp.fx?.color2 || '#fff', 40, 0.7);
+      world.fx.text(f.x + f.facing * 60, -150, tr('remate.especial.boiiing'), sp.fx?.color2 || '#fff', 40, 0.7);
       world.camera.shake(8);
       sfx.hit(2);
     }

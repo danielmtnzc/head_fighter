@@ -2,6 +2,7 @@
 // «READY? FIGHT!», barras de vida, combo que sube a cien con píxeles de colores y estelas,
 // una última torta que deja al rival girando como una peonza, y «CONTINUE?» hasta GAME OVER.
 import { Scene, scene, rand, prog, ramp, backOut, pick, text, face, drawFighter, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const PIXEL = 'bold {s}px "Courier New", monospace';
 const COLORS = ['#ff3d5a', '#ffd23f', '#7df9ff', '#35e06a', '#ff5d8f', '#ffffff'];
@@ -75,7 +76,7 @@ class ThousandSlaps extends Scene {
     this.each('slap', FROM, TO, 0.1, (i) => {
       const x = l.x + rand(-45, 45);
       const y = this.headY() + rand(-30, 60);
-      this.bonk({ x, y, power: 0, word: i % 5 === 0 ? pick(['¡TOMA!', '¡PAF!', '¡ZAS!', '¡PIM!']) : '', freeze: 0, sound: i % 2 === 0, flash: 0 });
+      this.bonk({ x, y, power: 0, word: i % 5 === 0 ? pick([tr('remate.thousandSlaps.toma'), tr('remate.thousandSlaps.paf'), tr('remate.thousandSlaps.zas'), tr('remate.thousandSlaps.pim')]) : '', freeze: 0, sound: i % 2 === 0, flash: 0 });
       if (i % 4) this.l.flashT = 0;
       for (let j = 0; j < 6; j++) {
         fx.add({ type: 'chunk', x, y, vx: rand(-420, 420), vy: rand(-420, 120), rot: 0, vr: 0, life: rand(0.25, 0.5), max: 0.5, size: rand(6, 11), color: pick(COLORS), grav: 900 });
@@ -223,17 +224,17 @@ class ThousandSlaps extends Scene {
       ctx.translate(view.w * (0.5 - this.dir * 0.3), view.h * 0.36);
       ctx.scale(s, s);
       pix(ctx, `${n}`, 0, 0, 72, n >= 100 ? '#ff3d5a' : '#ffd23f');
-      pix(ctx, 'HITS', 0, 46, 28, '#7df9ff');
-      if (n >= 100) pix(ctx, '¡COMBO!', 0, -52, 30, '#ffffff');
+      pix(ctx, tr('remate.thousandSlaps.hits'), 0, 46, 28, '#7df9ff');
+      if (n >= 100) pix(ctx, tr('remate.thousandSlaps.combo'), 0, -52, 30, '#ffffff');
       ctx.restore();
     }
-    if (t >= this.hitAt && t < this.hitAt + SPIN) pix(ctx, 'K.O.', view.w / 2, view.h * 0.3, 80, Math.floor(t * 10) % 2 ? '#ff3d5a' : '#ffffff');
+    if (t >= this.hitAt && t < this.hitAt + SPIN) pix(ctx, tr('remate.thousandSlaps.ko'),view.w / 2, view.h * 0.3, 80, Math.floor(t * 10) % 2 ? '#ff3d5a' : '#ffffff');
     // CONTINUE?
     if (t >= CONT && t < this.winAt) {
       const n = Math.max(0, 9 - Math.floor((t - CONT) * 14));
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
       ctx.fillRect(0, view.h * 0.22, view.w, view.h * 0.3);
-      pix(ctx, n > 0 ? 'CONTINUE?' : 'GAME OVER', view.w / 2, view.h * 0.31, 50, '#ffffff');
+      pix(ctx, n > 0 ? tr('remate.thousandSlaps.continue') : tr('remate.thousandSlaps.gameOver'),view.w / 2, view.h * 0.31, 50, '#ffffff');
       if (n > 0) pix(ctx, String(n), view.w / 2, view.h * 0.43, 56, '#ffd23f');
     }
     // líneas de barrido
@@ -250,7 +251,7 @@ class ThousandSlaps extends Scene {
     ctx.globalAlpha = 1 - out;
     ctx.fillStyle = '#0d0630';
     ctx.fillRect(0, 0, view.w, view.h);
-    pix(ctx, 'PLAYER SELECT', view.w / 2, 48, 34, '#7df9ff');
+    pix(ctx, tr('remate.thousandSlaps.playerSelect'),view.w / 2, 48, 34, '#7df9ff');
     const k = backOut(prog(t, 0.85, 1.1));
     const S = 180;
     const cx = view.w / 2 - Math.min(170, view.w * 0.19);
@@ -266,10 +267,10 @@ class ThousandSlaps extends Scene {
     ctx.restore();
     const tx = view.w / 2 + Math.min(150, view.w * 0.17);
     pix(ctx, this.w.cfg.name.toUpperCase(), tx, cy - 60, 46, '#ffffff', 'center', view.w * 0.4);
-    text(ctx, '¡TOMA, TOMA Y TOMA!', tx, cy, 40, '#ff5d8f', -0.05, view.w * 0.42);
-    pix(ctx, this.w.cfg.finisher.name.toUpperCase(), tx, cy + 50, 24, '#ffd23f', 'center', view.w * 0.42);
-    if (t >= 1.65 && t < 2.0 && Math.floor(t * 8) % 2) pix(ctx, 'READY?', view.w / 2, view.h * 0.84, 48, '#ffffff');
-    if (t >= 2.0) pix(ctx, 'FIGHT!', view.w / 2, view.h * 0.84, 64 * backOut(prog(t, 2.0, 2.15)), '#ff3d5a');
+    text(ctx, tr('remate.thousandSlaps.tomaTomaYToma'),tx, cy, 40, '#ff5d8f', -0.05, view.w * 0.42);
+    pix(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), tx, cy + 50, 24, '#ffd23f', 'center', view.w * 0.42);
+    if (t >= 1.65 && t < 2.0 && Math.floor(t * 8) % 2) pix(ctx, tr('remate.thousandSlaps.ready'), view.w / 2, view.h * 0.84, 48, '#ffffff');
+    if (t >= 2.0) pix(ctx, tr('remate.thousandSlaps.fight'), view.w / 2, view.h * 0.84, 64 * backOut(prog(t, 2.0, 2.15)), '#ff3d5a');
     ctx.restore();
   }
 
@@ -285,8 +286,8 @@ class ThousandSlaps extends Scene {
     ctx.fillRect(-W / 2 - 4, -58, W + 8, 116);
     ctx.fillStyle = '#0d0630';
     ctx.fillRect(-W / 2 + 4, -50, W - 8, 100);
-    pix(ctx, '¡CIEN TORTAS!', 0, -8, 56, '#ffd23f', 'center', W - 30);
-    if (Math.floor(this.t * 4) % 2) pix(ctx, 'NEW RECORD', 0, 32, 24, '#ffffff');
+    pix(ctx, tr('remate.thousandSlaps.cienTortas'), 0, -8, 56, '#ffd23f', 'center', W - 30);
+    if (Math.floor(this.t * 4) % 2) pix(ctx, tr('remate.thousandSlaps.newRecord'), 0, 32, 24, '#ffffff');
     ctx.restore();
   }
 }

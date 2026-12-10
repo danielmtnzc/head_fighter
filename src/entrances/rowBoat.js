@@ -4,6 +4,7 @@
 // vuelven por donde han venido. Rótulo: un grafiti en un trozo de pared de ladrillo, pintado con
 // espray a golpes, con goterones, la frase a rotulador y pegatinas de grupo.
 import { Entrance, Puppet, paintPuppet, OUTLINE, P, lerp, rand, prog, ramp, backOut, write, badges, rect, circle, poly, variant, scratch, tone, noise } from './base.js';
+import { tr, pj } from '../i18n/index.js';
 
 const ROW = [0, 1.2]; // llegada a remo
 const JUMP = [1.22, 1.52];
@@ -98,7 +99,7 @@ class RowBoat extends Entrance {
       this.from = { x: p.x, y: p.y };
       p.onGround = false;
       p.set('jumpUp', { expr: 'win' });
-      fx.text(p.x, p.headY - 90, '¡HOP!', '#fff', 38, 0.4, rand(-0.1, 0.1));
+      fx.text(p.x, p.headY - 90, tr('entrada.rowBoat.hop'), '#fff', 38, 0.4, rand(-0.1, 0.1));
       tone({ type: 'sine', f: 300, f2: 700, dur: 0.25, vol: 0.06 });
     }
     if (t >= JUMP[0] && t < JUMP[1]) {
@@ -199,7 +200,7 @@ class RowBoat extends Entrance {
       }
     }
     // el nombre, encima de los remos
-    write(ctx, 'LA FAMILIA', x - d * 165, -12 + bob, { font: 'marker', size: 19, color: '#fff', stroke: OUTLINE, line: 5 });
+    write(ctx, tr('entrada.rowBoat.familia'), x - d * 165, -12 + bob, { font: 'marker', size: 19, color: '#fff', stroke: OUTLINE, line: 5 });
     ctx.restore();
   }
 
@@ -271,7 +272,7 @@ class RowBoat extends Entrance {
       circle(ctx, RED, dx + 1.5, -4 + ((i * 13) % 9) - i * 0.6 + len, 2.4, 0);
     }
     ctx.restore();
-    if (this.t > 1.15) write(ctx, this.cfg.tagline || '', 6, 40, { font: 'marker', size: 24, color: '#fff', stroke: '#111', line: 6, maxW: ww - 50, rot: -0.03 });
+    if (this.t > 1.15) write(ctx, pj(this.cfg, 'tagline') || '', 6, 40, { font: 'marker', size: 24, color: '#fff', stroke: '#111', line: 6, maxW: ww - 50, rot: -0.03 });
     ctx.restore();
     // pegatinas
     if (this.t > 1.22) {

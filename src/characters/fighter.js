@@ -6,6 +6,7 @@ import { SPECIALS } from '../combat/specials/index.js';
 import { SpeechBubble } from '../combat/specials/bubble.js';
 import { makePose, targetPose, lerpPose } from './poses.js';
 import { sfx } from '../engine/audio.js';
+import { pj } from '../i18n/index.js';
 
 const NEUTRAL = { x: 0, jump: false, punch: false, kick: false, special: false };
 const BUFFER = 0.14; // segundos que se recuerda una pulsación
@@ -186,7 +187,7 @@ export class Fighter {
     this.action = { kind: 'special', sp, handler, t: 0, s: {}, keepVel: false };
     handler.start(this, sp, world, this.action);
     // frase que grita al lanzarlo (special.params.say), sea cual sea el tipo
-    if (sp.params?.say) world.spawn(new SpeechBubble(this, sp.params.say, (sp.params.startup ?? 0.4) + 1.7));
+    if (sp.params?.say) world.spawn(new SpeechBubble(this, pj(this.cfg, 'special.params.say'), (sp.params.startup ?? 0.4) + 1.7));
     world.onSpecialStart(this, sp);
   }
 

@@ -1,5 +1,6 @@
 // Lo que cambia cuando el juego va dentro de la app (Capacitor). En el navegador no hace nada.
 // Sin empaquetador: los plugins se usan desde el puente que Capacitor inyecta en la página.
+import { tr } from './i18n/index.js';
 const capacitor = globalThis.Capacitor;
 
 export const NATIVA = !!capacitor?.isNativePlatform?.();
@@ -24,6 +25,11 @@ export async function tokenGoogle() {
   }
 }
 
+/** Cierra también la sesión del plugin nativo, para que la próxima vez se pueda elegir otra cuenta. */
+export async function cerrarGoogle() {
+  if (NATIVA) await capacitor.Plugins.FirebaseAuthentication.signOut().catch(() => {});
+}
+
 /** Enlace que ha abierto la app (también el que la arranca: Capacitor lo guarda hasta aquí). */
 export function alAbrirEnlace(fn) {
   if (NATIVA) capacitor.Plugins.App.addListener('appUrlOpen', ({ url }) => fn(url));
@@ -32,7 +38,7 @@ export function alAbrirEnlace(fn) {
 /** Menú de compartir de Android (el WebView no tiene `navigator.share`). Cerrarlo no es un error. */
 export async function compartir(text) {
   try {
-    await capacitor.Plugins.Share.share({ text, dialogTitle: 'Enviar código' });
+    await capacitor.Plugins.Share.share({ text, dialogTitle: tr('datos.enviarCodigo') });
   } catch (e) {
     if (!/cancel/i.test(e?.message)) throw e;
   }

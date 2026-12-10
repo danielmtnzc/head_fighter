@@ -9,11 +9,12 @@ import { integrate, separate } from '../physics/physics.js';
 import { tryHit } from '../combat/combat.js';
 import { Effects } from './effects.js';
 import { Camera } from './camera.js';
-import { sfx } from './audio.js';
+import { sfx, panX } from './audio.js';
 import { FINISHERS, FINISH_WINDOW, DEFAULT_COMBO, drawPrompt } from '../combat/finishers/index.js';
 import { TreatRain } from './lluvia.js';
+import { tr, pj } from '../i18n/index.js';
 
-const HIT_WORDS = ['¡ZAS!', '¡PUM!', '¡PAF!', '¡TOMA!', '¡CRAC!'];
+const HIT_WORDS = [tr('combate.golpe.zas'), tr('combate.golpe.pum'), tr('combate.golpe.paf'), tr('combate.golpe.toma'), tr('combate.golpe.crac')];
 const noInput = () => ({ x: 0, jump: false, punch: false, kick: false, special: false });
 const BUTTONS = ['jump', 'punch', 'kick', 'special'];
 
@@ -80,10 +81,12 @@ export class Match {
     this.fx.impact(x, y, power, color);
     this.hitstop = Math.max(this.hitstop, spec.hitstop || 0);
     this.camera.shake(spec.shake || 0);
-    const word = spec.text === undefined ? (power >= 2 ? HIT_WORDS[Math.floor(rand(HIT_WORDS.length))] : null) : spec.text;
+    let word = spec.text === undefined ? (power >= 2 ? HIT_WORDS[Math.floor(rand(HIT_WORDS.length))] : null) : spec.text;
+    // la onomatopeya del especial viene de los datos del personaje (en español): se traduce al mostrarla
+    if (spec.special && word && word === att.cfg.special?.fx?.text) word = pj(att.cfg, 'special.fx.text');
     if (word && typeof word === 'string') this.fx.text(x, y - 46, word, color, (power >= 3 ? 56 : 42) * Math.min(1, 11 / word.length), spec.special ? 1.3 : 0.75);
     if (power >= 3) this.fx.flash('#fff', 0.3);
-    if (!this.silent) sfx.hit(power);
+    if (!this.silent) sfx.hit(power, panX(x));
     if (!spec.special) att.energy = Math.min(100, att.energy + spec.damage * 0.9);
     def.energy = Math.min(100, def.energy + spec.damage * 0.5);
     this.hooks.onDamage?.(def.side);
@@ -94,8 +97,8 @@ export class Match {
     this.fx.impact(x, y, 1, '#cfe8ff');
     this.hitstop = Math.max(this.hitstop, (spec.hitstop || 0) * 0.6);
     this.camera.shake((spec.shake || 0) * 0.3);
-    this.fx.text(x, y - 46, '¡PARADO!', '#cfe8ff', 30, 0.5);
-    if (!this.silent) sfx.hit(1);
+    this.fx.text(x, y - 46, tr('combate.parado'), '#cfe8ff', 30, 0.5);
+    if (!this.silent) sfx.block(panX(x));
     if (!spec.special) att.energy = Math.min(100, att.energy + spec.damage * 0.25);
     def.energy = Math.min(100, def.energy + spec.damage * 0.5);
     this.hooks.onDamage?.(def.side);
@@ -106,7 +109,7 @@ export class Match {
     this.hitstop = Math.max(this.hitstop, 0.28);
     this.fx.dim(0.55);
     this.fx.ring(f.x, f.y - 60, sp.fx?.color || f.cfg.color, 150, 0.4);
-    this.fx.text(f.x, f.y - 170, sp.name.toUpperCase(), sp.fx?.color || f.cfg.color, 38, 1.8, rand(-0.08, 0.08));
+    this.fx.text(f.x, f.y - 170, pj(f.cfg, 'special.name').toUpperCase(), sp.fx?.color || f.cfg.color, 38, 1.8, rand(-0.08, 0.08));
     if (!this.silent) sfx.special();
   }
 
@@ -128,7 +131,7 @@ export class Match {
     }
     this.phase = 'ko';
     this.phaseT = 0;
-    this.hooks.onBanner?.('¡TIEMPO!', 'ko');
+    this.hooks.onBanner?.(tr('combate.tiempo'), 'ko');
     this.fighters.forEach((f) => {
       f.endAction();
       if (winner === -1 || f.side !== winner) f.state = 'lose';
@@ -143,7 +146,7 @@ export class Match {
     this.camera.focus = this.fighters[1 - winner];
     this.camera.shake(22);
     this.fx.flash('#fff', 0.7);
-    this.hooks.onBanner?.('¡K.O.!', 'ko');
+    this.hooks.onBanner?.(tr('combate.ko'), 'ko');
     if (!this.silent) sfx.ko();
   }
 
@@ -165,7 +168,7 @@ export class Match {
     l.vx *= 0.15;
     l.vy = -220;
     this.latch = [noInput(), noInput()];
-    this.hooks.onBanner?.('¡REMÁTALO!', 'ko');
+    this.hooks.onBanner?.(tr('combate.rematalo'), 'ko');
     if (!this.silent) sfx.special();
   }
 
@@ -271,7 +274,7 @@ export class Match {
           this.hooks.onBanner?.(String(3 - idx), 'count');
           if (!this.silent) sfx.beep();
         } else {
-          this.hooks.onBanner?.('¡PELEA!', 'go');
+          this.hooks.onBanner?.(tr('combate.pelea'), 'go');
           if (!this.silent) sfx.go();
           this.phase = 'fight';
           this.phaseT = 0;

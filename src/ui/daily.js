@@ -9,6 +9,7 @@ import { toast, adLabel } from './modal.js';
 import * as esc from '../escalera.js';
 import * as tienda from '../tienda.js';
 import { openWheel, canSpin } from './wheel.js';
+import { tr } from '../i18n/index.js';
 
 // Icono grande de cada Locura (solo imagen).
 const ICONOS = { lunar: '🌙', turbo: '⚡', energia: '🔋', subita: '💀', espejo: '🪞', hielo: '🧊', jamones: '🍖', cabezones: '🎈', ruleta: '🎲' };
@@ -44,7 +45,7 @@ export class DailyScreen {
   tick() {
     clearTimeout(this.timer);
     if (this.day !== progreso.today()) return this.refresh();
-    this.root.querySelector('.dy-reset').innerHTML = `<small>NUEVOS RETOS EN</small><b>${untilTomorrow()}</b>`;
+    this.root.querySelector('.dy-reset').innerHTML = `<small>${tr('progreso.hoy.nuevosRetos')}</small><b>${untilTomorrow()}</b>`;
     this.timer = setTimeout(() => {
       if (!this.root.classList.contains('hidden')) this.tick();
     }, 1000);
@@ -60,16 +61,16 @@ export class DailyScreen {
     this.root.querySelector('.dy-madness').innerHTML = `
       <i class="dy-rays" aria-hidden="true"></i>
       <span class="dy-icon" aria-hidden="true">${ICONOS[l.id] ?? '🤪'}</span>
-      <span class="dy-kicker">LOCURA DEL DÍA</span>
+      <span class="dy-kicker">${tr('progreso.hoy.locura')}</span>
       <div class="dy-mad-name">${l.nombre}</div>
       <p>${l.texto}</p>
       ${ev ? `<div class="dy-event" style="--ec:${ev.color}"><b>${ev.nombre}</b><small>${ev.texto}</small></div>` : ''}
       <div class="dy-goal">
         <div class="dy-pips">${Array.from({ length: diario.LOCURA_VICTORIAS }, (_, i) => `<i class="${i < lp.victorias ? 'on' : ''}">${i < lp.victorias ? '★' : i + 1}</i>`).join('')}
           ${chestHTML('oro', 3.6)}</div>
-        <span>${lp.cobrado ? '¡Cofre cobrado!' : `${diario.LOCURA_VICTORIAS} victorias = cofre de oro`}</span>
+        <span>${tr(lp.cobrado ? 'progreso.hoy.cofreCobrado' : 'progreso.hoy.victoriasCofre', { n: diario.LOCURA_VICTORIAS })}</span>
       </div>
-      ${lp.listo ? '<button class="btn-big" data-act="madness-claim">¡COFRE DE ORO!</button>' : '<button class="btn-big" data-act="madness">¡A LA LOCURA!</button>'}`;
+      ${lp.listo ? `<button class="btn-big" data-act="madness-claim">${tr('progreso.hoy.cofreOro')}</button>` : `<button class="btn-big" data-act="madness">${tr('progreso.hoy.aLocura')}</button>`}`;
     this.root.querySelector('.dy-list').innerHTML = diario
       .todayChallenges()
       .map((r, i) => {
@@ -79,13 +80,13 @@ export class DailyScreen {
         const [icono, color] = TIPOS_RETO[r.id] ?? TIPO_GRUPO;
         const quedan = diario.CAMBIOS_POR_RETO - (r.cambios || 0);
         const foot = r.cobrado
-          ? '<b class="dy-done">✓ HECHO</b>'
+          ? `<b class="dy-done">${tr('progreso.hoy.hecho')}</b>`
           : r.hecho
-            ? `<button class="btn-big dy-claim" data-act="claim" data-i="${i}">¡COBRAR!</button>`
+            ? `<button class="btn-big dy-claim" data-act="claim" data-i="${i}">${tr('progreso.hoy.cobrar')}</button>`
             : quedan <= 0
-              ? '<small class="dy-nomore">Sin más cambios hoy</small>'
+              ? `<small class="dy-nomore">${tr('progreso.hoy.sinCambios')}</small>`
               : canShowAd('reto')
-                ? `<button class="btn-ad dy-reroll" data-act="reroll" data-i="${i}">${adLabel('CAMBIAR')}</button>`
+                ? `<button class="btn-ad dy-reroll" data-act="reroll" data-i="${i}">${adLabel(tr('progreso.hoy.cambiar'))}</button>`
                 : '';
         return `<div class="dy-card ${r.hecho ? 'ready' : ''} ${r.cobrado ? 'done' : ''}" style="--rc:${color}">
           <div class="dy-art"><i class="dy-halo" aria-hidden="true"></i><span aria-hidden="true">${icono}</span>
@@ -97,7 +98,7 @@ export class DailyScreen {
       .join('');
     const paso = 360 / tienda.RULETA.length;
     this.root.querySelector('.dy-extra').innerHTML =
-      `<button class="dy-wheel ${canSpin() ? 'ready' : ''}" data-act="wheel"><span class="dy-wheel-art" aria-hidden="true"><i style="background:conic-gradient(${tienda.RULETA.map((c, i) => `${c.color} ${i * paso}deg ${(i + 1) * paso}deg`).join(', ')})"></i></span><span class="dy-wheel-txt"><b>RULETA</b><small>${tienda.freeSpin() ? '¡GRATIS!' : canSpin() ? '▶ CON ANUNCIO' : 'MAÑANA MÁS'}</small></span></button>`;
+      `<button class="dy-wheel ${canSpin() ? 'ready' : ''}" data-act="wheel"><span class="dy-wheel-art" aria-hidden="true"><i style="background:conic-gradient(${tienda.RULETA.map((c, i) => `${c.color} ${i * paso}deg ${(i + 1) * paso}deg`).join(', ')})"></i></span><span class="dy-wheel-txt"><b>${tr('progreso.hoy.ruleta')}</b><small>${tienda.freeSpin() ? tr('progreso.hoy.gratis') : canSpin() ? tr('progreso.hoy.conAnuncio') : tr('progreso.hoy.mananaMas')}</small></span></button>`;
     const full = rem >= col.REMATES_COFRE;
     const quedan = col.REMATES_COFRE - rem;
     const fin = this.root.querySelector('.dy-finisher');
@@ -105,10 +106,10 @@ export class DailyScreen {
     fin.style.setProperty('--p', Math.min(1, rem / col.REMATES_COFRE));
     fin.innerHTML = `<i class="dy-fin-rays" aria-hidden="true"></i>
       <span class="dy-fin-art">${chestHTML('oro', 5.4)}</span>
-      <div><b>COFRE DE REMATES</b>
+      <div><b>${tr('progreso.hoy.cofreRemates')}</b>
       <span class="dy-slots" aria-hidden="true">${Array.from({ length: col.REMATES_COFRE }, (_, i) => `<i class="${i < rem ? 'on' : ''}">💥</i>`).join('')}</span>
-      <small>${full ? '¡Listo para abrir!' : `${quedan === 1 ? 'Falta 1 remate' : `Faltan ${quedan} remates`}`}</small></div>
-      ${full ? '<button class="dy-fin-open" data-act="finisher"><span class="btn-big">¡ABRIR!</span></button>' : ''}`;
+      <small>${full ? tr('progreso.hoy.listoAbrir') : tr('progreso.hoy.faltanRemates', { n: quedan })}</small></div>
+      ${full ? `<button class="dy-fin-open" data-act="finisher"><span class="btn-big">${tr('progreso.hoy.abrir')}</span></button>` : ''}`;
     this.tick();
   }
 
@@ -120,7 +121,7 @@ export class DailyScreen {
     if (act === 'finisher') openChest(col.openFinisherChest(), () => this.refresh());
     if (act === 'claim') {
       const r = diario.claimChallenge(i);
-      if (r) toast(`+${r.monedas} monedas · +${r.xp} XP${r.subeNivel ? ` · ¡NIVEL ${r.subeNivel}!` : ''}`);
+      if (r) toast(r.subeNivel ? tr('progreso.hoy.cobradoNivel', { n: r.monedas, xp: r.xp, nivel: r.subeNivel }) : tr('progreso.hoy.cobrado', { n: r.monedas, xp: r.xp }));
     }
     if (act === 'reroll' && (await showAd('reto'))) diario.rerollChallenge(i);
     this.refresh();

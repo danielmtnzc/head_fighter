@@ -3,6 +3,7 @@
 // Se para en su sitio con los brazos abiertos mientras ruge la grada. Rótulo de retransmisión
 // deportiva: rótulo inferior con «EN DIRECTO», barras que entran barriendo y escudos de equipo.
 import { Entrance, SEG, OUTLINE, P, lerp, rand, prog, write, badges, rect, circle, tone, noise } from './base.js';
+import { tr, pj } from '../i18n/index.js';
 
 const RUN = [0, 0.24];
 const SLIDE = [0.24, 0.86];
@@ -55,7 +56,7 @@ class KneeSlide extends Entrance {
     }
     if (this.cue('stop', SLIDE[1])) {
       p.x = home;
-      fx.text(home + dir * 70, -230, '¡OLÉ!', '#ffffff', 36, 0.7, -dir * 0.1);
+      fx.text(home + dir * 70, -230, tr('entrada.kneeSlide.ole'), '#ffffff', 36, 0.7, -dir * 0.1);
       tone({ type: 'sine', f: 1900, f2: 2300, dur: 0.18, vol: 0.12 });
       tone({ type: 'sine', f: 2300, f2: 1700, dur: 0.3, vol: 0.12, delay: 0.19 });
     }
@@ -107,7 +108,7 @@ class KneeSlide extends Entrance {
     rect(ctx, '#e63946', left, y - 64, 118 * live, 26, 3, 0);
     if (live > 0.9) {
       if (Math.floor(this.t * 3) % 2 === 0) circle(ctx, '#fff', left + 14, y - 51, 5, 0);
-      write(ctx, 'EN DIRECTO', left + 26, y - 50, { font: 'bebas', size: 22, color: '#fff', align: 'left' });
+      write(ctx, tr('entrada.kneeSlide.directo'),left + 26, y - 50, { font: 'bebas', size: 22, color: '#fff', align: 'left' });
     }
     // barra principal con el nombre
     const main = wipe(0.6);
@@ -135,7 +136,7 @@ class KneeSlide extends Entrance {
     ctx.clip();
     ctx.fillStyle = this.cfg.color;
     ctx.fillRect(left + 12, y + 22, bw - 60, 30);
-    write(ctx, (this.cfg.tagline || '').toUpperCase(), left + 24, y + 38, { font: 'bebas', size: 24, color: '#0d1b2a', align: 'left', maxW: bw - 90, spacing: 1 });
+    write(ctx, (pj(this.cfg, 'tagline') || '').toUpperCase(), left + 24, y + 38, { font: 'bebas', size: 24, color: '#0d1b2a', align: 'left', maxW: bw - 90, spacing: 1 });
     ctx.restore();
     // escudos de equipo
     if (this.t > 0.85) {

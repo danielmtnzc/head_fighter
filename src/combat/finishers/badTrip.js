@@ -5,6 +5,7 @@
 // farola pidiéndole perdón.
 import { Scene, scene, OUTLINE, lerp, rand, prog, ramp, backOut, text, label, circle, oval, rect, star, face, sfx } from './scene.js';
 import { variant } from '../../entrances/base.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const COLORS = ['#ff4f8b', '#ffd23f', '#3ddc97', '#3d9bff', '#b56bff', '#ff8a3d'];
 const THROW = 2.45; // lanza el cartón
@@ -45,19 +46,19 @@ class BadTrip extends Scene {
     if (this.cue('throw', THROW)) {
       this.hold('castThrow', { form });
       sfx.swing();
-      fx.text(w.x, this.headY(w) - 90, 'SACA LA LENGUA', '#ffd23f', 32, 0.7);
+      fx.text(w.x, this.headY(w) - 90, tr('remate.badTrip.sacaLengua'), '#ffd23f', 32, 0.7);
     }
     if (this.cue('gulp', GULP)) {
-      this.bonk({ color: '#ff4f8b', word: '¡GLUPS!', power: 1, flash: 0.6, freeze: 0.15 });
+      this.bonk({ color: '#ff4f8b', word: tr('remate.badTrip.gulp'), power: 1, flash: 0.6, freeze: 0.15 });
       this.hold('idle', { form });
     }
     if (this.cue('wow', GULP + 0.35)) {
       sfx.special();
-      fx.text(l.x, this.headY() - 90, '¿QUÉ PASA?', '#ffffff', 36, 0.8);
+      fx.text(l.x, this.headY() - 90, tr('remate.badTrip.quePasa'), '#ffffff', 36, 0.8);
     }
     if (this.cue('giants', GIANTS)) {
       sfx.boom();
-      fx.text(this.mid, -270, '¡JA, JA, JA!', '#3ddc97', 44, 0.8);
+      fx.text(this.mid, -270, tr('remate.badTrip.jaja'), '#3ddc97', 44, 0.8);
       this.match.camera.shake(10);
     }
     this.each('gum', GUM, SOBER - 0.25, 0.25, (i) => {
@@ -94,15 +95,15 @@ class BadTrip extends Scene {
     }
     if (this.cue('sorry', SORRY)) {
       sfx.land();
-      fx.text(l.x - dir * 20, this.headY() - 100, '¡PERDÓNAME!', '#ffffff', 44, 0.9, -dir * 0.05);
+      fx.text(l.x - dir * 20, this.headY() - 100, tr('remate.badTrip.perdoname'), '#ffffff', 44, 0.9, -dir * 0.05);
     }
-    if (this.cue('sniff', SORRY + 0.5)) fx.text(l.x + dir * 20, this.headY() - 60, 'snif...', '#7df9ff', 28, 0.7);
+    if (this.cue('sniff', SORRY + 0.5)) fx.text(l.x + dir * 20, this.headY() - 60, tr('remate.badTrip.snif'), '#7df9ff', 28, 0.7);
   }
 
   onWin() {
     this.hold('callGo', { form: this.coat });
     sfx.win();
-    this.fx.text(this.w.x, this.headY(this.w) - 90, 'SIGUIENTE', '#3ddc97', 34, 1.2);
+    this.fx.text(this.w.x, this.headY(this.w) - 90, tr('remate.badTrip.siguiente'), '#3ddc97', 34, 1.2);
   }
 
   // ------------------------------------------------------------ fondo
@@ -174,7 +175,7 @@ class BadTrip extends Scene {
       const cx = x - this.dir * 62; // la cruz, apartada de los textos
       rect(ctx, '#e9edf2', x - 95, -190, 190, 190, 4, 4);
       rect(ctx, '#14402a', x - 85, -180, 170, 34, 3, 2);
-      label(ctx, 'FARMACIA', x, -162, 24, '#7dffb0');
+      label(ctx, tr('remate.badTrip.farmacia'), x, -162, 24, '#7dffb0');
       rect(ctx, '#8fd6c0', x - 65, -128, 130, 128, 3, 3);
       const blink = Math.sin(this.t * 8) > -0.4 ? '#2fe07a' : '#12663a';
       rect(ctx, blink, cx - 9, -246, 18, 48, 2, 2.5);
@@ -301,13 +302,13 @@ class BadTrip extends Scene {
     ctx.stroke();
     ctx.setLineDash([]);
     face(ctx, this.w.cfg, 0, -s * 0.3, Math.min(70, s * 0.9), 'win', t, this.dir);
-    text(ctx, this.w.cfg.finisher.name.toUpperCase(), 0, H * 0.28, Math.min(58, s * 0.75), '#ffffff', -0.03, W - 30);
+    text(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), 0, H * 0.28, Math.min(58, s * 0.75), '#ffffff', -0.03, W - 30);
     ctx.restore();
   }
 
   /** Letras de colores que bailan. */
   drawTitle(ctx, view, pop) {
-    const str = '¡MENUDO VIAJE!';
+    const str = tr('remate.badTrip.menudoViaje');
     const size = Math.min(72, view.w * 0.085);
     ctx.save();
     ctx.translate(view.w / 2, view.h * 0.2);

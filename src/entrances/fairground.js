@@ -4,6 +4,7 @@
 // Rótulo de caseta: cartel de bombillas que se encienden en carrusel, cinta y entradas de feria.
 import { Entrance, SEG, OUTLINE, lerp, rand, prog, ramp, backOut, window01, write, badges, rect, circle, poly, tone, noise } from './base.js';
 import shotgun from '../combat/specials/shotgun.js';
+import { tr, pj } from '../i18n/index.js';
 
 const WALK = [0, 0.55];
 const PUMP = [0.62, 0.76];
@@ -49,7 +50,7 @@ class Fairground extends Entrance {
       tone({ type: 'square', f: 240, f2: 160, dur: 0.05, vol: 0.12 });
       p.pose.sx = 1.06;
       p.pose.sy = 0.95;
-      fx.text(home + dir * 20, -210, '¡CHAC!', '#fff', 22, 0.3, rand(-0.2, 0.2));
+      fx.text(home + dir * 20, -210, tr('entrada.fairground.chac'), '#fff', 22, 0.3, rand(-0.2, 0.2));
     });
     if (this.cue('duck', DUCK)) tone({ type: 'sine', f: 600, f2: 900, dur: 0.12, vol: 0.1 });
     if (this.cue('aim', AIM)) p.set('gunAim', { prop: shotgun.prop, expr: 'attack' });
@@ -63,7 +64,7 @@ class Fairground extends Entrance {
     if (this.cue('hit', FIRE + 0.08)) {
       const d = this.duck(t);
       fx.impact(d.x, -DUCK_Y, 2, sp.fx?.color || '#ff9f45');
-      fx.text(d.x, -DUCK_Y - 80, '¡PREMIO!', '#ffd23f', 40, 0.7, -dir * 0.12);
+      fx.text(d.x, -DUCK_Y - 80, tr('entrada.fairground.premio'), '#ffd23f', 40, 0.7, -dir * 0.12);
       for (let i = 0; i < 14; i++) fx.debris(d.x, -DUCK_Y, 1, ['#ff3d5a', '#ffd23f', '#7df9ff', '#fff'][i % 4], 420);
       [1568, 2093, 1568, 2093].forEach((f, i) => tone({ type: 'triangle', f, dur: 0.18, vol: 0.12, delay: i * 0.09 }));
     }
@@ -162,10 +163,10 @@ class Fairground extends Entrance {
     write(ctx, name, 0, 5, { font: 'circus', size: 54, color: '#d62828', maxW: bw - 70 });
     // cinta con la frase
     const ry = bh / 2 + 22;
-    const rw = Math.min(bw * 1.05, measureRibbon(ctx, this.cfg.tagline || '') + 70);
+    const rw = Math.min(bw * 1.05, measureRibbon(ctx, pj(this.cfg, 'tagline') || '') + 70);
     for (const s of [-1, 1]) poly(ctx, '#9b1b1b', [[s * rw / 2, ry - 14], [s * (rw / 2 + 26), ry - 14], [s * (rw / 2 + 16), ry], [s * (rw / 2 + 26), ry + 14], [s * rw / 2, ry + 14]], 3);
     rect(ctx, '#d62828', -rw / 2, ry - 17, rw, 34, 3, 3);
-    write(ctx, this.cfg.tagline || '', 0, ry, { font: 'circus', size: 19, color: '#fff1d6', maxW: rw - 30 });
+    write(ctx, pj(this.cfg, 'tagline') || '', 0, ry, { font: 'circus', size: 19, color: '#fff1d6', maxW: rw - 30 });
     // entradas de feria
     badges(ctx, this.cfg, 0, ry + 40, {
       font: 'circus', size: 17, align: 'center', short: true, padX: 14, h: 29, color: () => '#5a2a10',

@@ -1,6 +1,6 @@
 # Plan de la app Android (Capacitor + AdMob)
 
-**Estado (2026-12-08):** rama `app`. Hecha la fase 0 y parte de la 1 (Worker publicado en la app, `initializeAuth`, botón atrás, audio en segundo plano, pantalla completa y horizontal); APK de depuración probado en un Android 14 (combate a unos 61 fps, botón atrás, cuenta anónima y sala online contra la web); sin comprobar el audio en segundo plano ni el modo avión. Falta de la fase 1: Firebase y tipografías dentro de la app y revisar bordes seguros. Fase 2 programada e instalada, **sin probar el acceso con Google en el móvil**: app Android en Firebase (`1:349874552115:android:fbede651dad7f6a6255246`) con los SHA-1 y SHA-256 de depuración, `android/app/google-services.json` y `tokenGoogle` en `src/app.js`. Faltan en Firebase los SHA de la clave de subida y de la firma de Play. Apple sigue oculto en la app.
+**Estado (2026-12-08):** rama `app`. Hecha la fase 0 y parte de la 1 (Worker publicado en la app, `initializeAuth`, botón atrás, audio en segundo plano, pantalla completa y horizontal); APK de depuración probado en un Android 14 (combate a unos 61 fps, botón atrás, cuenta anónima y sala online contra la web); sin comprobar el audio en segundo plano ni el modo avión. Falta de la fase 1: Firebase y tipografías dentro de la app y revisar bordes seguros. Fase 2 programada e instalada, **sin probar el acceso con Google en el móvil**: app Android en Firebase (`1:349874552115:android:fbede651dad7f6a6255246`) con los SHA-1 y SHA-256 de depuración, `android/app/google-services.json` y `tokenGoogle` en `src/app.js`. Faltan en Firebase los SHA de la clave de subida y de la firma de Play. Apple sigue oculto en la app. Fase 3 programada y compilada (2026-12-10), **sin probar en un móvil**: ver «AdMob».
 
 Compilar: `npm run sync` y, en `android/`, `.\gradlew.bat assembleDebug` con `JAVA_HOME` en un JDK 21 y `ANDROID_HOME` en `%LOCALAPPDATA%\Android\Sdk`.
 
@@ -24,12 +24,27 @@ Decidido: la web es temporal y desaparecerá (no diseñar nada para ella); Andro
 | 5. Publicación interna | Icono (hecho) y splash; `android/keystore.properties` ignorado por git; AAB a prueba interna | Instalación desde Play |
 | 6. Ficha | Seguridad de datos, anuncios, ID de publicidad, público 14+, cuestionario de clasificación | — |
 
+## AdMob (fase 3)
+
+- Apps «Head Fighter» en AdMob, sin tienda vinculada (hasta añadir Play / App Store en AdMob, el servicio de anuncios va limitado):
+  - Android: app `ca-app-pub-7102180082835106~4481468071` (en `AndroidManifest.xml`), bloque `ca-app-pub-7102180082835106/1256538939`.
+  - iOS: app `ca-app-pub-7102180082835106~2290419001` (en `Info.plist`, `GADApplicationIdentifier`), bloque `ca-app-pub-7102180082835106/8967507999`.
+- Un solo bloque bonificado «Recompensa» por plataforma para todos los puntos; `BLOQUES` en `anunciosAdmob.js` elige por `Capacitor.getPlatform()`. El premio lo decide el juego (`AD_POINTS`), no AdMob.
+- Mensajes de consentimiento publicados en «Privacidad y mensajes» (2026-12-10): reglamentos europeos (uno por app, creados solos por AdMob, 32 idiomas con español, botón «No consentir» en todos los países, política `https://aevloop.com/privacy/head-fighter/`); estados de EE. UU. (las dos apps, inglés y español); explicativo del IDFA (solo iOS, inglés y español). Los muestra el SDK UMP; no hay código propio.
+- `src/anunciosAdmob.js`: consentimiento UMP → `initialize` (contenido máximo Teen) → carga un anuncio y precarga el siguiente tras cada uno; si falla, reintenta al minuto. `showRewardVideoAd` solo responde si se gana el premio, así que se espera a `Dismissed` y se mira si llegó `Reward`.
+- `ads.js` solo usa el proveedor simulado en el navegador; en la app no hay botones de anuncio hasta que AdMob tiene uno cargado (o nunca, sin consentimiento).
+- Botón ANUNCIOS de Ajustes (`btn-ads`): solo en la app y si Google pide ofrecer cambiar el consentimiento; abre su formulario.
+- `src/build.js` → `PRUEBA`. `tools/copiar-web.mjs` lo reescribe en `www/`: `PRUEBA = true` (bloque de prueba de Google) salvo con `PUBLICAR=1` (`$env:PUBLICAR='1'; npm run sync`), solo para la versión de Play. Con `PRUEBA = false` el aviso de privacidad cambia el texto de «anuncios de prueba» por el de AdMob.
+- Falta en AdMob: categorías bloqueadas, vincular las tiendas al publicar y `app-ads.txt` en aevloop.com.
+
 ## Fase 7. iPhone (después de Android)
 
 Reutiliza las fases 0 a 4. Se compila en Codemagic con Node 24 (el usuario está en Windows) y se prueba por TestFlight en un iPhone.
 
-- `npx cap add ios`, orientación horizontal y `codemagic.yaml`.
-- App iOS en Firebase (`GoogleService-Info.plist`) y en AdMob (ids propios de iOS, SKAdNetwork y ventana de seguimiento ATT).
+**Estado (2026-12-10):** generado `ios/` (`@capacitor/ios` 9, dependencias por Swift Package Manager, sin CocoaPods); `npm run sync` sincroniza Android e iOS. `Info.plist`: solo horizontal (también iPad, con `UIRequiresFullScreen`), región `es`, `GADApplicationIdentifier`, `NSUserTrackingUsageDescription` y los 50 `SKAdNetworkItems` de Google (lista del 30-01-2026; revisarla al publicar). Sin compilar nunca. **Bloqueante:** `@capacitor-firebase/authentication` llama a `FirebaseApp.configure()` al cargar, así que la app se cierra al abrir hasta que exista `ios/App/App/GoogleService-Info.plist` (app iOS en Firebase con el bundle `com.aevloop.headfighter`).
+
+- `codemagic.yaml` (hecho: `npx cap add ios` y orientación horizontal).
+- App iOS en Firebase (`GoogleService-Info.plist`). AdMob ya tiene app, bloque y mensaje del IDFA (ver «AdMob»); `Info.plist` ya configurado para AdMob.
 - **Acceso con Apple obligatorio** al ofrecer Google (norma 4.8): activar el proveedor en Firebase, la capacidad en el identificador de la app y `apple: true`; la clave la pone el usuario. Probar que borrar la cuenta revoca el permiso.
 - Ficha de App Store: privacidad de la app y clasificación por edad. Riesgo de rechazo por los remates con drogas y alcohol (1.4.3).
 

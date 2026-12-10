@@ -3,6 +3,7 @@
 // hacia atrás), da tres vueltas, se pimpla un chupito de un trago y tira el vaso a su espalda.
 // Rótulo de neón: los tubos se encienden a trompicones sobre una pared oscura.
 import { Entrance, SEG, OUTLINE, P, lerp, rand, prog, window01, write, badges, rect, tone, noise, sfx } from './base.js';
+import { tr, pj } from '../i18n/index.js';
 
 const SLIDE = [0, 0.78];
 const SPIN = [0.78, 0.98];
@@ -77,7 +78,7 @@ class Moonwalk extends Entrance {
     }
     if (this.cue('shot', SHOT)) {
       p.set('itemWind', { prop: shotGlass, expr: 'attack' });
-      fx.text(home + dir * 40, -230, '¿OTRO?', PINK, 30, 0.5, dir * 0.08);
+      fx.text(home + dir * 40, -230, tr('entrada.moonwalk.otroPregunta'), PINK, 30, 0.5, dir * 0.08);
     }
     if (this.cue('gulp', GULP)) {
       p.set(DRINK, { prop: shotGlass, expr: 'win' });
@@ -89,7 +90,7 @@ class Moonwalk extends Entrance {
       p.action.s.empty = true;
       const gx = home - dir * 90;
       for (let i = 0; i < 9; i++) fx.add({ type: 'chunk', x: gx + rand(-10, 10), y: -40, vx: rand(-200, 200) - dir * 120, vy: rand(-420, -120), rot: rand(6), vr: rand(-14, 14), life: 0.6, max: 0.6, size: rand(3, 7), color: 'rgba(210,235,255,0.9)', grav: 1500 });
-      fx.text(home + dir * 30, -240, '¡OTRO!', GREEN, 40, 0.55, -dir * 0.1);
+      fx.text(home + dir * 30, -240, tr('entrada.moonwalk.otroGrito'), GREEN, 40, 0.55, -dir * 0.1);
       sfx.glass();
     }
     if (this.cue('idle', 1.56)) p.set('idle', { expr: 'idle' });
@@ -175,13 +176,13 @@ class Moonwalk extends Entrance {
     const lit = (g) => {
       g.translate(0, -8); // el lienzo está centrado en y = 8
       neonText(g, this.cfg.name.toUpperCase(), 0, -18, 'neon', 58, GREEN, true, bw - 40);
-      neonText(g, this.cfg.tagline || '', 0, 34, 'righteous', 24, PINK, true, bw - 50);
+      neonText(g, pj(this.cfg, 'tagline') || '', 0, 34, 'righteous', 24, PINK, true, bw - 50);
     };
     // encendido del todo no cambia: se guarda en un lienzo (el halo tiene muchas pasadas)
     if (nameOn && tagOn && since > 0.45) this.sprite(ctx, 'neon', view, 0, 8, bw, 110, lit);
     else {
       neonText(ctx, this.cfg.name.toUpperCase(), 0, -18, 'neon', 58, GREEN, nameOn, bw - 40);
-      neonText(ctx, this.cfg.tagline || '', 0, 34, 'righteous', 24, PINK, tagOn, bw - 50);
+      neonText(ctx, pj(this.cfg, 'tagline') || '', 0, 34, 'righteous', 24, PINK, tagOn, bw - 50);
     }
     if (since > 0.5) {
       badges(ctx, this.cfg, 0, 65, {

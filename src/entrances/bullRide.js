@@ -3,6 +3,7 @@
 // voltereta y cae de pie en su sitio mientras el toro se marcha. Rótulo de cartel de toros.
 import { Entrance, OUTLINE, P, lerp, prog, ramp, write, badges, rect, sfx, tone, noise } from './base.js';
 import { drawBull } from '../characters/mounts.js';
+import { tr, pj } from '../i18n/index.js';
 
 const IN = [0, 0.7]; // llega el toro
 const LIE = 0.82; // se queda tumbado encima
@@ -90,13 +91,13 @@ class BullRide extends Entrance {
       noise({ dur: 0.09, vol: 0.3, freq: 220 });
       this.intro.cam.shake(6);
       fx.dust(bull.x, 0, 6);
-      if (i === 1) fx.text(home, -205, '¡MUUU!', '#ffffff', 36, 0.55, -0.12);
+      if (i === 1) fx.text(home, -205, tr('entrada.bullRide.muuu'), '#ffffff', 36, 0.55, -0.12);
     });
     if (this.cue('land', LAND)) {
       p.rest('win');
       p.expr = 'win';
       fx.dust(home, 0, 14);
-      fx.text(home, -230, '¡OLÉ!', '#ffc400', 52, 0.45);
+      fx.text(home, -230, tr('entrada.bullRide.ole'), '#ffc400', 52, 0.45);
       sfx.land();
       [523, 659, 784].forEach((f, i) => tone({ type: 'square', f, dur: 0.1, vol: 0.07, delay: i * 0.08 }));
     }
@@ -137,10 +138,10 @@ class BullRide extends Entrance {
     ctx.lineWidth = 6;
     ctx.strokeRect(-bw / 2 + 10, -108, bw - 20, 216);
     rect(ctx, '#b3121f', -bw / 2 + 18, -98, bw - 36, 34, 2, 0);
-    write(ctx, 'PLAZA DE MINAYA', 0, -80, { font: 'rye', size: 20, color: '#ffd23f', maxW: bw - 50 });
+    write(ctx, tr('entrada.bullRide.plaza'),0, -80, { font: 'rye', size: 20, color: '#ffd23f', maxW: bw - 50 });
     write(ctx, this.cfg.name.toUpperCase(), 0, -26, { font: 'rye', size: 66, color: '#b3121f', stroke: OUTLINE, line: 6, maxW: bw - 44 });
     rect(ctx, '#ffc400', -bw / 2 + 18, 14, bw - 36, 6, 0, 0);
-    write(ctx, (this.cfg.tagline || '').toUpperCase(), 0, 44, { font: 'rye', size: 16, color: '#2a1710', maxW: bw - 44 });
+    write(ctx, (pj(this.cfg, 'tagline') || '').toUpperCase(), 0, 44, { font: 'rye', size: 16, color: '#2a1710', maxW: bw - 44 });
     badges(ctx, this.cfg, 0, 82, { font: 'rye', size: 13, align: 'center', short: true, padX: 10, h: 26, color: () => '#fff' });
     ctx.restore();
   }

@@ -3,6 +3,7 @@
 // una bola de fuego), vuelve a entrar y cae sobre el rival, que queda hincado en el suelo
 // hasta el cuello en medio del cráter. El sismógrafo se vuelve loco.
 import { Scene, scene, OUTLINE, FONT, lerp, rand, prog, ramp, backOut, text, label, circle, oval, rect, poly, face, drawFighter, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const JUMP = 2.85;
 const SPACE = 3.3; // corte al espacio
@@ -171,7 +172,7 @@ class Meteor extends Scene {
       ctx.save();
       ctx.translate(l.x, this.headY() - 95);
       ctx.scale(s, s);
-      text(ctx, '¡!', 0, 0, 70, '#ff3d5a');
+      text(ctx, tr('remate.meteor.alarma'), 0, 0, 70, '#ff3d5a');
       ctx.restore();
     }
     if (t >= this.hitAt) {
@@ -265,7 +266,7 @@ class Meteor extends Scene {
     ctx.translate(-this.w.x, -this.w.y);
     drawFighter(ctx, this.w);
     ctx.restore();
-    label(ctx, close ? 'ENTRANDO EN LA ATMÓSFERA...' : 'ÓRBITA TERRESTRE', 24, view.h - 34, 26, '#ffffff', { align: 'left' });
+    label(ctx, close ? tr('remate.meteor.entrando') : tr('remate.meteor.orbita'),24, view.h - 34, 26, '#ffffff', { align: 'left' });
   }
 
   /** Radar que detecta el objeto que se acerca. */
@@ -309,9 +310,9 @@ class Meteor extends Scene {
     ctx.save();
     ctx.globalAlpha = (1 - out) * ramp(t, 1.0, 1.2);
     const tx = view.w * 0.68;
-    text(ctx, '¡QUE VOY!', tx, view.h * 0.4, 76, '#ffffff', -0.05, view.w * 0.5);
-    text(ctx, this.w.cfg.finisher.name.toUpperCase(), tx, view.h * 0.53, 38, '#50ff8c', -0.05, view.w * 0.5);
-    label(ctx, Math.floor(t * 3) % 2 ? 'OBJETO NO IDENTIFICADO' : '', tx, view.h * 0.63, 22, '#50ff8c', { font: 'bold monospace' });
+    text(ctx, tr('remate.meteor.queVoy'),tx, view.h * 0.4, 76, '#ffffff', -0.05, view.w * 0.5);
+    text(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), tx, view.h * 0.53, 38, '#50ff8c', -0.05, view.w * 0.5);
+    label(ctx, Math.floor(t * 3) % 2 ? tr('remate.meteor.objeto') : '', tx, view.h * 0.63, 22, '#50ff8c', { font: 'bold monospace' });
     ctx.restore();
   }
 
@@ -343,8 +344,8 @@ class Meteor extends Scene {
       ctx.lineTo(x, Math.sin(x * 0.9 + this.t * 30) * amp * (0.5 + Math.random() * 0.5));
     }
     ctx.stroke();
-    text(ctx, '¡ENTERRADO!', 0, -6, 66, '#2ec4b6', -0.03, W - 40);
-    label(ctx, 'MAGNITUD 10 · ESCALA RICHTER', 0, 44, 20, '#d6402c', { maxW: W - 40 });
+    text(ctx, tr('remate.meteor.enterrado'),0, -6, 66, '#2ec4b6', -0.03, W - 40);
+    label(ctx, tr('remate.meteor.magnitud'),0, 44, 20, '#d6402c', { maxW: W - 40 });
     ctx.restore();
   }
 }

@@ -3,6 +3,7 @@
 // sale rebotando fuera de plano y se estrella (¡CATAPUM!) mientras él, sin mirar, se cruje los
 // nudillos. Rótulo: una señal de «peligro, tractores» abollada con su nombre en una chapa.
 import { Entrance, OUTLINE, P, lerp, rand, prog, ramp, backOut, write, badges, rect, circle, poly, tone, noise } from './base.js';
+import { tr, pj } from '../i18n/index.js';
 
 const DRIVE = [0, 0.55];
 const HIT = 0.55;
@@ -52,11 +53,11 @@ class Tractor extends Entrance {
       this.seat();
       if (Math.random() < 0.8) fx.dust(this.tx - dir * 70, 0, 2, -dir);
     }
-    if (this.cue('yeah', 0.22)) fx.text(home - dir * 190, -230, '¡YIIIHA!', '#ffd23f', 40, 0.4, -dir * 0.1);
+    if (this.cue('yeah', 0.22)) fx.text(home - dir * 190, -230, tr('entrada.tractor.yiiiha'), '#ffd23f', 40, 0.4, -dir * 0.1);
     if (this.cue('hit', HIT)) {
       p.set(FLY, { expr: 'attack', rate: 40 });
       this.from = { x: p.x, y: p.y };
-      fx.text(rock, -70, '¡CLONC!', '#ffffff', 40, 0.45, dir * 0.15);
+      fx.text(rock, -70, tr('entrada.tractor.clonc'), '#ffffff', 40, 0.45, dir * 0.15);
       fx.debris(rock, -14, 10, '#8d8478', 420);
       fx.flash('#fff', 0.35);
       this.intro.cam.shake(16);
@@ -91,7 +92,7 @@ class Tractor extends Entrance {
     }
     if (this.cue('stand', LAND + 0.16)) p.set(GRIP, { expr: 'win', rate: 18 });
     if (this.cue('boom', BOOM)) {
-      fx.text(home - dir * 250, -150, '¡CATAPUM!', '#ff8a3d', 46, 0.6, dir * 0.08);
+      fx.text(home - dir * 250, -150, tr('entrada.tractor.catapum'), '#ff8a3d', 46, 0.6, dir * 0.08);
       for (const c of ['#c0392b', '#3a3f4a', '#ffd23f']) fx.debris(home - dir * 360, -80, 8, c, 620);
       this.intro.cam.shake(20);
       noise({ dur: 0.55, vol: 0.55, freq: 260 });
@@ -99,7 +100,7 @@ class Tractor extends Entrance {
     }
     this.each('knuckle', CRACK[0], CRACK[1], 0.2, (i) => {
       p.set(SQUEEZE, { expr: 'win', rate: 50 });
-      fx.text(home + dir * (i ? 55 : -20), p.headY - 80 - i * 18, '¡CRAC!', '#ffffff', 28, 0.4, (i ? 1 : -1) * 0.15);
+      fx.text(home + dir * (i ? 55 : -20), p.headY - 80 - i * 18, tr('entrada.tractor.crac'), '#ffffff', 28, 0.4, (i ? 1 : -1) * 0.15);
       noise({ dur: 0.05, vol: 0.35, freq: 2600, type: 'highpass' });
     });
     this.each('ease', CRACK[0] + 0.1, CRACK[1] + 0.1, 0.2, () => p.set(GRIP, { expr: 'win', rate: 30 }));
@@ -185,7 +186,7 @@ class Tractor extends Entrance {
     poly(ctx, '#ffd23f', [[-pw / 2, 24], [-pw * 0.18, 30], [pw / 2, 22], [pw / 2 - 6, 104], [pw * 0.22, 96], [-pw / 2 + 4, 102]], 5);
     for (const [bx, by] of [[-pw / 2 + 16, 40], [pw / 2 - 18, 38], [-pw / 2 + 18, 86], [pw / 2 - 20, 86]]) circle(ctx, '#8d939e', bx, by, 4.5, 2);
     write(ctx, this.cfg.name.toUpperCase(), 0, 54, { font: 'stencil', size: 46, color: '#14161c', maxW: pw - 70 });
-    write(ctx, (this.cfg.tagline || '').toUpperCase(), 0, 84, { font: 'stencil', size: 17, color: '#14161c', maxW: pw - 50 });
+    write(ctx, (pj(this.cfg, 'tagline') || '').toUpperCase(), 0, 84, { font: 'stencil', size: 17, color: '#14161c', maxW: pw - 50 });
     ctx.restore();
     if (this.t > LAND + 0.34) {
       ctx.save();

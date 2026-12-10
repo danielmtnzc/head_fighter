@@ -1,19 +1,21 @@
 // Anuncios con recompensa. Solo se muestran cuando el jugador pulsa un botón que lo dice y siempre
-// dan algo a cambio. De momento el proveedor es simulado (una pantalla propia con cuenta atrás);
-// para enchufar uno real (AdMob en la app, por ejemplo) basta con `setAdProvider` y la misma interfaz.
+// dan algo a cambio. En el navegador el proveedor es simulado (una pantalla propia con cuenta atrás);
+// en la app es AdMob (`anunciosAdmob.js`, lo enchufa main.js con `setAdProvider`).
 // Puntos y topes: docs/claude/plan-enganche.md → «Puntos de anuncio».
 import { adsToday, adsTodayTotal, countAd } from './progreso.js';
+import { NATIVA } from './app.js';
+import { tr } from './i18n/index.js';
 
 /** Puntos de anuncio: tope diario de cada uno. Los de fases futuras ya están definidos. */
 export const AD_POINTS = {
-  doblar: { tope: 5, premio: 'x2 monedas' },
-  racha: { tope: 1, premio: 'Salvar la racha' },
-  acelerar: { tope: 3, premio: 'Cofre 30 min antes' },
-  probar: { tope: 3, premio: 'Probar un luchador' },
-  continuar: { tope: 2, premio: 'Seguir en el arcade' },
-  reto: { tope: 9, premio: 'Cambiar un reto' },
-  ruleta: { tope: 3, premio: 'Otra tirada de la ruleta' },
-  tienda: { tope: 3, premio: 'Monedas gratis' },
+  doblar: { tope: 5, premio: tr('anuncios.premio.doblar') },
+  racha: { tope: 1, premio: tr('anuncios.premio.racha') },
+  acelerar: { tope: 3, premio: tr('anuncios.premio.acelerar') },
+  probar: { tope: 3, premio: tr('anuncios.premio.probar') },
+  continuar: { tope: 2, premio: tr('anuncios.premio.continuar') },
+  reto: { tope: 9, premio: tr('anuncios.premio.reto') },
+  ruleta: { tope: 3, premio: tr('anuncios.premio.ruleta') },
+  tienda: { tope: 3, premio: tr('anuncios.premio.tienda') },
 };
 export const TOPE_TOTAL = 30;
 
@@ -55,10 +57,10 @@ export const isShowingAd = () => showing;
 
 // ------------------------------------------------------------ proveedor simulado
 const FAKE_ADS = [
-  { marca: 'JAMONES EL CABEZÓN', lema: 'Curado 36 meses. Como tus rencores.', color: '#ff3d5a' },
-  { marca: 'BOTIJO TURBO 3000', lema: 'Refresca el doble. Pega el triple.', color: '#2fbf71' },
-  { marca: 'GIMNASIO LA TORTA', lema: 'Primera clase gratis. La segunda, también duele.', color: '#3a86ff' },
-  { marca: 'CHURRERÍA EL REMATE', lema: 'Combo de tres porras: arriba, abajo, especial.', color: '#ffd23f' },
+  { marca: tr('anuncios.falso.jamones.marca'), lema: tr('anuncios.falso.jamones.lema'), color: '#ff3d5a' },
+  { marca: tr('anuncios.falso.botijo.marca'), lema: tr('anuncios.falso.botijo.lema'), color: '#2fbf71' },
+  { marca: tr('anuncios.falso.gimnasio.marca'), lema: tr('anuncios.falso.gimnasio.lema'), color: '#3a86ff' },
+  { marca: tr('anuncios.falso.churreria.marca'), lema: tr('anuncios.falso.churreria.lema'), color: '#ffd23f' },
 ];
 const AD_SECONDS = 5;
 
@@ -77,13 +79,13 @@ export function simulatedProvider({ seconds = AD_SECONDS } = {}) {
         el.className = 'ad-sim';
         el.style.setProperty('--ac', ad.color);
         el.innerHTML = `
-          <div class="ad-card" role="dialog" aria-label="Anuncio de prueba">
-            <span class="ad-tag">ANUNCIO DE PRUEBA</span>
-            <button class="ad-close" aria-label="Cerrar anuncio">✕</button>
+          <div class="ad-card" role="dialog" aria-label="${tr('anuncios.prueba.aria')}">
+            <span class="ad-tag">${tr('anuncios.prueba.etiqueta')}</span>
+            <button class="ad-close" aria-label="${tr('anuncios.prueba.cerrarAria')}">✕</button>
             <div class="ad-brand">${ad.marca}</div>
             <p class="ad-claim">${ad.lema}</p>
             <div class="ad-foot">
-              <span class="ad-prize">Premio: ${AD_POINTS[point]?.premio ?? ''}</span>
+              <span class="ad-prize">${tr('anuncios.prueba.premio', { premio: AD_POINTS[point]?.premio ?? '' })}</span>
               <button class="ad-collect btn-big" disabled><span class="ad-count">${seconds}</span></button>
             </div>
           </div>`;
@@ -96,7 +98,7 @@ export function simulatedProvider({ seconds = AD_SECONDS } = {}) {
           if (left > 0) return void (counter.textContent = left);
           clearInterval(timer);
           collect.disabled = false;
-          counter.textContent = '¡RECOGER!';
+          counter.textContent = tr('anuncios.prueba.recoger');
           el.classList.add('done');
         }, 1000);
         const close = (rewarded) => {
@@ -110,4 +112,5 @@ export function simulatedProvider({ seconds = AD_SECONDS } = {}) {
   };
 }
 
-setAdProvider(simulatedProvider());
+// en la app no hay anuncios hasta que AdMob tenga uno cargado (main.js)
+if (!NATIVA) setAdProvider(simulatedProvider());

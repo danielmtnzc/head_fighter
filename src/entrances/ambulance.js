@@ -5,6 +5,7 @@
 import { Entrance, OUTLINE, lerp, prog, ramp, backOut, variant, write, badges, rect, circle, tone, noise, sfx } from './base.js';
 import { drawBicho } from '../characters/bichos.js';
 import { SpeechBubble } from '../combat/specials/bubble.js';
+import { tr, pj } from '../i18n/index.js';
 
 const DRIVE = [0, 0.52];
 const OPEN = 0.6;
@@ -80,7 +81,7 @@ class Ambulance extends Entrance {
     if (this.cue('shout', SHOUT)) {
       p.set('callGo', { form: this.coat, expr: 'attack' });
       sfx.whistle();
-      this.bubble = new SpeechBubble(p, '¡FIIIRMES!', 0.72);
+      this.bubble = new SpeechBubble(p, tr('entrada.ambulance.fiiirmes'), 0.72);
       this.intro.cam.shake(14);
     }
     if (this.cue('snap', LINE[1])) noise({ dur: 0.07, vol: 0.45, freq: 900 });
@@ -254,9 +255,9 @@ class Ambulance extends Entrance {
     rect(ctx, '#c8ccd4', -34, -ph / 2 - 22, 68, 22, 6, 3);
     ctx.fillStyle = '#e63946';
     ctx.fillRect(-pw / 2 + 2, -ph / 2 + 8, pw - 4, 24);
-    write(ctx, 'INFORME DE URGENCIAS', 0, -ph / 2 + 21, { font: 'oswald', size: 17, color: '#fff', spacing: 2, maxW: pw - 30 });
+    write(ctx, tr('entrada.ambulance.informe'),0, -ph / 2 + 21, { font: 'oswald', size: 17, color: '#fff', spacing: 2, maxW: pw - 30 });
     write(ctx, this.cfg.name.toUpperCase(), 0, -12, { font: 'stencil', size: 54, color: '#14231a', maxW: pw - 40, spacing: 6 });
-    write(ctx, this.cfg.tagline || '', 0, 28, { font: 'oswald', size: 18, color: '#46542a', maxW: pw - 34 });
+    write(ctx, pj(this.cfg, 'tagline') || '', 0, 28, { font: 'oswald', size: 18, color: '#46542a', maxW: pw - 34 });
     badges(ctx, this.cfg, 0, 55, { font: 'oswald', size: 14, align: 'center', short: true, padX: 10, h: 22, color: () => OUTLINE });
     if (this.t >= STAMP) {
       // sello que cae sobre el informe
@@ -270,7 +271,7 @@ class Ambulance extends Entrance {
       ctx.strokeStyle = '#c1121f';
       ctx.lineWidth = 4;
       ctx.strokeRect(-124, -16, 248, 32);
-      write(ctx, 'APTA PARA EL COMBATE', 0, 1, { font: 'stencil', size: 19, color: '#c1121f', maxW: 236 });
+      write(ctx, tr('entrada.ambulance.apta'),0, 1, { font: 'stencil', size: 19, color: '#c1121f', maxW: 236 });
     }
     ctx.restore();
   }

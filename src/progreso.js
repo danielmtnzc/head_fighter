@@ -4,6 +4,7 @@
 // Plan y economía: docs/claude/plan-enganche.md.
 
 import { limpiarFicha } from './characters/piezas.js';
+import { tr } from './i18n/index.js';
 
 // Las ramas de prueba (…/ramas/<rama>/) comparten dominio con la web de los amigos (main y progreso):
 // cada una guarda aparte, partiendo de una copia, para que un guardado más nuevo no les afecte.
@@ -284,29 +285,29 @@ export function recordMatch(c) {
     if (lvl) lvl.victorias++;
     racha.actual++;
     racha.mejor = Math.max(racha.mejor, racha.actual);
-    add('Victoria', modo === 'online' ? REWARDS.online.victoria : REWARDS.local.victoria[lv]);
+    add(tr('datos.premio.victoria'), modo === 'online' ? REWARDS.online.victoria : REWARDS.local.victoria[lv]);
     if (c.remate) {
       st.remates++;
-      add('Remate', REWARDS.remate);
+      add(tr('datos.premio.remate'), REWARDS.remate);
     }
     if (c.perfecta) {
       st.perfectas++;
-      add('¡Perfecta!', REWARDS.perfecta);
+      add(tr('datos.premio.perfecta'), REWARDS.perfecta);
     }
-    if (racha.actual >= 2) add(`Racha x${racha.actual}`, Math.min(REWARDS.rachaMax, (racha.actual - 1) * REWARDS.rachaPaso));
+    if (racha.actual >= 2) add(tr('datos.premio.racha', { n: racha.actual }), Math.min(REWARDS.rachaMax, (racha.actual - 1) * REWARDS.rachaPaso));
     if (!data.dia.primeraVictoria) {
       data.dia.primeraVictoria = true;
-      add('1.ª del día', REWARDS.primeraDelDia);
+      add(tr('datos.premio.primera'), REWARDS.primeraDelDia);
     }
   } else if (c.resultado === 'derrota') {
     st.derrotas++;
     if (abandono) st.abandonos++;
     racha.actual = 0;
-    if (!abandono) add('Derrota', modo === 'online' ? REWARDS.online.derrota : REWARDS.local.derrota[lv]);
+    if (!abandono) add(tr('datos.premio.derrota'), modo === 'online' ? REWARDS.online.derrota : REWARDS.local.derrota[lv]);
   } else {
     st.empates++;
     const win = modo === 'online' ? REWARDS.online.victoria : REWARDS.local.victoria[lv];
-    add('Empate', Math.ceil(win / 2));
+    add(tr('datos.premio.empate'), Math.ceil(win / 2));
   }
   const monedas = desglose.reduce((s, d) => s + d.monedas, 0);
   data.monedas += monedas;
@@ -359,6 +360,21 @@ export function countAd(point) {
   data.dia.anuncios[point] = (data.dia.anuncios[point] || 0) + 1;
   data.anuncios.vistos++;
   save();
+}
+
+/**
+ * Progreso nuevo de invitado, al cerrar sesión: el de la cuenta no pasa a la siguiente. Se quedan los ajustes
+ * del dispositivo (con `ajustes` encima) y el día, para que salir no reinicie los topes de anuncios ni los premios diarios.
+ */
+export function empezarDeCero(ajustes) {
+  data = { ...blank(), dia: data.dia, ajustes: { ...data.ajustes, ...ajustes } };
+  save();
+}
+
+/** Sin nada jugado ni ganado: lo que queda tras cerrar sesión. */
+export function esNuevo() {
+  const d = get();
+  return d.nivel === 1 && d.xp === 0 && d.monedasTotal === 0 && d.local.partidas === 0 && d.online.partidas === 0;
 }
 
 // para depurar desde la consola: HF.progreso

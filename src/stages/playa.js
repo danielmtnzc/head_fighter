@@ -1,6 +1,7 @@
 // ESCENARIO: "La Playa" — mediodía con mar, velero, gaviotas, palmeras y sombrillas.
 import { FONT, OUTLINE } from '../config.js';
 import { rng, mod, sky, layer, circle, polygon, ground, posts } from './common.js';
+import { tr } from '../i18n/index.js';
 
 const r = rng(12);
 const CLOUDS = Array.from({ length: 9 }, (_, i) => ({ x: i * 390 + r() * 150, y: -250 - r() * 130, s: 0.6 + r() * 0.7 }));
@@ -32,7 +33,7 @@ function palm(ctx, x, h, lean, t) {
 
 export default {
   id: 'playa',
-  name: 'La Playa',
+  name: tr('datos.escenario.playa'),
 
   drawBackground(ctx, view, cam, t) {
     sky(ctx, view, [[0, '#1565c0'], [0.55, '#56b4f0'], [1, '#d8f3ff']]);

@@ -3,6 +3,7 @@
 // levanta con el puño arriba devolviendo un rayo al cielo. Rótulo eléctrico e inclinado, con un
 // zigzag que se dibuja bajo el nombre.
 import { Entrance, SEG, OUTLINE, P, lerp, rand, prog, ramp, window01, write, badges, paintPuppet, tone, noise } from './base.js';
+import { pj } from '../i18n/index.js';
 
 const STRIKE = 0.34;
 const RISE = 0.64;
@@ -163,7 +164,7 @@ class Thunder extends Entrance {
       ctx.stroke();
     }
     ctx.restore();
-    write(ctx, this.cfg.tagline || '', 0, 98, { font: 'audiowide', size: 24, color: '#fff', stroke: OUTLINE, line: 6, maxW: w, skew: -0.18 });
+    write(ctx, pj(this.cfg, 'tagline') || '', 0, 98, { font: 'audiowide', size: 24, color: '#fff', stroke: OUTLINE, line: 6, maxW: w, skew: -0.18 });
     badges(ctx, this.cfg, 0, 138, {
       font: 'audiowide', size: 17, align: 'center', short: true,
       chip: (cx, g, bx, by, bw, bh) => {

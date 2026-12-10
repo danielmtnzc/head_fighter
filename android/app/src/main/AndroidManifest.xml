@@ -33,6 +33,11 @@
 
         </activity>
 
+        <!-- App de AdMob (docs/claude/plan-app.md) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-7102180082835106~4481468071"/>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

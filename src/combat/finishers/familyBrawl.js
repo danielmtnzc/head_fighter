@@ -3,6 +3,7 @@
 // estampida, se monta la nube de pelea, lo mantean con una manta... y a la tercera lo
 // sueltan para posar en la foto de familia, que sale como una polaroid. El rival, de morros.
 import { Scene, scene, OUTLINE, FONT, lerp, rand, prog, ramp, backOut, pick, text, label, shape, circle, rect, star, face, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const CHARGE = 2.6;
 const CLOUD = 3.5;
@@ -11,9 +12,9 @@ const HOP = 0.55;
 const DROP = 6.75; // cae de morros
 const CREW = 8;
 const CAPTIONS = [
-  [2.45, 3.45, '¡LLEGAN LOS PRIMOS!'],
-  [3.5, 4.9, '¡SE LIÓ PARDA!'],
-  [4.95, 6.6, 'Y A LA DE TRES...'],
+  [2.45, 3.45, tr('remate.familyBrawl.llegan')],
+  [3.5, 4.9, tr('remate.familyBrawl.seLio')],
+  [4.95, 6.6, tr('remate.familyBrawl.yDeTres')],
 ];
 
 class FamilyBrawl extends Scene {
@@ -90,7 +91,7 @@ class FamilyBrawl extends Scene {
     this.each('punch', CLOUD, TOSS - 0.1, 0.13, (i) => {
       this.bonk({
         x: this.to.l + rand(-100, 100), y: rand(-160, -20), color: pick(['#ff3d5a', '#ffd23f', '#3d6bff']), freeze: 0, flash: 0,
-        word: i % 2 === 0 ? pick(['¡PUM!', '¡TOMA!', '¡AY!', '¡PLAF!', '¡CATAPUM!']) : '', sound: true,
+        word: i % 2 === 0 ? pick([tr('remate.familyBrawl.pum'), tr('remate.familyBrawl.toma'), tr('remate.familyBrawl.ay'), tr('remate.familyBrawl.plaf'), tr('remate.familyBrawl.catapum')]) : '', sound: true,
       });
     });
     // manteo: dos botes y el tercero, sin manta
@@ -109,15 +110,15 @@ class FamilyBrawl extends Scene {
     }
     this.each('hop', TOSS, TOSS + HOP * 2, HOP, (i) => {
       sfx.jump();
-      fx.text(l.x, -300, ['¡UNA!', '¡DOS!', '¡Y TRES!'][i], '#ffd23f', 54, 0.6, 0);
+      fx.text(l.x, -300, [tr('remate.familyBrawl.una'), tr('remate.familyBrawl.dos'), tr('remate.familyBrawl.yTres')][i], '#ffd23f', 54, 0.6, 0);
     });
     if (this.cue('throw', this.hitAt)) {
-      fx.text(this.w.x, -250, '¡FOTO!', '#ffffff', 50, 0.9);
+      fx.text(this.w.x, -250, tr('remate.familyBrawl.foto'), '#ffffff', 50, 0.9);
       sfx.shoot();
     }
     if (this.cue('plaf', DROP)) {
       fx.dust(l.x, 0, 16);
-      fx.text(l.x, -120, '¡PLAF!', '#ff3d5a', 64, 1, 0);
+      fx.text(l.x, -120, tr('remate.familyBrawl.plaf'), '#ff3d5a', 64, 1, 0);
       this.match.camera.shake(22);
       this.freeze = 0.2;
       sfx.boom();
@@ -215,7 +216,7 @@ class FamilyBrawl extends Scene {
       if (i % 3 === 0) star(ctx, x, y, 22, 9, 5, '#ffd23f', t * 5);
       else circle(ctx, i % 3 === 1 ? '#f2c3a2' : '#e9edf2', x, y, 14);
     }
-    text(ctx, '¡#@*!', Math.sin(t * 23) * 12, Math.cos(t * 19) * 8, 40, '#ff3d5a', Math.sin(t * 9) * 0.2);
+    text(ctx, '¡#@*!',Math.sin(t * 23) * 12, Math.cos(t * 19) * 8, 40, '#ff3d5a', Math.sin(t * 9) * 0.2);
     ctx.restore();
   }
 
@@ -302,7 +303,7 @@ class FamilyBrawl extends Scene {
         ctx.lineTo(10, by + 90);
         ctx.lineTo(24, by + 44);
       }, 4);
-      text(ctx, '¡PRIMOS, VENID!', 0, by, 40, '#ff3d5a', -0.04, pw * 0.74);
+      text(ctx, tr('remate.familyBrawl.primosVenid'), 0, by, 40, '#ff3d5a', -0.04, pw * 0.74);
     });
     panel(B, 1.15, '#ffcf6e', (pw, ph) => {
       const crew = this.w.cfg.special.params.crew;
@@ -321,12 +322,12 @@ class FamilyBrawl extends Scene {
         }
         face(ctx, cfg, x, 10, Math.min(44, pw * 0.1), 'attack', t + i, 1);
       }
-      label(ctx, 'MIENTRAS TANTO, EN EL BARRIO...', -pw / 2 + 12, -ph / 2 + 22, 22, OUTLINE, { align: 'left', maxW: pw - 24 });
+      label(ctx, tr('remate.familyBrawl.mientras'), -pw / 2 + 12, -ph / 2 + 22, 22, OUTLINE, { align: 'left', maxW: pw - 24 });
     });
     panel(C, 1.45, '#ff3d5a', (pw, ph) => {
       star(ctx, 0, 0, Math.min(pw, ph * 1.6) * 0.42, Math.min(pw, ph * 1.6) * 0.26, 14, '#ffe45c', t);
-      text(ctx, '¡¡VAMOS!!', 0, -6, Math.min(70, pw * 0.16), '#ff3d5a', -0.08);
-      label(ctx, this.w.cfg.finisher.name.toUpperCase(), 0, ph * 0.33, 22, '#ffffff', { maxW: pw * 0.8 });
+      text(ctx, tr('remate.familyBrawl.vamos'), 0, -6, Math.min(70, pw * 0.16), '#ff3d5a', -0.08);
+      label(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), 0, ph * 0.33, 22, '#ffffff', { maxW: pw * 0.8 });
     });
     ctx.restore();
   }
@@ -350,7 +351,7 @@ class FamilyBrawl extends Scene {
     ctx.lineWidth = 4;
     ctx.strokeStyle = OUTLINE;
     ctx.stroke();
-    text(ctx, '¡FAMILIA!', 0, H / 2 - bottom / 2, 64, '#3d6bff', -0.04, W * 0.6);
+    text(ctx, tr('remate.familyBrawl.familia'), 0, H / 2 - bottom / 2, 64, '#3d6bff', -0.04, W * 0.6);
     ctx.restore();
   }
 }

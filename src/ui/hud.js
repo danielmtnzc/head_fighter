@@ -1,6 +1,7 @@
 // HUD de combate (DOM): retratos, nombres, barras de vida con "fantasma" de daño,
 // energía del especial, temporizador y rótulos (3, 2, 1, ¡PELEA!, ¡K.O.!).
 import { drawHead } from '../characters/heads.js';
+import { tr, pj } from '../i18n/index.js';
 
 export class Hud {
   constructor() {
@@ -33,12 +34,12 @@ export class Hud {
     match.fighters.forEach((f, i) => {
       const s = this.sides[i];
       s.el.classList.toggle('mine', i === you);
-      const player = you === null ? '' : i === you ? names[0] || 'TÚ' : names[1];
+      const player = you === null ? '' : i === you ? names[0] || tr('partida.tu') : names[1];
       if (player) s.name.dataset.player = player;
       else delete s.name.dataset.player;
       s.el.style.setProperty('--c', f.cfg.color);
       s.name.textContent = f.cfg.name;
-      s.enLabel.textContent = f.cfg.special.name;
+      s.enLabel.textContent = pj(f.cfg, 'special.name');
       s.ghostV = 1;
       s.delay = 0;
     });

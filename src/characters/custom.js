@@ -51,6 +51,8 @@ export function buildCustom(raw) {
     finisher: { ...REMATES[f.remate] },
     entrance: f.entrada,
     special: structuredClone(ULTIS[f.ulti]),
+    // para traducir sus textos (src/i18n/index.js, pj)
+    ref: { ulti: f.ulti, remate: f.remate, estilo: f.estilo, estiloNombre: ESTILOS[f.estilo].nombre },
   };
 }
 

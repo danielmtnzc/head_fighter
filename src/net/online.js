@@ -28,6 +28,7 @@ import { ROSTER } from '../characters/roster.js';
 import { buildCustom, LUCHADOR_PROPIO } from '../characters/custom.js';
 import { mostrable } from '../nombreUsuario.js';
 import { ESTILOS, ULTIS, REMATES, limpiarFicha } from '../characters/piezas.js';
+import { tr } from '../i18n/index.js';
 
 const SLOW_S = 1; // espera a partir de la cual se avisa
 const SILENT_MS = 3000; // sin recibir nada: la conexión no responde
@@ -52,16 +53,16 @@ export const rosterHash = () => mix(HASH_START, RULES, JSON.stringify([ROSTER, E
 const PROPIO = ROSTER.length;
 
 export const ERRORS = {
-  'no-existe': 'No hay ninguna sala con ese código',
-  llena: 'La sala ya tiene dos jugadores',
-  version: 'Versiones distintas del juego: recargad la página los dos',
-  origen: 'Esta web no puede usar las salas',
-  caducada: 'La sala ha caducado',
-  abuso: 'Demasiados intentos: espera un minuto',
-  conexion: 'No se puede conectar con el servidor de salas',
-  directa: 'No se ha podido conectar con el otro dispositivo',
-  perdida: 'Se ha perdido la conexión',
-  adios: 'Tu rival ha salido',
+  'no-existe': tr('online.error.noExiste'),
+  llena: tr('online.error.llena'),
+  version: tr('online.error.version'),
+  origen: tr('online.error.origen'),
+  caducada: tr('online.error.caducada'),
+  abuso: tr('online.error.abuso'),
+  conexion: tr('online.error.conexion'),
+  directa: tr('online.error.directa'),
+  perdida: tr('online.error.perdida'),
+  adios: tr('online.error.adios'),
 };
 
 // Todo lo que llega del otro dispositivo se comprueba antes de usarlo.
@@ -133,7 +134,7 @@ export class OnlineGame {
       on: {
         sala: ({ code, asiento }) => this.joined(code, asiento),
         emparejados: (ice, round) => {
-          if (this.rivalUid === null) this.status('Conectando con tu rival…');
+          if (this.rivalUid === null) this.status(tr('partida.conectando'));
           this.peer?.pair(ice, round);
         },
         senal: (data) => {
@@ -146,7 +147,7 @@ export class OnlineGame {
         },
         rivalFuera: (forGood) => {
           if (forGood) this.rivalLeft();
-          else if (this.rivalUid === null) this.status(this.matchmade ? 'Conectando con tu rival…' : 'Esperando a tu rival…');
+          else if (this.rivalUid === null) this.status(this.matchmade ? tr('partida.conectando') : tr('partida.esperandoRival'));
         },
         error: (code) => {
           // con la conexión directa abierta, la sala ya no es imprescindible
@@ -185,12 +186,12 @@ export class OnlineGame {
   }
 
   create() {
-    this.status('Creando sala…');
+    this.status(tr('online.creando'));
     this.signaling.create();
   }
 
   join(code) {
-    this.status('Entrando en la sala…');
+    this.status(tr('online.entrandoSala'));
     this.signaling.join(code);
   }
 
@@ -198,7 +199,7 @@ export class OnlineGame {
   joinMatch(id) {
     this.matchmade = true;
     this.metBy = Date.now() + MEET_MS;
-    this.status('Conectando con tu rival…');
+    this.status(tr('partida.conectando'));
     this.signaling.joinMatch(id);
   }
 
@@ -214,7 +215,7 @@ export class OnlineGame {
     this.side = side;
     if (this.peer) return;
     this.pick = this.pickFor?.(side) ?? 0;
-    this.status(side === 0 && !this.matchmade ? 'Esperando a tu rival…' : 'Conectando con tu rival…');
+    this.status(side === 0 && !this.matchmade ? tr('partida.esperandoRival') : tr('partida.conectando'));
     this.peer = new Peer({
       host: side === 0,
       signal: (data) => this.signaling.signal(data),
@@ -582,16 +583,16 @@ export class OnlineGame {
     if (this.playing) {
       if (this.awayAt !== null) {
         const left = Math.max(0, Math.ceil((LOST_MS - (Date.now() - this.awayAt)) / 1000));
-        let why = 'Reconectando con tu rival…';
-        if (this.silentAt !== null && !this.signaling.online) why = 'Sin conexión. Reconectando…';
-        else if (this.them?.ausente) why = 'Tu rival ha salido del juego.\nEsperando a que vuelva…';
+        let why = tr('online.reconectando');
+        if (this.silentAt !== null && !this.signaling.online) why = tr('online.sinConexion');
+        else if (this.them?.ausente) why = tr('online.rivalFuera');
         return `${why}\n${left}`;
       }
-      if (this.desynced) return 'Los dos combates no coinciden';
-      return this.session?.waiting > SLOW_S ? 'Reconectando con tu rival…' : '';
+      if (this.desynced) return tr('online.desincronizado');
+      return this.session?.waiting > SLOW_S ? tr('online.reconectando') : '';
     }
     if (this.silentAt !== null) return 'Reconectando…';
-    return this.them?.ausente ? 'Tu rival está fuera de la app' : '';
+    return this.them?.ausente ? tr('online.rivalFueraApp') : '';
   }
 
   get debug() {
@@ -616,7 +617,7 @@ export class OnlineGame {
     if (this.matchmade && !this.fought) return this.handOver();
     if (this.rivalUid === null) {
       this.peer?.drop(); // aún no había partida: la sala sigue abierta para otro
-      return this.status('Esperando a tu rival…');
+      return this.status(tr('partida.esperandoRival'));
     }
     if (this.active) {
       // puede que su combate hubiera terminado y aquí falten por simular los últimos fotogramas

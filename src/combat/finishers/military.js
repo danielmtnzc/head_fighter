@@ -6,6 +6,7 @@ import { Scene, scene, OUTLINE, lerp, prog, ramp, window01, text, label, circle,
 import { drawFlag } from '../../characters/mounts.js';
 import { SpeechBubble } from '../specials/bubble.js';
 import { tone, noise } from '../../engine/audio.js';
+import { tr } from '../../i18n/index.js';
 
 const BUGLE = 0.9;
 const SAY = 2.3; // «¡Te vas a la mili!»
@@ -77,7 +78,7 @@ class Military extends Scene {
     if (t >= BUGLE && t < SAY) this.hold('itemWind', { prop: bugle });
     if (this.cue('bugle', BUGLE + 0.2)) [392, 523, 659, 523, 659, 784].forEach((f, i) => tone({ type: 'sawtooth', f, dur: 0.13, vol: 0.07, delay: i * 0.12 }));
     if (t >= SAY && t < SHAVE[1]) this.hold('callGo');
-    if (this.cue('say', SAY)) this.bubble = new SpeechBubble(w, '¡Te vas a la mili!', 1.3);
+    if (this.cue('say', SAY)) this.bubble = new SpeechBubble(w, tr('remate.military.teVas'), 1.3);
     if (t >= SHAVE[0] && t < POOF) {
       this.mode = 'hurt';
       this.fate.dx = Math.sin(t * 40) * 2;
@@ -86,14 +87,14 @@ class Military extends Scene {
       tone({ type: 'sawtooth', f: 110, f2: 130, dur: 0.1, vol: 0.09 });
       fx.debris(l.x, this.headY() - 20, 4, l.cfg.head.art?.hairColor || '#3a2a1a', 200);
     });
-    if (this.cue('zas', SHAVE[0] + 0.2)) fx.text(l.x, this.headY() - 95, '¡RAPADO!', '#ffffff', 40, 0.7, -0.08);
+    if (this.cue('zas', SHAVE[0] + 0.2)) fx.text(l.x, this.headY() - 95, tr('remate.military.rapado'), '#ffffff', 40, 0.7, -0.08);
     if (this.cue('poof', POOF)) {
       this.hideLoser = true;
       this.rookie = this.recruit();
       fx.flash('#fff', 0.8);
       fx.impact(l.x, -70, 3, '#5c6b34');
       fx.dust(l.x, 0, 14);
-      fx.text(l.x, this.headY() - 80, '¡ALISTADO!', '#ffd23f', 42, 0.8);
+      fx.text(l.x, this.headY() - 80, tr('remate.military.alistado'), '#ffd23f', 42, 0.8);
       sfx.boom();
     }
     if (t >= POOF && t < ORDER) this.release();
@@ -103,7 +104,7 @@ class Military extends Scene {
     }
     if (t >= ORDER - 0.35 && t < WORK) this.hold(t < ORDER ? 'callWind' : 'callGo');
     if (this.cue('order', this.hitAt)) {
-      this.bubble = new SpeechBubble(w, '¡A trabajar, charo!', 1.9);
+      this.bubble = new SpeechBubble(w, tr('remate.military.aTrabajar'), 1.9);
       this.rookie.anim = 'hurt';
       this.rookie.expr = 'hurt';
       this.slam({ freeze: 0.3, shake: 26, flashA: 0.6 });
@@ -185,8 +186,8 @@ class Military extends Scene {
       for (let x = -900; x < 900; x += 34) oval(ctx, '#b4532f', x + 17, -142, 18, 10, 0, 2);
       rect(ctx, '#e5b63a', -900, -26, 1800, 30, 0, 0);
       rect(ctx, '#c1121f', -150, -126, 300, 40, 4, 3);
-      label(ctx, 'CUARTEL DE MINAYA', 0, -105, 23, '#ffd23f', { font: STENCIL, maxW: 280 });
-      label(ctx, 'TODO POR LA PATRIA', 0, -66, 18, '#2a1710', { font: STENCIL, maxW: 270 });
+      label(ctx, tr('remate.military.cuartel'),0, -105, 23, '#ffd23f', { font: STENCIL, maxW: 280 });
+      label(ctx, tr('remate.military.todoPorLaPatria'),0, -66, 18, '#2a1710', { font: STENCIL, maxW: 270 });
       // banderines
       for (let i = 0; i < 44; i++) {
         const x = -880 + i * 40;
@@ -266,8 +267,8 @@ class Military extends Scene {
     ctx.globalAlpha = a;
     ctx.translate(view.w / 2, view.h * 0.76 + (1 - a) * 40);
     rect(ctx, '#f2e3b6', -W / 2, -56, W, 112, 8, 5);
-    text(ctx, 'SERVICIO MILITAR', 0, -16, 44, '#c60b1e', -0.02, W - 40, STENCIL);
-    label(ctx, `RECLUTA: ${this.l.cfg.name.toUpperCase()}`, 0, 30, 20, '#1b2a1c', { font: STENCIL, maxW: W - 40 });
+    text(ctx, tr('remate.military.servicio'),0, -16, 44, '#c60b1e', -0.02, W - 40, STENCIL);
+    label(ctx, tr('remate.military.recluta', { nombre: this.l.cfg.name.toUpperCase() }),0, 30, 20, '#1b2a1c', { font: STENCIL, maxW: W - 40 });
     ctx.restore();
   }
 
@@ -279,7 +280,7 @@ class Military extends Scene {
     ctx.rotate(-0.035);
     rect(ctx, '#c60b1e', -W / 2, -56, W, 112, 6, 5);
     rect(ctx, '#ffc400', -W / 2 + 4, -32, W - 8, 64, 0, 0);
-    text(ctx, '¡A TRABAJAR, CHARO!', 0, 3, 54, '#ffffff', 0, W - 36, RYE);
+    text(ctx, tr('remate.military.aTrabajarTitulo'),0, 3, 54, '#ffffff', 0, W - 36, RYE);
     ctx.restore();
   }
 }

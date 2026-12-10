@@ -3,6 +3,7 @@
 // chirría... y se parte, mientras él ni se inmuta. Rótulo de carga pesada: una chapa con franjas
 // de peligro y letras de plantilla que cuelga de dos cadenas.
 import { Entrance, SEG, OUTLINE, P, lerp, rand, prog, ramp, backOut, write, badges, rect, circle, noise, tone } from './base.js';
+import { tr, pj } from '../i18n/index.js';
 
 const DROP = 0.72; // lo suelta
 const HOOK_BACK = 0.95; // vuelve a engancharlo
@@ -73,11 +74,11 @@ class Crane extends Entrance {
     if (this.cue('pull', HOOK_BACK)) {
       tone({ type: 'sawtooth', f: 300, f2: 900, dur: 0.34, vol: 0.07 });
       tone({ type: 'sawtooth', f: 46, dur: 0.36, vol: 0.14 });
-      fx.text(home - dir * 80, -230, '¡ÑIIIC!', '#ffd23f', 30, 0.4, -dir * 0.1);
+      fx.text(home - dir * 80, -230, tr('entrada.crane.pull'), '#ffd23f', 30, 0.4, -dir * 0.1);
     }
     if (this.cue('snap', SNAP)) {
       fx.impact(home, this.p.neck - this.p.headR - 40, 1, '#ffd23f');
-      fx.text(home - dir * 60, -290, '¡CLONC!', '#fff', 36, 0.45, -dir * 0.15);
+      fx.text(home - dir * 60, -290, tr('entrada.crane.clonc'), '#fff', 36, 0.45, -dir * 0.15);
       noise({ dur: 0.06, vol: 0.6, freq: 7000, type: 'highpass' });
       tone({ type: 'square', f: 900, f2: 2400, dur: 0.12, vol: 0.08 });
       this.intro.cam.shake(8);
@@ -196,9 +197,9 @@ class Crane extends Entrance {
     rect(ctx, stripes, -pw / 2, -ph / 2, pw, ph, 6, 5);
     rect(ctx, '#d6d9de', -pw / 2 + 14, -ph / 2 + 14, pw - 28, ph - 28, 3, 3);
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) circle(ctx, '#8d939e', sx * (pw / 2 - 24), sy * (ph / 2 - 24), 4, 1.5);
-    write(ctx, 'CARGA PESADA', 0, -ph / 2 + 32, { font: 'stencil', size: 15, color: '#c1272d', spacing: 3 });
+    write(ctx, tr('entrada.crane.pesada'),0, -ph / 2 + 32, { font: 'stencil', size: 15, color: '#c1272d', spacing: 3 });
     write(ctx, this.cfg.name.toUpperCase(), 0, -8, { font: 'stencil', size: 58, color: '#1a1026', maxW: pw - 60 });
-    write(ctx, this.cfg.tagline || '', 0, 34, { font: 'stencil', size: 17, color: '#3d405b', maxW: pw - 60 });
+    write(ctx, pj(this.cfg, 'tagline') || '', 0, 34, { font: 'stencil', size: 17, color: '#3d405b', maxW: pw - 60 });
     ctx.restore();
     // insignias: etiquetas de inventario debajo
     ctx.save();

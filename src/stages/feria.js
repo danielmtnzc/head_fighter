@@ -1,6 +1,7 @@
 // ESCENARIO: "La Feria" — noche de fiestas: noria, fuegos artificiales, farolillos y casetas.
 import { FONT, OUTLINE } from '../config.js';
 import { rng, mod, sky, layer, circle, polygon, makeCrowd, drawCrowd, ground, posts } from './common.js';
+import { tr } from '../i18n/index.js';
 
 const r = rng(58);
 const STARS = Array.from({ length: 80 }, () => ({ x: -900 + r() * 1800, y: -420 + r() * 300, s: 1 + r() * 2 }));
@@ -61,7 +62,7 @@ function wheel(ctx, x, y, rad, t) {
 
 export default {
   id: 'feria',
-  name: 'La Feria',
+  name: tr('datos.escenario.feria'),
 
   drawBackground(ctx, view, cam, t) {
     sky(ctx, view, [[0, '#03071e'], [0.6, '#14285a'], [1, '#6a3d7a']]);

@@ -1,0 +1,20 @@
+// Generic buttons and words used by several screens.
+export default {
+  'comun.volver': '◀ BACK',
+  'comun.aceptar': 'OK',
+  'comun.cancelar': 'CANCEL',
+  'comun.cerrar': 'CLOSE',
+  'comun.si': 'YES',
+  'comun.no': 'NO',
+  'comun.salir': 'QUIT',
+  'comun.continuar': 'CONTINUE',
+  'comun.reintentar': 'RETRY',
+  'comun.cargando': 'Loading…',
+  'comun.monedas': { one: '{n} coin', other: '{n} coins' },
+  'comun.fichas': { one: '{n} token', other: '{n} tokens' },
+  'comun.gratis': 'FREE',
+  'comun.verAnuncio': 'WATCH AD',
+  'comun.css.listo': ' · READY!',
+  'comun.css.invitado': 'GUEST',
+  'comun.cerrarAria': "Close",
+};

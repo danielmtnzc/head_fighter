@@ -3,6 +3,7 @@
 // y drawFloor (espacio de mundo, dentro de la cámara). Todo es procedural y sustituible.
 import { FONT, OUTLINE } from '../config.js';
 import { rng, sky, layer, makeCrowd, drawCrowd, ground, posts } from './common.js';
+import { tr } from '../i18n/index.js';
 
 function skyline(seed, minH, maxH) {
   const r = rng(seed);
@@ -39,7 +40,7 @@ function buildings(ctx, list, color, winColor) {
 
 export default {
   id: 'azotea',
-  name: 'La Azotea',
+  name: tr('datos.escenario.azotea'),
 
   drawBackground(ctx, view, cam, t) {
     sky(ctx, view, [[0, '#160a35'], [0.45, '#5a189a'], [0.8, '#ff5d8f'], [1, '#ffb347']]);
@@ -100,7 +101,7 @@ export default {
       for (let x = -1200, i = 0; x <= 1200; x += 400, i++) {
         ctx.fillStyle = i % 2 ? '#ffd23f' : '#7df9ff';
         ctx.globalAlpha = 0.85;
-        ctx.fillText(i % 2 ? '★ LA QUINTA DEL BUITRE ★' : '¡DALE DURO!', x, -32);
+        ctx.fillText(i % 2 ? '★ LA QUINTA DEL BUITRE ★' : tr('datos.cartel.daleDuro'), x, -32);
       }
       ctx.globalAlpha = 1;
     });

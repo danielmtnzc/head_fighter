@@ -10,12 +10,13 @@ import { sfx } from '../engine/audio.js';
 import { ask, toast } from './modal.js';
 import { previewEntrance } from './entrancePreview.js';
 import { STATS } from './select.js';
+import { tr, num, pj } from '../i18n/index.js';
 
 const ROOM = 232;
-const TABS = [['outfit', 'ATUENDOS'], ['acc', 'ACCESORIOS'], ['ent', 'ENTRADAS']];
-const GROUP_TABS = [{ id: '', name: 'TODOS' }, ...GROUPS.map((g) => ({ id: g.id, name: g.id === 'quinta' ? 'QUINTA' : g.name }))];
+const TABS = [['outfit', tr('luchadores.tab.atuendos')], ['acc', tr('luchadores.tab.accesorios')], ['ent', tr('luchadores.tab.entradas')]];
+const GROUP_TABS = [{ id: '', name: tr('luchadores.todos') }, ...GROUPS.map((g) => ({ id: g.id, name: g.id === 'quinta' ? tr('luchadores.quinta') : g.name }))];
 const heightOf = ({ head, body }) => (88 + 40 * (head.size || 1) + ((body.legs || 1) - 1) * 21) * (body.scale || 1);
-const fmt = (n) => n.toLocaleString('es-ES');
+const fmt = (n) => num(n);
 const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z"/></svg>';
 const HOME_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 11.5h3V21h5.5v-6h4v6h5.5v-9.5h3z"/></svg>';
 
@@ -38,7 +39,7 @@ export class FightersScreen {
       const b = document.createElement('button');
       b.className = 'fg-tile';
       b.style.setProperty('--pc', cfg.color);
-      b.innerHTML = `<canvas width="160" height="160"></canvas><span class="fg-nm">${cfg.name}</span><span class="fg-lv"></span><span class="fg-lock">${LOCK_SVG}</span><span class="fg-free">GRATIS HOY</span><span class="fg-home-b">${HOME_SVG}</span>`;
+      b.innerHTML = `<canvas width="160" height="160"></canvas><span class="fg-nm">${cfg.name}</span><span class="fg-lv"></span><span class="fg-lock">${LOCK_SVG}</span><span class="fg-free">${tr('luchadores.gratisHoy')}</span><span class="fg-home-b">${HOME_SVG}</span>`;
       b.addEventListener('click', () => {
         sfx.select();
         this.select(i);
@@ -140,27 +141,27 @@ export class FightersScreen {
     this.root.style.setProperty('--c', cfg.color);
     const pips = ([label, key, max]) => {
       const n = Math.max(1, Math.min(5, Math.round((cfg.stats[key] / max) * 5)));
-      return `<div class="fg-stat" aria-label="${label}: ${n} de 5"><span>${label}</span><i>${[1, 2, 3, 4, 5].map((k) => `<b class="${k <= n ? 'on' : ''}"></b>`).join('')}</i></div>`;
+      return `<div class="fg-stat" aria-label="${tr('luchadores.statAria', { stat: label, n })}"><span>${label}</span><i>${[1, 2, 3, 4, 5].map((k) => `<b class="${k <= n ? 'on' : ''}"></b>`).join('')}</i></div>`;
     };
     this.detail.innerHTML = `
       <div class="fg-stage">
         <i class="fg-rays" aria-hidden="true"></i>
         <canvas class="fg-preview" width="${POSE_BOX.w * 2}" height="${POSE_BOX.h * 2}"></canvas>
-        <div class="fg-title"><div class="fg-name">${cfg.name}</div><div class="fg-tag">${cfg.tagline || ''}</div></div>
+        <div class="fg-title"><div class="fg-name">${cfg.name}</div><div class="fg-tag">${pj(cfg, 'tagline') || ''}</div></div>
         <div class="fg-side-btns">
-          <button class="fg-home ${home ? 'on' : ''}" data-act="home" aria-pressed="${home}" aria-label="Poner en el inicio" ${unlocked ? '' : 'disabled'}>${HOME_SVG}<span>${home ? 'EN INICIO' : 'AL INICIO'}</span></button>
-          <button class="fg-mastery" data-act="mastery" style="--k:${Math.round(m.k * 100)}%" aria-label="Maestría ${m.nivel}: qué es"><span class="fg-badge">${m.nivel}</span><span>MAESTRÍA ?</span><i><em></em></i></button>
+          <button class="fg-home ${home ? 'on' : ''}" data-act="home" aria-pressed="${home}" aria-label="${tr('luchadores.ponerInicioAria')}" ${unlocked ? '' : 'disabled'}>${HOME_SVG}<span>${home ? tr('luchadores.enInicio') : tr('luchadores.alInicio')}</span></button>
+          <button class="fg-mastery" data-act="mastery" style="--k:${Math.round(m.k * 100)}%" aria-label="${tr('luchadores.maestriaAria', { n: m.nivel })}"><span class="fg-badge">${m.nivel}</span><span>${tr('luchadores.maestriaBtn')}</span><i><em></em></i></button>
         </div>
       </div>
       <div class="fg-stats">${STATS.map(pips).join('')}</div>
-      <button class="fg-special" data-act="special">★ ${cfg.special.name}${cfg.special.description ? '<em>?</em>' : ''}</button>`;
+      <button class="fg-special" data-act="special">★ ${pj(cfg, 'special.name')}${cfg.special.description ? '<em>?</em>' : ''}</button>`;
 
     this.tabButtons.forEach((b) => b.classList.toggle('on', b.dataset.id === this.tab));
     const scroll = this.list.scrollTop;
     const note = {
-      outfit: `Atuendos de ${cfg.name}`,
-      acc: cfg.head.art ? 'Se compran una vez y sirven para todos' : 'A las cabezas con foto no se les ponen accesorios',
-      ent: 'Toca una para verla · sirven para todos',
+      outfit: tr('luchadores.notaAtuendos', { nombre: cfg.name }),
+      acc: cfg.head.art ? tr('luchadores.notaAcc') : tr('luchadores.notaAccFoto'),
+      ent: tr('luchadores.notaEnt'),
     }[this.tab];
     const items = this.items(this.tab).map((item) => this.itemHTML(this.tab, item)).join('');
     this.list.innerHTML = `<p class="fg-note">${note}</p><div class="fg-outfits">${items}</div>`;
@@ -176,14 +177,14 @@ export class FightersScreen {
     const stats = progreso.get().personajes[cfg.id];
     const left = m.max ? 0 : col.MAESTRIA[m.nivel] - m.mxp;
     const prizes = Object.entries(col.PREMIOS_MAESTRIA)
-      .map(([lv, text]) => `<li class="${m.nivel >= Number(lv) ? 'got' : ''}"><b>${lv}</b><span>${text}</span><small>${m.nivel >= Number(lv) ? '✓' : `${col.MAESTRIA[lv - 1]} pts`}</small></li>`)
+      .map(([lv, text]) => `<li class="${m.nivel >= Number(lv) ? 'got' : ''}"><b>${lv}</b><span>${text}</span><small>${m.nivel >= Number(lv) ? '✓' : tr('luchadores.pts', { n: col.MAESTRIA[lv - 1] })}</small></li>`)
       .join('');
     ask({
-      title: `MAESTRÍA DE ${cfg.name}`,
+      title: tr('luchadores.maestriaTitulo', { nombre: cfg.name }),
       cls: 'fg-modal',
-      html: `<p>Sube jugando con este luchador. Solo cambia el aspecto: no da ventaja en combate.</p>
-        <p class="fg-earn"><span>Jugar <b>+${col.MXP.combate}</b></span><span>Ganar <b>+${col.MXP.victoria}</b></span><span>Rematar <b>+${col.MXP.remate}</b></span><span>Ficha de cofre <b>+${col.MXP_POR_FICHA}</b></span></p>
-        <p><b>Nivel ${m.nivel}</b> · ${m.max ? 'máximo alcanzado' : `${m.mxp} puntos, faltan ${left} para el nivel ${m.nivel + 1}`}${stats ? ` · ${stats.victorias} V en ${stats.partidas}` : ''}</p>
+      html: `<p>${tr('luchadores.maestriaTxt')}</p>
+        <p class="fg-earn"><span>${tr('luchadores.mxp.jugar')} <b>+${col.MXP.combate}</b></span><span>${tr('luchadores.mxp.ganar')} <b>+${col.MXP.victoria}</b></span><span>${tr('luchadores.mxp.rematar')} <b>+${col.MXP.remate}</b></span><span>${tr('luchadores.mxp.ficha')} <b>+${col.MXP_POR_FICHA}</b></span></p>
+        <p><b>${tr('luchadores.nivel', { n: m.nivel })}</b> · ${m.max ? tr('luchadores.maximo') : tr('luchadores.faltan', { pts: m.mxp, left, sig: m.nivel + 1 })}${stats ? tr('luchadores.vEn', { v: stats.victorias, p: stats.partidas }) : ''}</p>
         <ul>${prizes}</ul>`,
     });
   }
@@ -216,7 +217,7 @@ export class FightersScreen {
 
   /** De dónde sale algo que no se vende. */
   origin(item) {
-    return item.maestria ? `Maestría ${item.maestria}` : item.origen;
+    return item.maestria ? tr('luchadores.maestriaN', { n: item.maestria }) : item.origen;
   }
 
   itemHTML(kind, item) {
@@ -224,9 +225,9 @@ export class FightersScreen {
     const on = col.isUnlocked(cfg.id) && this.look(cfg.id)[kind] === item.id && !this.try;
     const trying = this.try?.id === item.id;
     let label;
-    if (on) label = '<b class="ok">PUESTO</b>';
-    else if (this.has(kind, item.id)) label = `<b>${col.isUnlocked(cfg.id) ? 'PONER' : 'PROBAR'}</b>`;
-    else if (!item.precio) label = `<b class="lock">${item.maestria ? `MAESTRÍA ${item.maestria}` : 'PREMIO'}</b>`;
+    if (on) label = `<b class="ok">${tr('luchadores.puesto')}</b>`;
+    else if (this.has(kind, item.id)) label = `<b>${col.isUnlocked(cfg.id) ? tr('luchadores.poner') : tr('luchadores.probar')}</b>`;
+    else if (!item.precio) label = `<b class="lock">${item.maestria ? tr('luchadores.maestriaN', { n: item.maestria }).toUpperCase() : tr('luchadores.premio')}</b>`;
     else label = `<b><i class="coin"></i>${fmt(item.precio)}</b>`;
     const icon = kind === 'ent' ? '<span class="xi ent">▶</span>' : `<canvas data-thumb="${item.id}" width="160" height="${kind === 'outfit' ? 180 : 160}"></canvas>`;
     const disabled = kind === 'acc' && !cfg.head.art ? 'disabled' : '';
@@ -238,18 +239,18 @@ export class FightersScreen {
   actionHTML() {
     const cfg = this.roster[this.sel];
     if (!col.isUnlocked(cfg.id)) {
-      const how = col.rotation().includes(cfg.id) ? 'Gratis hoy' : 'BLOQUEADO';
+      const how = col.rotation().includes(cfg.id) ? tr('luchadores.gratisHoyMin') : tr('luchadores.bloqueado');
       const fichas = progreso.get().fichas[cfg.id] || 0;
       const on = col.target() === cfg.id;
-      return `<div><b>${how}</b><i class="fg-bar"><em style="width:${(100 * fichas) / col.FICHAS_PERSONAJE}%"></em></i><small>${fichas}/${col.FICHAS_PERSONAJE} fichas</small></div>
-        <button class="btn-small fg-goal ${on ? 'on' : ''}" data-act="target" aria-pressed="${on}">${on ? '✓ OBJETIVO' : 'OBJETIVO'}</button>
+      return `<div><b>${how}</b><i class="fg-bar"><em style="width:${(100 * fichas) / col.FICHAS_PERSONAJE}%"></em></i><small>${tr('luchadores.fichas', { n: fichas, total: col.FICHAS_PERSONAJE })}</small></div>
+        <button class="btn-small fg-goal ${on ? 'on' : ''}" data-act="target" aria-pressed="${on}">${on ? '✓ ' + tr('luchadores.objetivo') : tr('luchadores.objetivo')}</button>
         <button class="btn-big" data-act="unlock"><i class="coin"></i>${fmt(col.PRECIO_PERSONAJE)}</button>`;
     }
     if (!this.try) return '';
     const item = this.items(this.try.kind).find((x) => x.id === this.try.id);
-    if (!item.precio) return `<div><b>${item.nombre}</b><small>Se gana: ${this.origin(item)}</small></div>`;
-    return `<div><b>${item.nombre}</b><small>Probando</small></div>
-      <button class="btn-big" data-act="buy" aria-label="Comprar ${item.nombre}">COMPRAR <i class="coin"></i>${fmt(item.precio)}</button>`;
+    if (!item.precio) return `<div><b>${item.nombre}</b><small>${tr('luchadores.seGana', { como: this.origin(item) })}</small></div>`;
+    return `<div><b>${item.nombre}</b><small>${tr('luchadores.probando')}</small></div>
+      <button class="btn-big" data-act="buy" aria-label="${tr('luchadores.comprarAria', { nombre: item.nombre })}">${tr('luchadores.comprar')} <i class="coin"></i>${fmt(item.precio)}</button>`;
   }
 
   /** Toque en un atuendo, accesorio o entrada: si es tuyo se pone; si no, solo se prueba. */
@@ -272,9 +273,9 @@ export class FightersScreen {
     const { kind, id } = this.try;
     const item = this.items(kind).find((x) => x.id === id);
     const ok = kind === 'outfit' ? col.buyOutfit(cfg.id, id) : col.buyOrEquipExtra(kind, cfg.id, id) === 'comprado';
-    if (!ok) return toast('Te faltan monedas', 'bad');
+    if (!ok) return toast(tr('luchadores.faltanMonedas'), 'bad');
     this.try = null;
-    toast(kind === 'outfit' ? `¡Atuendo ${item.nombre} para ${cfg.name}!` : '¡Comprado! Ya lo puedes poner a cualquiera', 'gold');
+    toast(kind === 'outfit' ? tr('luchadores.atuendoComprado', { item: item.nombre, nombre: cfg.name }) : tr('luchadores.comprado'), 'gold');
     return true;
   }
 
@@ -284,7 +285,7 @@ export class FightersScreen {
     const act = b.dataset.act;
     sfx.select();
     if (act === 'mastery') return this.masteryInfo();
-    if (act === 'special') return cfg.special.description && toast(cfg.special.description);
+    if (act === 'special') return cfg.special.description && toast(pj(cfg, 'special.description'));
     if (act === 'item') {
       if (this.tab === 'ent') {
         const item = col.ENTRADAS.find((e) => e.id === b.dataset.id);
@@ -294,16 +295,16 @@ export class FightersScreen {
     } else if (act === 'buy') {
       if (this.buy() !== true) return;
     } else if (act === 'unlock') {
-      if (!col.buyCharacter(cfg.id)) return toast('Te faltan monedas', 'bad');
-      toast(`¡${cfg.name} es tuyo!`);
+      if (!col.buyCharacter(cfg.id)) return toast(tr('luchadores.faltanMonedas'), 'bad');
+      toast(tr('luchadores.esTuyo', { nombre: cfg.name }));
     } else if (act === 'target') {
       const on = col.toggleTarget(cfg.id);
-      toast(on ? `Los cofres te darán fichas de ${cfg.name}` : 'Sin objetivo: las fichas van a tus luchadores', on ? 'gold' : undefined);
+      toast(on ? tr('luchadores.objetivoOn', { nombre: cfg.name }) : tr('luchadores.objetivoOff'), on ? 'gold' : undefined);
     } else if (act === 'home') {
       // elegir quién sale en el inicio; tocarlo otra vez vuelve al automático (el más usado)
       const on = progreso.get().inicio === cfg.id;
       progreso.mutate((d) => (d.inicio = on ? '' : cfg.id));
-      toast(on ? 'En el inicio saldrá tu luchador más usado' : `¡${cfg.name} sale en el inicio!`, on ? undefined : 'gold');
+      toast(on ? tr('luchadores.inicioOff') : tr('luchadores.inicioOn', { nombre: cfg.name }), on ? undefined : 'gold');
     }
     this.render();
     this.refresh();

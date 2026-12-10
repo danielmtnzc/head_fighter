@@ -3,6 +3,7 @@
 // hincha como un globo, sube, revienta y baja meciéndose como una hoja hasta quedarse
 // sentado y blanco. Zelaking, coronado en su trono de nubes, sigue fumando.
 import { Scene, scene, OUTLINE, FONT, lerp, rand, prog, ramp, backOut, pick, text, circle, oval, rect, poly, face, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 import smoke from '../specials/smoke.js';
 
 const DRAG = 2.35;
@@ -63,7 +64,7 @@ class KingCloud extends Scene {
       const y = -130 + this.headY() * 0.7;
       fx.impact(l.x, y, 3, '#6fd65a');
       for (let i = 0; i < 30; i++) puff(l.x, y, rand(-520, 520), rand(-400, 300), rand(10, 24), rand(0.8, 1.3));
-      fx.text(l.x, y - 60, '¡PLOP!', '#ffffff', 70, 1.2);
+      fx.text(l.x, y - 60, tr('remate.kingCloud.plop'),'#ffffff', 70, 1.2);
       this.slam({ freeze: 0.35, flash: '#c4f59a', flashA: 0.7 });
       sfx.shotgun();
     }
@@ -79,7 +80,7 @@ class KingCloud extends Scene {
     if (this.cue('land', LAND)) {
       sfx.land();
       fx.dust(l.x, 0, 8);
-      fx.text(l.x, this.headY() - 80, '¿DÓNDE ESTOY?', '#d9f5c4', 30, 1.4, 0);
+      fx.text(l.x, this.headY() - 80, tr('remate.kingCloud.dondeEstoy'), '#d9f5c4', 30, 1.4, 0);
     }
     if (t >= LAND) {
       this.mode = 'idle';
@@ -203,7 +204,7 @@ class KingCloud extends Scene {
     }
     face(ctx, this.w.cfg, cx, cy + 4, 72 * k, 'attack', t, 1);
     // letras que ondulan como el humo
-    const str = 'ESPERA, UNA CALADITA...';
+    const str = tr('remate.kingCloud.espera');
     const size = Math.min(46, view.w * 0.045);
     ctx.font = `${size}px ${FONT}`;
     const total = ctx.measureText(str)?.width || size * str.length * 0.5;
@@ -214,7 +215,7 @@ class KingCloud extends Scene {
       text(ctx, ch, x + wd / 2, cy - 30 + Math.sin(t * 5 + i * 0.6) * 10, size, `hsl(${(i * 25 + t * 160) % 360} 80% 70%)`);
       x += wd;
     }
-    text(ctx, this.w.cfg.finisher.name.toUpperCase(), view.w * 0.68, cy + 50, 34, '#c4f59a', -0.04, view.w * 0.45);
+    text(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), view.w * 0.68, cy + 50, 34, '#c4f59a', -0.04, view.w * 0.45);
     ctx.restore();
   }
 
@@ -229,7 +230,7 @@ class KingCloud extends Scene {
     }
     rect(ctx, '#f3e2b8', -W / 2, -52, W, 104, 6, 5);
     rect(ctx, '#e3cc98', -W / 2, -52, W, 12, 0, 0);
-    text(ctx, '¡VIVA EL REY!', 0, 2, 66, '#7a2a9c', 0, W - 50);
+    text(ctx, tr('remate.kingCloud.vivaElRey'), 0, 2, 66, '#7a2a9c', 0, W - 50);
     ctx.restore();
   }
 }

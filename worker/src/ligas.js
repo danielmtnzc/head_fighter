@@ -1,7 +1,7 @@
 // Ligas privadas. Se entra con un código; la clasificación de una liga son los puntos de sus miembros
 // en la temporada en curso (liga.js los guarda por jugador y semana). Nunca se enseña el uid de nadie:
 // dentro de la liga cada miembro es un `alias`.
-//   GET    /api/ligas                    mis ligas, la temporada y mi cupo de hoy
+//   GET    /api/ligas                    mis ligas (con mi puesto y mis puntos), la temporada y mi cupo de hoy
 //   POST   /api/ligas                    {nombre} crea una y entra
 //   POST   /api/ligas/unirse             {codigo}
 //   GET    /api/ligas/CODIGO             clasificación, ganadores de jornada y campeón anterior (solo miembros)
@@ -19,7 +19,7 @@ import { semana, temporada, inicioTemporada, finTemporada, SEMANAS_TEMPORADA } f
 import { revisar, mostrable } from '../../src/nombreUsuario.js';
 
 export const MAX_MEMBERS = 50;
-export const MAX_LEAGUES = 5;
+export const MAX_LEAGUES = 4;
 export const MIN_WEEKS = 2; // con menos semanas en la temporada no se nombra campeón
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32: sin 0/O ni 1/I
 const CODE = new RegExp(`^[${ALPHABET}]{8}$`);
@@ -91,10 +91,17 @@ async function list(db, uid, now) {
     .all();
   // así el campeón de la temporada que acaba de cerrarse se guarda aunque nadie abra la liga a tiempo
   for (const l of results) await previousChampions(db, l, now);
+  // tu puesto y tus puntos en cada liga, para enseñarlos en la tarjeta
+  const ligas = [];
+  for (const l of results) {
+    const { sorted } = await table(db, l, now);
+    const i = sorted.findIndex((r) => r.uid === uid);
+    ligas.push({ codigo: l.codigo, nombre: l.nombre, miembros: l.miembros, soyCreador: !!l.soyCreador, puesto: i + 1, puntos: sorted[i]?.puntos ?? 0, lider: sorted[0]?.puntos ?? 0 });
+  }
   return {
     temporada: season(now),
     cupo: (await quota(db, uid, now)).liga,
-    ligas: results.map((l) => ({ codigo: l.codigo, nombre: l.nombre, miembros: l.miembros, soyCreador: !!l.soyCreador })),
+    ligas,
   };
 }
 
@@ -197,14 +204,20 @@ async function previousChampions(db, liga, now) {
   return saved.map((s) => s.nombre).filter(Boolean);
 }
 
+/** Clasificación de la temporada en curso de una liga, ya ordenada. */
+async function table(db, liga, now) {
+  const from = Math.max(inicioTemporada(temporada(now)), liga.desde);
+  const to = semana(now);
+  const rows = await standings(db, liga.id, from, to);
+  const sorted = [...rows.values()].sort((a, b) => b.puntos - a.puntos || b.ganadas - a.ganadas || b.trofeos - a.trofeos || a.alias - b.alias);
+  return { from, to, rows, sorted };
+}
+
 async function view(db, uid, code, now) {
   const liga = await mine(db, uid, code);
   const t = temporada(now);
-  const from = Math.max(inicioTemporada(t), liga.desde);
-  const to = semana(now);
-  const rows = await standings(db, liga.id, from, to);
-  const filas = [...rows.values()]
-    .sort((a, b) => b.puntos - a.puntos || b.ganadas - a.ganadas || b.trofeos - a.trofeos || a.alias - b.alias)
+  const { from, to, rows, sorted } = await table(db, liga, now);
+  const filas = sorted
     .map((r) => ({ alias: r.alias, nombre: r.nombre, trofeos: r.trofeos, puntos: r.puntos, semana: r.semanas.get(to)?.puntos ?? 0, yo: r.uid === uid }));
   const jornadas = [];
   for (let w = from; w < to; w++) {

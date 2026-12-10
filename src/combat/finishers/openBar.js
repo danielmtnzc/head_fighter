@@ -3,6 +3,7 @@
 // uno lo emborracha más (ve doble y toda la imagen se tambalea). La última, a morro de la
 // botella gigante: un hipo enorme y se queda frito en la pista, roncando con un moco-globo.
 import { Scene, scene, OUTLINE, FONT, lerp, rand, prog, ramp, backOut, text, circle, rect, oval, poly, face, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 import { ITEMS } from '../specials/items.js';
 
 const SHOTS = [2.6, 3.05, 3.5, 3.95];
@@ -52,7 +53,7 @@ class OpenBar extends Scene {
       if (t >= at - 0.15 && t < at + 0.15) this.hold(t < at ? 'itemWind' : 'castThrow');
       if (this.cue(`throw${i}`, at)) sfx.swing();
       if (this.cue(`glup${i}`, at + FLY)) {
-        fx.text(l.x + rand(-30, 30), this.headY() - 80, ['¡GLUP!', '¡GLUP!', '¡HIP!', '¡OTRA!'][i], NEON[i], 40, 0.8);
+        fx.text(l.x + rand(-30, 30), this.headY() - 80, [tr('remate.openBar.glup'), tr('remate.openBar.glup'), tr('remate.openBar.hip'), tr('remate.openBar.otra')][i], NEON[i], 40, 0.8);
         sfx.splash();
         this.wobble = 0.6;
       }
@@ -67,12 +68,12 @@ class OpenBar extends Scene {
       this.fate.tint = `rgba(130,210,90,${Math.min(0.4, d * 0.07)})`;
     }
     this.tilt = t >= SHOTS[0] + FLY && t < this.winAt ? Math.sin(t * 1.6) * 0.012 * d : 0;
-    if (this.cue('last', POUR - 0.2)) fx.text(this.to.l, -330, '¡LA ÚLTIMA!', '#ffe45c', 48, 1.2, -0.05);
+    if (this.cue('last', POUR - 0.2)) fx.text(this.to.l, -330, tr('remate.openBar.ultima'), '#ffe45c', 48, 1.2, -0.05);
     this.each('pour', POUR, this.hitAt - 0.15, 0.25, () => sfx.splash());
     if (this.cue('hic', this.hitAt)) {
       fx.impact(l.x, this.headY() - 20, 3, '#ff3dc8');
       for (const c of NEON) fx.debris(l.x, this.headY(), 8, c, 650);
-      fx.text(l.x, this.headY() - 110, '¡HIC!', '#ffffff', 90, 1.2, 0);
+      fx.text(l.x, this.headY() - 110, tr('remate.openBar.hic'), '#ffffff', 90, 1.2, 0);
       this.slam({ freeze: 0.4, flash: '#ff3dc8', flashA: 0.6 });
     }
     if (t >= this.hitAt && t < SLEEP) {
@@ -88,7 +89,7 @@ class OpenBar extends Scene {
     if (t >= SLEEP) {
       this.mode = 'ko';
       Object.assign(this.fate, { rot: 0, dx: 0, dy: 0, tint: null });
-      this.each('snore', SLEEP + 0.4, this.end, 0.9, () => fx.text(l.x - l.facing * 40, -90, 'Zzz', '#7df9ff', 34, 1.1, 0));
+      this.each('snore', SLEEP + 0.4, this.end, 0.9, () => fx.text(l.x - l.facing * 40, -90, tr('remate.openBar.zzz'), '#7df9ff', 34, 1.1, 0));
     }
   }
 
@@ -258,8 +259,8 @@ class OpenBar extends Scene {
     face(ctx, this.w.cfg, cx, cy + 6, 72, 'attack', t, 1);
     const tx = view.w / 2 + Math.min(150, view.w * 0.16);
     const k = t > 1.15 ? 1 : Math.floor(t * 40) % 2;
-    neon(ctx, '¡ESTE VA POR TI!', tx, cy - 30, 54, '#ff3dc8', view.w * 0.48, k);
-    neon(ctx, this.w.cfg.finisher.name.toUpperCase(), tx, cy + 40, 36, '#3df5ff', view.w * 0.44, t > 1.35 ? 1 : 0);
+    neon(ctx, tr('remate.openBar.esteVa'), tx, cy - 30, 54, '#ff3dc8', view.w * 0.48, k);
+    neon(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), tx, cy + 40, 36, '#3df5ff', view.w * 0.44, t > 1.35 ? 1 : 0);
     ctx.restore();
   }
 
@@ -270,8 +271,8 @@ class OpenBar extends Scene {
     ctx.translate(view.w / 2, view.h * 0.2);
     ctx.scale(pop, pop);
     rect(ctx, 'rgba(20,6,31,0.92)', -W / 2, -64, W, 128, 18, 5);
-    neon(ctx, '¡A TU SALUD!', 0, -6, 70, '#ff3dc8', W - 50, Math.random() < 0.08 ? 0.4 : 1);
-    neon(ctx, 'BARRA LIBRE', 0, 42, 26, '#7dff6a', W - 50);
+    neon(ctx, tr('remate.openBar.aTuSalud'), 0, -6, 70, '#ff3dc8', W - 50, Math.random() < 0.08 ? 0.4 : 1);
+    neon(ctx, tr('remate.openBar.barraLibre'), 0, 42, 26, '#7dff6a', W - 50);
     ctx.restore();
   }
 }

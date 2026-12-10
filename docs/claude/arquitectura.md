@@ -8,8 +8,11 @@ server.js                     servidor estático de desarrollo
 assets/heads/                 fotos de cabezas (PNG/WebP)
 src/main.js                   arranque, flujo de pantallas, bucle principal
 src/config.js                 constantes globales y utilidades (clamp, lerp, rand, approach)
-src/progreso.js               progreso guardado en el dispositivo (único módulo que usa localStorage; ver «Progreso»)
-src/ads.js                    anuncios con recompensa: puntos, topes diarios y proveedor (ahora simulado)
+src/progreso.js               progreso guardado en el dispositivo (único módulo que usa localStorage, salvo el idioma elegido en src/i18n; ver «Progreso»)
+src/i18n/                     idiomas: t(), textos por zona (es/, en/), aplicarDom para index.html (ver idiomas.md)
+src/ads.js                    anuncios con recompensa: puntos, topes diarios y proveedor (simulado en la web)
+src/anunciosAdmob.js          proveedor AdMob de la app: consentimiento UMP y anuncio con recompensa
+src/build.js                  PRUEBA (anuncios de prueba); copiar-web.mjs lo reescribe en www/
 src/firebaseConfig.js         configuración pública de Firebase (null = sin analítica ni cuentas); firebaseApp.js carga el SDK
 src/analitica.js              Google Analytics, solo con consentimiento
 src/cuenta.js                 perfil, ligas y copia del progreso contra worker/src/api.js (pantalla en ui/perfil.js)
@@ -24,7 +27,7 @@ src/engine/lluvia.js          Lluvia de jamones (locura local)
 src/engine/match.js           un combate: el "mundo" compartido y sus fases
 src/engine/camera.js          cámara de lucha lateral (encuadre, zoom, sacudidas)
 src/engine/effects.js         partículas, estallidos, textos cómic, destellos, líneas de velocidad
-src/engine/audio.js           efectos de sonido sintetizados (WebAudio)
+src/engine/audio.js           efectos de sonido sintetizados (WebAudio): compresor, bus saturado y reverb; tone/noise admiten pan, rev, sat, lp, f2/fdur
 src/physics/physics.js        gravedad, suelo, paredes, separación entre luchadores
 src/combat/moves.js           datos de puñetazo y patada
 src/combat/combat.js          cajas de colisión y resolución de impactos (tryHit)

@@ -3,6 +3,7 @@
 // hincha, suelta un chorro descomunal que se vuelve ola y arrastra al rival fuera de plano.
 // Al bajar el agua, vuelve deslizándose panza arriba hasta el charco con un pez en la cara.
 import { Scene, scene, OUTLINE, FONT, lerp, rand, prog, ramp, backOut, text, label, circle, oval, rect, poly, face, sfx } from './scene.js';
+import { tr, pj } from '../../i18n/index.js';
 
 const SICK = 2.4;
 const SPEW = 3.7;
@@ -11,7 +12,7 @@ const AWAY = 5.9; // ya está fuera de plano
 const DOWN = 6.1; // baja el agua
 const BACK = 6.35; // vuelve deslizándose
 const GREEN = '#9bc53d';
-const TICKER = 'AVISO ROJO POR POTA EN TODO EL LITORAL · SE RECOMIENDA NO SALIR SIN CHUBASQUERO · ÚLTIMA HORA · ';
+const TICKER = tr('remate.greenTsunami.ticker');
 
 class GreenTsunami extends Scene {
   static timing = { hitAt: 5.0, winAt: 7.3 };
@@ -35,7 +36,7 @@ class GreenTsunami extends Scene {
     }
     this.each('gurgle', SICK, SPEW - 0.3, 0.4, (i) => {
       sfx.splash();
-      fx.text(w.x + (i % 2 ? 95 : -95), -105 - i * 6, i % 2 ? '¡GLUB!' : '¡BRRR!', GREEN, 36);
+      fx.text(w.x + (i % 2 ? 95 : -95), -105 - i * 6, i % 2 ? tr('remate.greenTsunami.glub') : tr('remate.greenTsunami.brrr'), GREEN, 36);
     });
     if (t >= SPEW && t < DOWN) {
       w.x = this.to.w;
@@ -73,7 +74,7 @@ class GreenTsunami extends Scene {
       this.fate.tint = 'rgba(120,175,30,0.5)';
       this.fate.alpha = t < AWAY ? 1 : 0;
     }
-    if (this.cue('help', this.hitAt + 0.3)) fx.text(this.mid + dir * 120, -240, '¡SOCORROOO...!', '#ffffff', 40, 1.2);
+    if (this.cue('help', this.hitAt + 0.3)) fx.text(this.mid + dir * 120, -240, tr('remate.greenTsunami.socorro'), '#ffffff', 40, 1.2);
     // y vuelve deslizándose panza arriba
     if (t >= BACK) {
       const k = 1 - (1 - prog(t, BACK, BACK + 0.6)) ** 3;
@@ -140,7 +141,7 @@ class GreenTsunami extends Scene {
           ctx.stroke();
         }
         ctx.restore();
-        if (Math.floor(t * 4) % 2) text(ctx, '¡ALERTA!', cx, cy - 110 * k, 34, '#ff3d5a');
+        if (Math.floor(t * 4) % 2) text(ctx, tr('remate.greenTsunami.alerta'), cx, cy - 110 * k, 34, '#ff3d5a');
       }
     });
     this.layer(ctx, view, 1, () => {
@@ -224,7 +225,7 @@ class GreenTsunami extends Scene {
     if (t < ACT0) return;
     // rótulo del canal y rodillo de noticias
     rect(ctx, '#ffffff', view.w - 150, 16, 134, 36, 6, 3);
-    label(ctx, 'EL TIEMPO', view.w - 83, 35, 24, '#1d5aa6');
+    label(ctx, tr('remate.greenTsunami.elTiempo'),view.w - 83, 35, 24, '#1d5aa6');
     const y = view.h - 44;
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, y, view.w, 36);
@@ -243,7 +244,7 @@ class GreenTsunami extends Scene {
     ctx.restore();
     ctx.fillStyle = '#d6203f';
     ctx.fillRect(0, y, 150, 36);
-    label(ctx, 'ÚLTIMA HORA', 75, y + 19, 22, '#ffffff');
+    label(ctx, tr('remate.greenTsunami.ultimaHoraRoja'), 75, y + 19, 22, '#ffffff');
   }
 
   /** Cortinilla de ÚLTIMA HORA. */
@@ -259,9 +260,9 @@ class GreenTsunami extends Scene {
     const fx = Math.min(150, view.w * 0.16);
     circle(ctx, '#1d5aa6', fx, view.h * 0.4, 86, 6);
     face(ctx, this.w.cfg, fx, view.h * 0.41, 66, 'hurt', t, 1);
-    text(ctx, 'ÚLTIMA HORA', view.w * 0.58, view.h * 0.34, Math.min(90, view.w * 0.09), '#ffffff', -0.07, view.w * 0.62);
-    label(ctx, 'UY... QUE ME VIENE...', view.w * 0.58, view.h * 0.665, Math.min(44, view.w * 0.045), OUTLINE, { rot: -0.07, maxW: view.w * 0.7 });
-    label(ctx, this.w.cfg.finisher.name.toUpperCase(), view.w * 0.58, view.h * 0.46, 28, '#ffd23f', { rot: -0.07 });
+    text(ctx, tr('remate.greenTsunami.ultimaHora'),view.w * 0.58, view.h * 0.34, Math.min(90, view.w * 0.09), '#ffffff', -0.07, view.w * 0.62);
+    label(ctx, tr('remate.greenTsunami.uyQueMeViene'), view.w * 0.58, view.h * 0.665, Math.min(44, view.w * 0.045), OUTLINE, { rot: -0.07, maxW: view.w * 0.7 });
+    label(ctx, pj(this.w.cfg, 'finisher.name').toUpperCase(), view.w * 0.58, view.h * 0.46, 28, '#ffd23f', { rot: -0.07 });
     ctx.restore();
   }
 
@@ -289,8 +290,8 @@ class GreenTsunami extends Scene {
     rect(ctx, '#ffffff', -W / 2 + 14, -50, W - 28, 100, 6, 4);
     poly(ctx, '#ffd23f', [[-W / 2 + 70, -30], [-W / 2 + 104, 30], [-W / 2 + 36, 30]], 4);
     label(ctx, '!', -W / 2 + 70, 10, 34, OUTLINE);
-    text(ctx, '¡QUÉ ASCO!', 40, -6, 66, '#8ac926', -0.03, W - 170);
-    label(ctx, 'AVISO ROJO', 40, 36, 20, '#d6203f');
+    text(ctx, tr('remate.greenTsunami.queAsco'),40, -6, 66, '#8ac926', -0.03, W - 170);
+    label(ctx, tr('remate.greenTsunami.avisoRojo'),40, 36, 20, '#d6203f');
     ctx.restore();
   }
 }

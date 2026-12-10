@@ -6,7 +6,7 @@ import { EditorScreen } from './ui/editor.js';
 import { preloadHeads } from './characters/heads.js';
 import { Match } from './engine/match.js';
 import { initAudio, sfx, setMuted, isMuted, suspendAudio } from './engine/audio.js';
-import { alAbrirEnlace, alPulsarAtras, minimizar } from './app.js';
+import { alAbrirEnlace, alPulsarAtras, minimizar, NATIVA } from './app.js';
 import { KeyboardController, MergedController, SCHEMES, clearPressed } from './input/keyboard.js';
 import { TouchControls } from './input/touch.js';
 import { blockZoom } from './input/noZoom.js';
@@ -33,7 +33,9 @@ import { RewardPanel } from './ui/rewards.js';
 import * as col from './coleccion.js';
 import * as diario from './diario.js';
 import * as arcade from './arcade.js';
-import { canShowAd, showAd, isShowingAd } from './ads.js';
+import { canShowAd, showAd, isShowingAd, setAdProvider } from './ads.js';
+import { iniciarAdmob, pideOpcionesPrivacidad, abrirOpcionesPrivacidad } from './anunciosAdmob.js';
+import { PRUEBA } from './build.js';
 import { ChestRow, openChest } from './ui/chests.js';
 import { FightersScreen } from './ui/fighters.js';
 import { DailyScreen } from './ui/daily.js';
@@ -44,6 +46,11 @@ import { RoadScreen } from './ui/road.js';
 import { ShopScreen } from './ui/shop.js';
 import { renderRoadChip } from './ui/stats.js';
 import { Hero, pickHero } from './ui/hero.js';
+import { playIntroClash } from './ui/introClash.js';
+import { tr, idioma, setIdioma, IDIOMAS, lista } from './i18n/index.js';
+import { aplicarDom } from './i18n/dom.js';
+
+aplicarDom(); // textos de index.html en el idioma activo, antes de enseñar nada
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -291,7 +298,7 @@ function startMatch() {
 function openOnline(message = '') {
   setState('online');
   show('online');
-  lobby.menu(message || (outdated ? 'Hay una versión nueva del juego: recarga la página' : ''));
+  lobby.menu(message || (outdated ? tr('partida.versionNueva') : ''));
 }
 
 function startSearch() {
@@ -311,7 +318,7 @@ function startSearch() {
 /** «¡Rival encontrado!» un momento, como con una persona, y a jugar contra el bot. */
 function findBot() {
   lobby.found();
-  lobby.status('Conectando con tu rival…');
+  lobby.status(tr('partida.conectando'));
   const timer = setTimeout(() => startBot(), 1000 + Math.random() * 2000);
   search = { cancel: () => clearTimeout(timer) };
 }
@@ -439,7 +446,7 @@ function renderOnline() {
   else if (state === 'result') {
     for (const id of ['btn-rematch', 'btn-change']) $(id).classList.toggle('hidden', online.rivalGone);
     $('btn-rematch').disabled = online.wantsRematch;
-    $('btn-rematch').textContent = online.wantsRematch ? 'ESPERANDO…' : 'REVANCHA';
+    $('btn-rematch').textContent = online.wantsRematch ? tr('partida.esperando') : tr('partida.revancha');
     $('btn-report').classList.toggle('hidden', !denuncias.denunciable(online.rivalName));
   }
 }
@@ -457,20 +464,20 @@ function onlineTexts() {
   const wait = stalled ? notice : '';
   if ($('wait').dataset.text !== wait) $('wait').dataset.text = wait;
   // presentación terminada aquí, pero no en el otro dispositivo: el combate empieza cuando acabe
-  const early = fighting && online.phase === 'vs' && !notice ? 'Esperando a tu rival…' : '';
+  const early = fighting && online.phase === 'vs' && !notice ? tr('partida.esperandoRival') : '';
   setText($('net'), fighting ? [stalled ? '' : notice || early, debug ? online.debug : ''].filter(Boolean).join('\n') : '');
-  if (online && state === 'select') setText(selStatus, notice || (online.isReady ? 'Esperando a tu rival…' : 'Elige tu luchador'));
-  setText(resStatus, online && state === 'result' ? notice || (online.rivalWantsRematch ? '¡Tu rival quiere la revancha!' : '') : '');
+  if (online && state === 'select') setText(selStatus, notice || (online.isReady ? tr('partida.esperandoRival') : tr('partida.eligeLuchador')));
+  setText(resStatus, online && state === 'result' ? notice || (online.rivalWantsRematch ? tr('partida.rivalRevancha') : '') : '');
 }
 
 function showHint(mode) {
   const h = $('hint');
   const k = (s) => `<b>${s}</b>`;
-  let html = `<div>${mode === '2p' ? 'J1: ' : ''}${k('A')}${k('D')} mover · ${k('W')} salto · ${k('J')} puño · ${k('K')} patada · ${k('L')} especial</div>`;
-  if (mode === '2p') html += `<div>J2: ${k('←')}${k('→')} mover · ${k('↑')} salto · ${k('Num1')} puño · ${k('Num2')} patada · ${k('Num3')} especial <small>(o , . -)</small></div>`;
+  let html = `<div>${mode === '2p' ? 'J1: ' : ''}${tr('partida.ayuda.teclas', { mover: k('A') + k('D'), salto: k('W'), puno: k('J'), patada: k('K'), especial: k('L') })}</div>`;
+  if (mode === '2p') html += `<div>J2: ${tr('partida.ayuda.teclas', { mover: k('←') + k('→'), salto: k('↑'), puno: k('Num1'), patada: k('Num2'), especial: k('Num3') })} <small>${tr('partida.ayuda.otras')}</small></div>`;
   // en el móvil no hay teclas que explicar, solo la defensa y los combos
   if (isTouch) html = '';
-  html += '<div>Hacia atrás: cubrirte (la patada rompe la guardia) · Puño, puño, patada: combo</div>';
+  html += `<div>${tr('partida.ayuda.defensa')}</div>`;
   h.innerHTML = html;
   h.classList.remove('hidden');
   h.style.animation = 'none';
@@ -507,7 +514,7 @@ function recordResult(result) {
     series = recorded.seriesBefore;
   }
   const key = seriesKey();
-  if (series?.key !== key) series = { key, yo: 0, rival: 0, empates: 0, meName: online?.name || 'TÚ', rivalName: online ? online.rivalName || 'RIVAL' : 'CPU' };
+  if (series?.key !== key) series = { key, yo: 0, rival: 0, empates: 0, meName: online?.name || tr('partida.tu'), rivalName: online ? online.rivalName || tr('partida.rival') : tr('partida.cpu') };
   const seriesBefore = { ...series };
   if (outcome === 'victoria') series.yo++;
   else if (outcome === 'derrota') series.rival++;
@@ -546,13 +553,13 @@ function showTrophies(r) {
   if (r?.estado === 'hecha') {
     const arenas = esc.arenas().length;
     progreso.setTrofeos(r.trofeos);
-    const liga = r.liga ? (r.liga.hoy >= r.liga.cupo ? ' · cupo de liga de hoy completo' : ` · liga ${r.liga.hoy}/${r.liga.cupo} hoy`) : '';
-    toast(`Trofeos: ${r.trofeos}${liga}`);
-    if (esc.arenas().length > arenas) toast(`¡Arena nueva: ${esc.arenaName(esc.arenas().at(-1))}!`, 'gold');
+    const liga = r.liga ? (r.liga.hoy >= r.liga.cupo ? tr('partida.trofeos.cupoLleno') : tr('partida.trofeos.cupo', { hoy: r.liga.hoy, cupo: r.liga.cupo })) : '';
+    toast(tr('partida.trofeos.total', { n: r.trofeos }) + liga);
+    if (esc.arenas().length > arenas) toast(tr('partida.arenaNueva', { arena: esc.arenaName(esc.arenas().at(-1)) }), 'gold');
     refreshHub();
   }
-  else if (r?.estado === 'pendiente') toast('Trofeos en unos minutos');
-  else if (r?.estado === 'tope') toast('Por ahora no sumas más trofeos');
+  else if (r?.estado === 'pendiente') toast(tr('partida.trofeos.pendiente'));
+  else if (r?.estado === 'tope') toast(tr('partida.trofeos.tope'));
 }
 
 /** Salir de un combate empezado cuenta como derrota (así no se protege la racha cerrando). */
@@ -566,26 +573,28 @@ function recordQuit() {
 function showResult(result) {
   const premio = recordResult(result);
   rewards.show(premio, series);
-  if (premio?.subeNivel) toast(`¡NIVEL ${premio.subeNivel}! +${col.PREMIO_NIVEL} monedas`, 'gold');
+  if (premio?.subeNivel) toast(tr('partida.subeNivel', { nivel: premio.subeNivel, n: col.PREMIO_NIVEL }), 'gold');
   const title = $('screen-result').querySelector('.res-title');
   const sub = $('screen-result').querySelector('.res-sub');
   for (const id of ['btn-rematch', 'btn-change']) $(id).classList.remove('hidden');
   for (const id of ['btn-arc-next', 'btn-arc-continue', 'btn-report']) $(id).classList.add('hidden');
   delete $('btn-arc-next').dataset.vuelta;
   $('btn-rematch').disabled = false;
-  $('btn-rematch').textContent = 'REVANCHA';
+  $('btn-rematch').textContent = tr('partida.revancha');
   if (result.winner < 0) {
-    title.textContent = '¡EMPATE!';
+    title.textContent = tr('partida.empate');
     title.style.color = '#fff';
-    sub.textContent = 'Se acabó el tiempo y nadie cede';
+    sub.textContent = tr('partida.empateSub');
   } else {
     const cfg = match.fighters[result.winner].cfg;
     const cpuWon = !online && choice.mode === 'cpu' && result.winner === 1;
-    title.textContent = `¡${cfg.name} GANA!`;
+    title.textContent = tr('partida.gana', { nombre: cfg.name });
     title.style.color = cfg.color;
-    const how = result.finisher ? 'con remate' : { ko: 'por K.O.', time: 'por tiempo', abandono: 'por abandono' }[result.reason];
-    if (online) sub.textContent = result.winner === online.side ? `¡Victoria ${how}!` : `Derrota ${how}`;
-    else sub.textContent = choice.mode === 'cpu' ? (cpuWon ? `Derrota ${how}… ¡pide la revancha!` : `¡Victoria ${how}!`) : `Jugador ${result.winner + 1} vence ${how}`;
+    const how = tr(`partida.como.${result.finisher ? 'remate' : result.reason}`);
+    const victoria = tr('partida.victoria', { como: how });
+    const derrota = tr('partida.derrota', { como: how });
+    if (online) sub.textContent = result.winner === online.side ? victoria : derrota;
+    else sub.textContent = choice.mode === 'cpu' ? (cpuWon ? tr('partida.derrotaRevancha', { como: how }) : victoria) : tr('partida.jugadorVence', { j: result.winner + 1, como: how });
   }
   if (!online && choice?.kind === 'arcade' && recorded?.match === match) arcadeStep(result, title, sub);
   setState('result');
@@ -601,34 +610,36 @@ function arcadeStep(result, title, sub) {
   const next = $('btn-arc-next');
   const run = arcade.current();
   if (!run) return;
+  next.dataset.repetir = '';
   if (result.winner < 0) {
     arcade.draw();
-    next.textContent = 'REPETIR';
+    next.dataset.repetir = '1';
+    next.textContent = tr('partida.arcade.repetir');
     next.classList.remove('hidden');
     return;
   }
   const r = arcade.result(result.winner === 0);
   if (r.siguiente) {
-    sub.textContent = `¡Rival ${run.idx}/${run.ladder.length} superado!`;
-    next.textContent = arcade.isBoss() ? '¡A POR EL JEFE! ▶' : 'SIGUIENTE ▶';
+    sub.textContent = tr('partida.arcade.superado', { i: run.idx, total: run.ladder.length });
+    next.textContent = arcade.isBoss() ? tr('partida.arcade.aPorJefe') : tr('partida.arcade.siguiente');
     next.classList.remove('hidden');
   } else if (r.campeon) {
-    title.textContent = r.vuelta > 1 ? `¡VUELTA ${r.vuelta} SUPERADA!` : '¡CAMPEÓN!';
+    title.textContent = r.vuelta > 1 ? tr('partida.arcade.vueltaSuperada', { v: r.vuelta }) : tr('partida.arcade.campeon');
     title.style.color = 'var(--yellow)';
-    sub.textContent = `Has tumbado a El Buitre · +${r.premio.monedas} monedas${r.primera && r.vuelta > 1 ? ' · ¡récord!' : ''}`;
+    sub.textContent = tr('partida.arcade.tumbado', { n: r.premio.monedas }) + (r.primera && r.vuelta > 1 ? tr('partida.arcade.record') : '');
     const token = flowToken;
     setTimeout(() => token === flowToken && openChest(col.openPrize(r.premio.cofre), () => renderWallet()), 900);
     // ascensión: seguir directamente con la vuelta siguiente, con el mismo luchador
     if (r.otra) {
       const me = run.me;
-      next.textContent = `VUELTA ${r.otra} ▶`;
+      next.textContent = tr('partida.arcade.vuelta', { v: r.otra });
       next.dataset.vuelta = r.otra;
       next.dataset.me = me.id;
       next.classList.remove('hidden');
     }
     arcade.endRun();
   } else if (r.perdido) {
-    sub.textContent = `Caíste en el rival ${run.idx + 1}/${run.ladder.length}`;
+    sub.textContent = tr('partida.arcade.caiste', { i: run.idx + 1, total: run.ladder.length });
     $('btn-arc-continue').classList.toggle('hidden', !(r.puedeSeguir && canShowAd('continuar')));
   }
 }
@@ -656,7 +667,7 @@ function playMadness() {
   playKind = 'locura';
   const l = diario.todayMadness();
   const rib = document.querySelector('.sel-locura');
-  rib.innerHTML = `<b>LOCURA DEL DÍA: ${l.nombre}</b> ${l.texto}`;
+  rib.innerHTML = `<b>${tr('partida.locuraDelDia', { nombre: l.nombre })}</b> ${l.texto}`;
   rib.style.setProperty('--lc', l.color);
   rib.classList.remove('hidden');
   select.resetRandom();
@@ -684,20 +695,20 @@ function offerTrial(i, side) {
   const buttons = [];
   if (canShowAd('probar')) {
     buttons.push({
-      label: adLabel('PROBAR 1 COMBATE'),
+      label: adLabel(tr('partida.bloqueado.probar')),
       cls: 'btn-ad',
       fn: async () => {
         if (!(await showAd('probar'))) return;
         col.grantTrial(cfg.id);
         select.sides[side].buttons[i].click();
-        toast(`¡${cfg.name} listo para un combate!`);
+        toast(tr('partida.bloqueado.listo', { nombre: cfg.name }));
       },
     });
   }
-  if (!online) buttons.push({ label: 'VER EN LUCHADORES', fn: () => openFighters(i) });
+  if (!online) buttons.push({ label: tr('partida.bloqueado.verLuchadores'), fn: () => openFighters(i) });
   ask({
-    title: `${cfg.name} ESTÁ BLOQUEADO`,
-    html: `<p>Consíguelo con ${col.PRECIO_PERSONAJE.toLocaleString('es-ES')} monedas, en el camino de trofeos o eligiéndolo como objetivo en Luchadores (${col.FICHAS_PERSONAJE} fichas de cofre).</p>${free.length ? `<p>Invitados de hoy, solo en JUGAR: <b>${free.join(', ')}</b>.</p>` : ''}`,
+    title: tr('partida.bloqueado.titulo', { nombre: cfg.name }),
+    html: `<p>${tr('partida.bloqueado.como', { precio: col.PRECIO_PERSONAJE, n: col.FICHAS_PERSONAJE })}</p>${free.length ? `<p>${tr('partida.bloqueado.invitados', { nombres: `<b>${lista(free)}</b>` })}</p>` : ''}`,
     buttons,
   });
 }
@@ -728,9 +739,9 @@ function togglePause(force) {
   if (state !== 'fight') return;
   const open = force ?? $('screen-pause').classList.contains('hidden');
   paused = open && !online;
-  $('screen-pause').querySelector('h2').textContent = online ? '¿SALIR?' : 'PAUSA';
-  $('btn-resume').textContent = online ? 'SEGUIR' : 'CONTINUAR';
-  $('btn-quit').textContent = online ? 'SALIR (PIERDES)' : 'SALIR AL MENÚ';
+  $('screen-pause').querySelector('h2').textContent = online ? tr('partida.pausa.salir') : tr('partida.pausa.titulo');
+  $('btn-resume').textContent = online ? tr('partida.pausa.seguir') : tr('comun.continuar');
+  $('btn-quit').textContent = online ? tr('partida.pausa.salirPierdes') : tr('partida.pausa.salirMenu');
   show(open ? 'pause' : null);
 }
 
@@ -779,7 +790,7 @@ click('btn-rematch', () => {
     setState('select');
     show('select');
     startAttract();
-    return toast(`La prueba de ${choice.cfgs[0].name} ha terminado`);
+    return toast(tr('partida.bloqueado.pruebaFin', { nombre: choice.cfgs[0].name }));
   }
   startMatch();
 });
@@ -791,7 +802,7 @@ click('btn-arc-next', () => {
     playKind = 'arcade';
     return openArcade();
   }
-  if (arcade.current() && b.textContent === 'REPETIR') startArcadeMatch();
+  if (arcade.current() && b.dataset.repetir) startArcadeMatch();
   else openArcade();
 });
 click('btn-arc-continue', async () => {
@@ -812,11 +823,11 @@ click('btn-arcade-fight', async () => {
 });
 click('btn-arcade-reset', () => {
   ask({
-    title: '¿EMPEZAR DE CERO?',
-    html: '<p>Perderás la escalera que tienes a medias.</p>',
+    title: tr('partida.arcade.deCeroTitulo'),
+    html: `<p>${tr('partida.arcade.deCeroTexto')}</p>`,
     buttons: [
       {
-        label: 'EMPEZAR DE CERO',
+        label: tr('partida.arcade.deCero'),
         fn: () => {
           const { me } = arcade.current();
           arcade.endRun();
@@ -903,20 +914,20 @@ click('btn-report', () => {
   const played = partidas.registro(match);
   if (!name) return;
   ask({
-    title: '¿DENUNCIAR NOMBRE?',
-    html: '<p>Dejarás de ver ese nombre. Con perfil, además lo revisaremos.</p>',
+    title: tr('partida.denuncia.titulo'),
+    html: `<p>${tr('partida.denuncia.texto')}</p>`,
     buttons: [{
-      label: 'DENUNCIAR',
+      label: tr('partida.denuncia.boton'),
       cls: 'btn-big',
       fn: async () => {
         denuncias.ocultar(name);
         game.rivalName = '';
         $('btn-report').classList.add('hidden');
         const sent = await partidas.denunciar(played).catch(() => false);
-        toast(sent ? 'Denuncia enviada' : 'Nombre ocultado', 'gold');
+        toast(sent ? tr('partida.denuncia.enviada') : tr('partida.denuncia.ocultado'), 'gold');
       },
     }],
-    close: 'NO',
+    close: tr('comun.no'),
   });
 });
 function openScreen(name) {
@@ -935,7 +946,6 @@ click('btn-settings-back', () => openScreen('title'));
 const profile = new ProfileScreen();
 const settingsCard = new SettingsCard({
   hero: () => pickHero(PLANTILLA, PLANTILLA[select.picks[0]]),
-  signIn: () => $('btn-account').click(),
 });
 function openSettings() {
   openScreen('settings');
@@ -950,7 +960,7 @@ for (const [id, from] of [['btn-account', 'settings'], ['btn-league', 'title']])
     profile.open();
   });
 }
-click('btn-account-back', () => (accountFrom === 'settings' ? openSettings() : openScreen(accountFrom)));
+click('btn-account-back', () => profile.back() || (accountFrom === 'settings' ? openSettings() : openScreen(accountFrom)));
 document.addEventListener('visibilitychange', () => (document.hidden ? cuenta.copiarAlSalir() : cuenta.calentar()));
 cuenta.calentar();
 click('btn-delete', () => settingsCard.remove());
@@ -978,6 +988,20 @@ function setSwitch(id, on) {
 }
 setMuted(progreso.get().ajustes.silencio);
 setSwitch('btn-mute', !isMuted());
+// idioma: al elegir otro se guarda y se recarga la página (Ajustes solo se abre desde el título)
+$('lang-name').textContent = IDIOMAS[idioma()].nombre.toUpperCase();
+click('btn-lang', () =>
+  ask({
+    title: tr('ajustes.idioma'),
+    buttons: Object.entries(IDIOMAS).map(([cod, { nombre }]) => ({
+      label: (cod === idioma() ? '✓ ' : '') + nombre.toUpperCase(),
+      fn: () => {
+        cuenta.copiarAlSalir();
+        setIdioma(cod);
+      },
+    })),
+  }),
+);
 click('btn-mute', () => {
   setMuted(!isMuted());
   progreso.mutate((d) => (d.ajustes.silencio = isMuted()));
@@ -990,18 +1014,34 @@ function setAnalytics(on) {
 }
 if (analitica.disponible) {
   $('btn-analytics').classList.remove('hidden');
-  $('pv-analytics').textContent = 'Ahora mismo los anuncios son de prueba. Si lo aceptas, Google Analytics (Firebase) recibe cuándo juegas, el resultado de los combates y datos técnicos del dispositivo. Puedes cambiarlo en Ajustes.';
   setSwitch('btn-analytics', analitica.consentimiento() === 'si');
   click('btn-analytics', () => setAnalytics(analitica.consentimiento() !== 'si'));
   if (!analitica.consentimiento()) {
     analitica.aceptar(false); // cerrar el aviso sin elegir equivale a no aceptar
     ask({
-      title: '¿NOS AYUDAS A MEJORAR?',
-      html: '<p>Con tu permiso, Google Analytics nos dice cuánto se juega y a qué. Puedes cambiarlo en Ajustes.</p>',
-      buttons: [{ label: 'ACEPTAR', cls: 'btn-big', fn: () => setAnalytics(true) }],
-      close: 'NO, GRACIAS',
+      title: tr('partida.analitica.titulo'),
+      html: `<p>${tr('partida.analitica.texto')}</p>`,
+      buttons: [{ label: tr('comun.aceptar'), cls: 'btn-big', fn: () => setAnalytics(true) }],
+      close: tr('partida.analitica.noGracias'),
     });
   } else analitica.iniciar();
+}
+// Privacidad: qué anuncios hay y si hay analítica
+$('pv-analytics').textContent = analitica.disponible || (NATIVA && !PRUEBA)
+  ? `${tr(NATIVA && !PRUEBA ? 'partida.priv.admob' : 'partida.priv.prueba')}${analitica.disponible ? ' ' + tr('partida.priv.analitica') : ''}`
+  : tr('partida.priv.pruebaSinNada');
+// anuncios reales en la app (AdMob): primero el consentimiento de Google; el botón de Ajustes
+// solo sale si Google pide ofrecer cambiarlo (según el país)
+$('btn-ads').classList.add('hidden');
+async function startAds() {
+  setAdProvider(await iniciarAdmob()); // null: sin permiso o sin AdMob, no hay botones de anuncio
+  $('btn-ads').classList.toggle('hidden', !pideOpcionesPrivacidad());
+}
+if (NATIVA) {
+  startAds();
+  click('btn-ads', async () => {
+    if (await abrirOpcionesPrivacidad().catch(() => false)) startAds();
+  });
 }
 // al cerrar o salir de la página se abandona la partida; si el navegador la recupera, se avisa
 let leftByPagehide = false;
@@ -1106,6 +1146,14 @@ show('title');
 setState('title');
 startAttract();
 requestAnimationFrame(frame);
+// cabezazo de arranque sobre el inicio (no en los enlaces de prueba)
+// tras cambiar de cuenta o cerrar sesión se recarga la página: se vuelve a Ajustes, sin la intro
+const trasCuenta = sessionStorage.getItem('hf-abrir');
+sessionStorage.removeItem('hf-abrir');
+if (trasCuenta) {
+  settingsCard.bienvenida = trasCuenta === 'bienvenida';
+  openSettings();
+} else if (!params.has('remate') && !params.has('entrada')) playIntroClash(ROSTER);
 // ?remate=<id>: directo a un combate con ese personaje (Ñañi si no se dice) y el rival a un
 // golpe, para probar su remate
 if (params.has('remate')) {

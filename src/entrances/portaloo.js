@@ -3,6 +3,7 @@
 // fresco, con el rollo de papel en la mano. El baño despega como un cohete a base de gases.
 // Rótulo: el cerrojo del baño, que pasa de OCUPADO a LIBRE.
 import { Entrance, OUTLINE, P, lerp, rand, prog, ramp, backOut, write, badges, rect, circle, oval, tone, noise } from './base.js';
+import { tr, pj } from '../i18n/index.js';
 
 const FALL = [0, 0.26];
 const SHAKE = [0.34, 1.22];
@@ -65,7 +66,7 @@ class Portaloo extends Entrance {
       if (Math.random() < 0.5) this.smoke(bx + rand(-50, 50), this.by - H - 8, 1, 40, 150);
       if (Math.random() < 0.3 * k) this.smoke(bx + (Math.random() < 0.5 ? -62 : 62), this.by - 8, 1, 90, 40);
     }
-    [['¡PRRRT!', 0.42, -70, -250], ['¡BLOOORG!', 0.66, 66, -170], ['¡AY, MADRE!', 0.9, -40, -285], ['¡PFFFFF!', 1.08, 60, -235]].forEach(([word, at, dx, dy], i) => {
+    [[tr('entrada.portaloo.prrrt'), 0.42, -70, -250], [tr('entrada.portaloo.blooorg'), 0.66, 66, -170], [tr('entrada.portaloo.madre'), 0.9, -40, -285], [tr('entrada.portaloo.pfffff'), 1.08, 60, -235]].forEach(([word, at, dx, dy], i) => {
       if (!this.cue(`noise${i}`, at)) return;
       fx.text(bx + dx, dy, word, i % 2 ? '#c6e86a' : '#ffffff', 32 + i * 4, 0.4, (i % 2 ? 1 : -1) * 0.14);
       this.intro.cam.shake(5 + i * 3);
@@ -96,7 +97,7 @@ class Portaloo extends Entrance {
       p.y = 0;
       p.set(FRESH, { expr: 'win', prop: roll, rate: 24 });
       fx.dust(home, 0, 7);
-      fx.text(home - dir * 8, p.headY - 100, '¡QUÉ A GUSTO!', '#c6e86a', 36, 0.55, -dir * 0.06);
+      fx.text(home - dir * 8, p.headY - 100, tr('entrada.portaloo.gusto'), '#c6e86a', 36, 0.55, -dir * 0.06);
       tone({ type: 'sine', f: 520, f2: 780, dur: 0.18, vol: 0.08 });
     }
     if (this.cue('launch', LAUNCH)) {
@@ -167,7 +168,7 @@ class Portaloo extends Entrance {
     rect(ctx, DARK, -W / 2 + 12, -H + 30, W - 24, H - 40, 5, 3);
     for (let i = 0; i < 4; i++) rect(ctx, '#0f2a40', -26, -H + 44 + i * 9, 52, 4, 2, 0);
     rect(ctx, '#fff', -30, -H + 90, 60, 30, 5, 2.5);
-    write(ctx, 'WC', 0, -H + 106, { font: 'bebas', size: 28, color: DARK });
+    write(ctx, tr('entrada.portaloo.wc'),0, -H + 106, { font: 'bebas', size: 28, color: DARK });
     circle(ctx, '#d7332c', W / 2 - 30, -H / 2 + 16, 8, 2.5);
     rect(ctx, '#c8ccd4', W / 2 - 40, -H / 2 + 28, 20, 6, 2, 2);
     ctx.strokeStyle = OUTLINE;
@@ -200,10 +201,10 @@ class Portaloo extends Entrance {
     rect(ctx, '#c8ccd4', -pw / 2 - 8, -ph / 2 - 8, pw + 16, ph + 16, 24, 5);
     rect(ctx, color, -pw / 2, -ph / 2, pw, ph, 18, 3);
     for (const sx of [-pw / 2 + 16, pw / 2 - 16]) circle(ctx, '#8d939e', sx, -ph / 2 + 16, 5, 2);
-    write(ctx, free ? 'LIBRE' : 'OCUPADO', 0, -ph / 2 + 22, { font: 'bebas', size: 30, color: '#fff', spacing: 6 });
+    write(ctx, free ? tr('entrada.portaloo.libre') : tr('entrada.portaloo.ocupado'), 0, -ph / 2 + 22, { font: 'bebas', size: 30, color: '#fff', spacing: 6 });
     rect(ctx, '#fdfbf7', -pw / 2 + 12, -22, pw - 24, 80, 10, 3);
     write(ctx, this.cfg.name.toUpperCase(), 0, 8, { font: 'bebas', size: 52, color: '#14231a', maxW: pw - 50, spacing: 3 });
-    write(ctx, (this.cfg.tagline || '').toUpperCase(), 0, 42, { font: 'bebas', size: 20, color, maxW: pw - 50, spacing: 1 });
+    write(ctx, (pj(this.cfg, 'tagline') || '').toUpperCase(), 0, 42, { font: 'bebas', size: 20, color, maxW: pw - 50, spacing: 1 });
     ctx.restore();
     if (this.t > BURST + 0.3) {
       ctx.save();

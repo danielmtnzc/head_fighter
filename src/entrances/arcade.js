@@ -3,6 +3,7 @@
 // definiendo a saltos de resolución. Suelta una ráfaga de tortas con «+100» de puntuación y celebra.
 // Rótulo de videojuego de 8 bits: PLAYER, vidas en corazones, nombre con sombra escalonada y READY!
 import { Entrance, SEG, OUTLINE, lerp, rand, prog, window01, write, badges, paintPuppet, scratch, drawFighter, sfx, tone } from './base.js';
+import { tr, pj } from '../i18n/index.js';
 
 const BLOCKS = [0, 0.3];
 const SHARP = [0.3, 0.72]; // de pixelado a nítido
@@ -82,7 +83,7 @@ class Arcade extends Entrance {
     ctx.fillRect(0, 0, view.w, view.h);
     // INSERT COIN parpadeando arriba
     if (this.t < SHARP[1] && Math.floor(this.t * 6) % 2 === 0) {
-      write(ctx, 'INSERT COIN', view.w / 2, 30, { font: 'pixel', size: 16, color: '#ffd23f' });
+      write(ctx, tr('entrada.arcade.insertCoin'),view.w / 2, 30, { font: 'pixel', size: 16, color: '#ffd23f' });
     }
     ctx.restore();
   }
@@ -112,8 +113,8 @@ class Arcade extends Entrance {
       if (age > 0.5) continue;
       const y = pp.y - age * 70;
       ctx.globalAlpha = 1 - age / 0.5;
-      write(ctx, `+${pp.n}`, pp.x + 2, y + 2, { font: 'pixel', size: 14, color: OUTLINE });
-      write(ctx, `+${pp.n}`, pp.x, y, { font: 'pixel', size: 14, color: '#fff' });
+      write(ctx, tr('entrada.arcade.puntos', { n: pp.n }), pp.x + 2, y + 2,{ font: 'pixel', size: 14, color: OUTLINE });
+      write(ctx, tr('entrada.arcade.puntos', { n: pp.n }), pp.x, y,{ font: 'pixel', size: 14, color: '#fff' });
       ctx.globalAlpha = 1;
     }
   }
@@ -150,7 +151,7 @@ class Arcade extends Entrance {
     ctx.save();
     ctx.globalAlpha = c.alpha;
     ctx.translate(Math.round(x), Math.round(y));
-    const player = this.side === 0 ? 'PLAYER 1' : 'PLAYER 2';
+    const player = tr('entrada.arcade.player', { n: this.side + 1 });
     write(ctx, player, 0, -46, { font: 'pixel', size: 16, color: this.side === 0 ? '#ff5d8f' : '#7df9ff' });
     // vidas
     for (let i = 0; i < 3; i++) {
@@ -172,7 +173,7 @@ class Arcade extends Entrance {
     for (let i = 4; i >= 1; i--) write(ctx, name, i * 3, 26 + i * 3, { ...opts, color: i > 2 ? '#3c096c' : '#7b2cbf' });
     write(ctx, name, 0, 26, { ...opts, color: '#ffd23f' });
     ctx.restore();
-    write(ctx, (this.cfg.tagline || '').toUpperCase(), 0, 78, { font: 'pixel', size: 11, color: '#fff', maxW: w });
+    write(ctx, (pj(this.cfg, 'tagline') || '').toUpperCase(), 0, 78, { font: 'pixel', size: 11, color: '#fff', maxW: w });
     badges(ctx, this.cfg, 0, 106, {
       font: 'pixel', size: 11, align: 'center', short: true, h: 24, padX: 8, color: (g) => g.color,
       chip: (cx, g, bx, by, bw, bh) => {
@@ -185,7 +186,7 @@ class Arcade extends Entrance {
         cx.fillRect(bx + bw - 3, by, 3, bh);
       },
     });
-    if (this.t > 0.9 && Math.floor(this.t * 5) % 2 === 0) write(ctx, 'READY!', 0, 138, { font: 'pixel', size: 15, color: '#7df9ff' });
+    if (this.t > 0.9 && Math.floor(this.t * 5) % 2 === 0) write(ctx, tr('entrada.arcade.ready'),0, 138, { font: 'pixel', size: 15, color: '#7df9ff' });
     ctx.restore();
   }
 }

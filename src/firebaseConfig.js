@@ -11,6 +11,7 @@ export const FIREBASE = {
   sdk: '13.4.0',
   google: true, // cada acceso, true solo si su proveedor está activado en Authentication
   apple: false,
+  correo: true, // «Correo electrónico/contraseña» en Authentication → Método de acceso
   options: {
     apiKey: 'AIzaSyBo6RVb2Tt8rRxH_U8oo79JfQlVO69fApE',
     authDomain: 'head-fighter.firebaseapp.com',

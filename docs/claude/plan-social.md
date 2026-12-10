@@ -1,6 +1,6 @@
 # Plan social: ligas, trofeos y ranking
 
-Solo lo pendiente y los datos necesarios para hacerlo. Ya están hechos: analítica, cuentas, trofeos, nombre de usuario, editor de luchador, bloqueo y combos. Ligas privadas, temporada y trofeos nuevos están programados (cómo, en `plan-ligas.md`) pero **sin desplegar**: faltan aplicar la migración y publicar el Worker, con el visto bueno del usuario.
+Solo lo pendiente y los datos necesarios para hacerlo. Ya están hechos: analítica, cuentas, trofeos, nombre de usuario, editor de luchador, bloqueo y combos. Ligas privadas, temporada y trofeos nuevos están programados y publicados (cómo, en `plan-ligas.md`).
 
 ## Ligas privadas (decidido el 2026-12-08, programado)
 
@@ -14,7 +14,7 @@ Sustituyen a los amigos y a la liga semanal entre amigos, que se eliminan junto 
 - Temporada de 4 semanas (suma de las semanas): ganador de la jornada cada semana y campeón al final.
 - Liga creada a mitad de temporada: cuenta desde la semana en que se crea, todos a cero, y termina con las demás. Con menos de 2 semanas no se nombra campeón. Quien entra tarde suma lo que hizo desde que la liga empezó esa temporada.
 - El servidor tendrá que guardar los puntos por semana (hoy solo guarda la semana en curso).
-- Límites: 50 miembros por liga y 5 ligas por jugador. El 10 diario del cupo se ajustará con datos de uso.
+- Límites: 50 miembros por liga y 4 ligas por jugador. El 10 diario del cupo se ajustará con datos de uso.
 
 ## Temporada, trofeos y modos (decidido el 2026-12-08, programado)
 
@@ -37,7 +37,7 @@ Sustituyen a los amigos y a la liga semanal entre amigos, que se eliminan junto 
 - API bajo `/api`: `POST /yo`, `PUT /nombre`, `POST /codigo`, `DELETE /cuenta`, `GET|PUT /progreso`, `GET|POST /amigos`, `DELETE /amigos/:codigo` (máximo 100 amigos), `POST /denuncia`. La copia del progreso usa `?marca=&base=&previo=` y responde 409 si otro dispositivo escribió entre medias.
 - D1 `head-fighter` (Europa occidental): tablas en `worker/migrations/`. Cambios de esquema: `npx wrangler d1 migrations apply head-fighter --remote` desde `worker/` y después `npm run deploy`.
 - Plan gratuito de D1: 100.000 filas escritas y 5 millones leídas al día, 5 GB. Unas 11 escrituras por partida online. Escribir solo al empezar y acabar; copiar el progreso solo si cambió.
-- Firebase `head-fighter` (plan Spark, cuenta danimc1079): anónimo (sin limpieza automática), Google y analítica con consentimiento.
+- Firebase `head-fighter` (plan Spark, cuenta danimc1079): anónimo (sin limpieza automática; ya no se crean nuevos), Google, correo y contraseña (sin el enlace de acceso sin contraseña) y analítica con consentimiento. Plantillas de correo (verificación, restablecer contraseña, cambio de correo): idioma español, remitente «Head Fighter» desde `noreply@head-fighter.firebaseapp.com`, respuesta a `aevloop.dev@gmail.com` y la página de acción por defecto de Firebase. Correo de asistencia del proyecto (lo ve la pantalla de acceso de Google): `aevloop.dev@gmail.com`, nunca el personal. Solo se puede elegir el de la cuenta con la que se entra en la consola; `aevloop.dev` es propietaria del proyecto para poder cambiarlo.
 
 ## Pendiente
 
