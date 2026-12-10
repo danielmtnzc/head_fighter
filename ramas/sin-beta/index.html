@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#160a35">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Head Fighter</title>
+  <meta name="apple-mobile-web-app-title" content="Head Fighter">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Head Fighter">
+  <meta property="og:site_name" content="Head Fighter">
+  <meta property="og:url" content="https://danielmtnzc.github.io/head_fighter/">
+  <meta property="og:description" content="Cabezones, tortas y colegas: pelea contra tus amigos desde el móvil.">
+  <!-- Imagen de la vista previa del enlace (se genera con tools/og.html). Tiene que ser una URL completa -->
+  <meta property="og:image" content="https://danielmtnzc.github.io/head_fighter/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Bangers para todo; las demás, solo para los rótulos de entrada (src/entrances/base.js) -->
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Abril+Fatface&family=Audiowide&family=Bebas+Neue&family=Black+Ops+One&family=Bungee&family=Cinzel+Decorative:wght@700&family=Faster+One&family=Lobster&family=Monoton&family=Orbitron:wght@900&family=Oswald:wght@600&family=Permanent+Marker&family=Press+Start+2P&family=Righteous&family=Rye&family=Sancreek&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- HUD de combate -->
+  <div id="hud" class="hidden">
+    <div class="hud-side p1">
+      <canvas class="portrait" width="120" height="120"></canvas>
+      <div class="bars">
+        <div class="name"></div>
+        <div class="hp"><div class="hp-ghost"></div><div class="hp-fill"></div></div>
+        <div class="en"><div class="en-fill"></div><span class="en-label"></span></div>
+      </div>
+    </div>
+    <div class="hud-mid">
+      <div class="timer">99</div>
+      <button id="btn-pause" aria-label="Pausa">II</button>
+    </div>
+    <div class="hud-side p2">
+      <canvas class="portrait" width="120" height="120"></canvas>
+      <div class="bars">
+        <div class="name"></div>
+        <div class="hp"><div class="hp-ghost"></div><div class="hp-fill"></div></div>
+        <div class="en"><div class="en-fill"></div><span class="en-label"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="banner"></div>
+  <div id="net"></div>
+  <div id="wait" role="status"></div>
+  <div id="hint" class="hidden"></div>
+
+  <!-- Controles táctiles -->
+  <div id="touch" class="hidden">
+    <div id="joy-zone">
+      <div id="joy-base">
+        <span class="joy-arrow l">◀</span><span class="joy-arrow r">▶</span>
+        <div id="joy-knob"></div>
+      </div>
+    </div>
+    <div id="btns">
+      <button class="tbtn special" data-act="special" aria-label="Golpe especial">
+        <svg viewBox="0 0 48 48"><path d="M28 3 9 27h11l-3 18 21-26H26z"/></svg>
+      </button>
+      <button class="tbtn kick" data-act="kick" aria-label="Patada">
+        <svg viewBox="0 0 48 48"><path d="M14 5h13v20l15 7c3 1.500 4 4 4 7v3H14z"/><rect x="14" y="36" width="32" height="5" opacity=".45"/></svg>
+      </button>
+      <button class="tbtn punch" data-act="punch" aria-label="Puñetazo">
+        <svg viewBox="0 0 48 48"><path d="M10 16c0-4 3-6 6-6h18c5 0 9 4 9 9v8c0 6-5 11-11 11H18c-5 0-8-4-8-8z"/><path d="M19 10v12M27 10v12M35 12v10M10 26h16" fill="none" stroke="#1a1026" stroke-width="3" stroke-linecap="round"/></svg>
+      </button>
+      <button class="tbtn jump" data-act="jump" aria-label="Salto">
+        <svg viewBox="0 0 48 48"><path d="M24 4 44 26H32v18H16V26H4z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Pantalla inicial -->
+  <!-- Inicio limpio: la demostración se ve de fondo; arriba la cabecera, a los lados los accesos y abajo los modos (ver docs/claude/interfaz.md) -->
+  <section id="screen-title" class="screen hub">
+    <!-- Tu luchador, grande en el centro (src/ui/hero.js); al tocarlo, a Luchadores -->
+    <button id="btn-hero" class="hub-hero"><canvas width="504" height="576"></canvas><span class="hero-name"></span></button>
+    <div class="logo"><span class="l1">HEAD</span><span class="l2">FIGHTER</span></div>
+    <!-- Cabecera: nivel (abre estadísticas) y trofeos a la izquierda; monedas y ajustes a la derecha (sonido, idioma, perfil y privacidad dentro) -->
+    <div class="hub-top">
+      <button id="btn-stats" class="wallet" aria-label="Tu nivel y estadísticas"></button>
+      <button id="btn-road" class="road-chip" aria-label="Camino y temporada"></button>
+    </div>
+    <div class="corner">
+      <button id="btn-coins" class="coin-pill" aria-label="Monedas: abrir la tienda"><i class="coin"></i><b>0</b><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z"/></svg></span></button>
+      <button id="btn-settings" class="btn-mini" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.3 2.5h3.4l.5 2.7 1.7.7 2.3-1.6 2.4 2.4-1.6 2.3.7 1.7 2.7.5v3.4l-2.7.5-.7 1.7 1.6 2.3-2.4 2.4-2.3-1.6-1.7.7-.5 2.7h-3.4l-.5-2.7-1.7-.7-2.3 1.6-2.4-2.4 1.6-2.3-.7-1.7-2.7-.5v-3.4l2.7-.5.7-1.7-1.6-2.3 2.4-2.4 2.3 1.6 1.7-.7z"/></svg></button>
+    </div>
+    <!-- Accesos laterales: iconos con aviso -->
+    <nav class="hub-rail left" aria-label="Colección">
+      <button id="btn-fighters" class="rail-btn r-fighters">
+        <span class="rail-ico"><svg class="hico" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hiSkin" x2="0" y2="1"><stop stop-color="#ffe0bd"/><stop offset=".5" stop-color="#f7b886"/><stop offset="1" stop-color="#d4855a"/></linearGradient><linearGradient id="hiSkin2" x2="0" y2="1"><stop stop-color="#d9a077"/><stop offset=".5" stop-color="#b8774e"/><stop offset="1" stop-color="#8a4f30"/></linearGradient></defs>
+          <ellipse cx="32" cy="59" rx="26" ry="3.5" fill="#0005" stroke="none"/><path fill="#3a86ff" d="M33 57c0-9 5-14 13-14s14 5 14 14z"/><circle cx="45" cy="27" r="15" fill="url(#hiSkin2)"/><path fill="#9156ff" d="M31 22c0-8 5-11 9-11l1-7 6 5 6-4 1 8c5 2 7 6 6 12-5-6-18-8-29-3z"/><path d="M47 29h6"/><circle cx="51" cy="33" r="1.8" fill="#1a1026" stroke="none"/><path fill="#ff4d6d" d="M8 60c0-9 7-14 16-14s16 5 16 14z"/><circle cx="24" cy="32" r="19" fill="url(#hiSkin)"/><path fill="#5a3418" d="M5 30C4 17 12 11 24 11s21 7 19 20c-3-7-6-8-9-8-8 3-18 3-24 1-2 1-4 3-5 6z"/><path fill="#ff4d6d" d="M6 24c11-6 25-6 36 0l-1 6c-11-5-23-5-34 0z"/><path d="M13 32l8 2.5M35 32l-8 2.500"/><g fill="#1a1026" stroke="none"><circle cx="18" cy="38" r="2.4"/><circle cx="30" cy="38" r="2.4"/></g><path fill="#fff" d="M17 43h14c-1 5-4 6-7 6s-6-1-7-6z"/>
+        </svg></span>
+        <span class="rail-lbl">LUCHADORES</span>
+      </button>
+      <button id="btn-shop" class="rail-btn r-shop">
+        <span class="rail-ico"><svg class="hico" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hiWood" x2="0" y2="1"><stop stop-color="#e8a565"/><stop offset=".5" stop-color="#b86f33"/><stop offset="1" stop-color="#7a421a"/></linearGradient><linearGradient id="hiGlass" x2="0" y2="1"><stop stop-color="#e2feff"/><stop offset=".5" stop-color="#4cd9ff"/><stop offset="1" stop-color="#1677c9"/></linearGradient></defs>
+          <ellipse cx="32" cy="59" rx="26" ry="3.5" fill="#0005" stroke="none"/><path fill="url(#hiWood)" d="M8 24h48v34H8z"/><path fill="#0003" stroke="none" d="M8 24h48v10H8z"/><path fill="url(#hiGlass)" d="M13 35h18v13H13z"/><path stroke="#fff" d="M17 44l7-6"/><path fill="#6b3512" d="M37 36h13v22H37z"/><circle cx="46.500" cy="48" r="1.6" fill="#ffd23f" stroke="none"/><path fill="#ffd23f" d="M11 48h22v5H11z"/><path fill="#ff4d6d" d="M12 9h8L15.2 25a5.600 5.600 0 0 1-11.200 0z"/><path fill="#fff" d="M20 9h8L26.4 25a5.600 5.600 0 0 1-11.200 0z"/><path fill="#ff4d6d" d="M28 9h8L37.6 25a5.600 5.600 0 0 1-11.200 0z"/><path fill="#fff" d="M36 9h8L48.8 25a5.600 5.600 0 0 1-11.200 0z"/><path fill="#ff4d6d" d="M44 9h8L60 25a5.600 5.600 0 0 1-11.200 0z"/><circle cx="22" cy="42" r="6" fill="#ffd23f"/><path d="M22 39v6" stroke="#8a5a0a"/>
+        </svg></span>
+        <span class="rail-lbl">TIENDA</span>
+      </button>
+      <button id="btn-league" class="rail-btn r-shop hidden">
+        <span class="rail-ico"><svg class="hico" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="59" rx="22" ry="3.5" fill="#0005" stroke="none"/><path fill="#ffd23f" d="M18 8h28v14c0 10-6 16-14 16s-14-6-14-16z"/><path fill="none" d="M18 13H9c0 10 4 15 12 15M46 13h9c0 10-4 15-12 15"/><path fill="#f5a623" d="M28 37h8v10h-8z"/><path fill="#9156ff" d="M18 47h28v10H18z"/></svg></span>
+        <span class="rail-lbl">LIGA</span>
+      </button>
+    </nav>
+    <nav class="hub-rail right" aria-label="Premios">
+      <button id="btn-daily" class="rail-btn r-daily">
+        <span class="rail-ico"><svg class="hico" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hiPage" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".5" stop-color="#f1ecff"/><stop offset="1" stop-color="#bdb0e0"/></linearGradient><linearGradient id="hiStar" x2="0" y2="1"><stop stop-color="#fff3a8"/><stop offset=".5" stop-color="#ffc21f"/><stop offset="1" stop-color="#e8780f"/></linearGradient><linearGradient id="hiHead" x2="0" y2="1"><stop stop-color="#ff8095"/><stop offset=".5" stop-color="#ff4d6d"/><stop offset="1" stop-color="#b3123a"/></linearGradient></defs>
+          <ellipse cx="32" cy="59" rx="26" ry="3.5" fill="#0005" stroke="none"/><rect x="7" y="12" width="50" height="46" rx="7" fill="url(#hiPage)"/><path fill="url(#hiHead)" d="M7 26v-7a7 7 0 0 1 7-7h36a7 7 0 0 1 7 7v7z"/><g fill="#d7dbe8"><rect x="16" y="5" width="7" height="14" rx="3.5"/><rect x="41" y="5" width="7" height="14" rx="3.5"/></g><path fill="url(#hiStar)" d="M32 28l4.500 8.800 9.800 1.600-7 7 1.600 9.800L32 50.700l-8.900 4.500 1.600-9.800-7-7 9.800-1.600z"/><path stroke="#fff" stroke-width="2" d="M27 41l3-1 2-4"/>
+        </svg></span>
+        <span class="rail-lbl">HOY</span><i class="dot hidden"></i>
+      </button>
+      <!-- Cofres: resumen aquí; los huecos, en la hoja de abajo -->
+      <button id="btn-chests" class="rail-btn r-chests" aria-label="Cofres">
+        <span class="rail-ico"></span>
+        <span class="rail-lbl">COFRES</span><i class="dot hidden"></i>
+      </button>
+    </nav>
+    <!-- Modos de juego -->
+    <div class="title-actions">
+      <button id="btn-play" class="btn-big mode-side">
+        <svg class="hico" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hiGlove" x2="0" y2="1"><stop stop-color="#ff8095"/><stop offset=".5" stop-color="#f0294f"/><stop offset="1" stop-color="#9c0b2e"/></linearGradient></defs>
+          <g transform="rotate(14 32 32)"><path fill="url(#hiGlove)" d="M22 45C17 38 16 30 17 20 18 9 26 4 37 4s19 7 19 19c0 10-3 15-7 22z"/><path fill="url(#hiGlove)" d="M23 43C12 42 5 35 6 27c1-7 9-9 13-3 2 4 4 6 9 7 7 1 8 8 3 11-2 1.500-5 1.500-8 1z"/><path d="M28 31c5 0 9-2 11-6"/><path fill="#fff" d="M20 44h31l-2 16H22z"/><path fill="#ffd23f" d="M20.700 49h29.700l-.7 5.5H21.400z"/><path stroke="#fff" stroke-width="4" d="M26 15c2-4 6-6 11-6"/></g>
+        </svg>
+        <span>JUGAR</span>
+      </button>
+      <button id="btn-arcade" class="btn-big mode-main">
+        <svg class="hico" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hiGold" x2="0" y2="1"><stop stop-color="#fff7b8"/><stop offset=".5" stop-color="#ffc81f"/><stop offset="1" stop-color="#d9760a"/></linearGradient></defs>
+          <ellipse cx="32" cy="59" rx="26" ry="3.5" fill="#0005" stroke="none"/><path fill="url(#hiGold)" d="M10 46 4 18l16 12L32 8l12 22 16-12-6 28z"/><path fill="url(#hiGold)" d="M10 44h44v12H10z"/><g fill="url(#hiGold)"><circle cx="4.500" cy="17" r="4"/><circle cx="32" cy="8" r="4.5"/><circle cx="59.500" cy="17" r="4"/></g><path fill="#4cf0ff" d="M32 28l7 8-7 8-7-8z"/><g fill="#c77dff"><circle cx="18" cy="50" r="3.5"/><circle cx="46" cy="50" r="3.5"/></g><circle cx="32" cy="50" r="3.5" fill="#ff4d6d"/><path stroke="#fff" stroke-width="2.2" d="M10 28l3 11M29 34l3-3.500"/>
+        </svg>
+        <span>ARCADE</span><small>VENCE AL BUITRE</small>
+      </button>
+      <button id="btn-online" class="btn-big mode-side">
+        <svg class="hico" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hiSea" x2="0" y2="1"><stop stop-color="#8fd0ff"/><stop offset=".5" stop-color="#2b7fff"/><stop offset="1" stop-color="#14318f"/></linearGradient></defs>
+          <circle cx="32" cy="32" r="28" fill="url(#hiSea)"/><path fill="#5fe08a" d="M14 12c7-3 15-3 17 2s-6 6-4 11-4 9-9 7-4-7-12-6c1-6 4-11 8-14zM34 36c6-3 15 0 15 5s-7 5-8 11-7 8-8 3 0-5-3-9 0-8 4-10zM45 10c6 3 11 9 13 16-5 2-8 0-9-4s-7-4-4-12z"/><circle cx="32" cy="32" r="28"/><path stroke="#fff" stroke-width="3.5" d="M11 27c2-8 8-14 15-16"/>
+        </svg>
+        <span>ONLINE</span>
+      </button>
+    </div>
+    <!-- Hoja de cofres: regalo y huecos (src/ui/chests.js) -->
+    <div id="chest-sheet" class="sheet hidden">
+      <button class="sheet-bg" aria-label="Cerrar"></button>
+      <div class="sheet-card">
+        <div class="sheet-head"><h3>COFRES</h3><p>Gana combates para llenar los huecos.</p><button class="sheet-x" aria-label="Cerrar">✕</button></div>
+        <div class="chests" aria-label="Cofres"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Selección de personaje -->
+  <section id="screen-select" class="screen hidden">
+    <button id="btn-back" class="btn-small btn-back">◀ VOLVER</button>
+    <!-- Oculto hasta que haya juego online: 2 jugadores en un móvil no tiene sentido -->
+    <div class="modes hidden">
+      <button data-mode="cpu" class="on">1 JUGADOR vs CPU</button>
+      <button data-mode="2p">2 JUGADORES</button>
+    </div>
+    <p class="sel-locura hidden" role="status"></p>
+    <div class="sel-row">
+      <div class="sel-side" data-side="0"></div>
+      <div class="sel-side" data-side="1"></div>
+    </div>
+    <div class="sel-actions">
+      <p class="sel-status" role="status"></p>
+      <div class="diff">
+        <button data-level="0">FÁCIL</button><button data-level="1" class="on">NORMAL</button><button data-level="2">DIFÍCIL</button>
+      </div>
+      <button id="btn-fight" class="btn-big">¡A PELEAR!</button>
+    </div>
+  </section>
+
+  <!-- Partida online: crear o unirse a una sala -->
+  <section id="screen-online" class="screen hidden">
+    <h2>ONLINE</h2>
+    <div class="on-stats"></div>
+    <div class="on-menu">
+      <div class="on-card find">
+        <div class="on-arena">
+          <button id="btn-me" class="on-side me" aria-label="Cambiar luchador">
+            <canvas></canvas>
+            <span class="on-name"></span>
+            <span class="on-swap">⇄ CAMBIAR</span>
+          </button>
+          <b class="on-arena-vs" aria-hidden="true">VS</b>
+          <div class="on-side foe" aria-hidden="true">
+            <svg class="shadow" viewBox="0 0 100 130" aria-hidden="true"><circle cx="50" cy="42" r="38"/><path d="M30 80h40l10 26-10 4-4-10 4 28H56l-6-18-6 18H30l4-28-4 10-10-4z"/><text x="50" y="58">?</text></svg>
+            <span class="on-name">AL AZAR</span>
+          </div>
+        </div>
+        <button id="btn-search" class="on-go">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="9" ry="19"/><path d="M5 24h38M9 13h30M9 35h30"/></svg>
+          <span class="find-title">BUSCAR PARTIDA</span>
+          <b aria-hidden="true">▶</b>
+        </button>
+      </div>
+      <div class="on-card friend">
+        <h3>CON UN AMIGO</h3>
+        <button id="btn-create" class="btn-big">CREAR SALA</button>
+        <form id="form-join">
+          <p>¿Te han mandado un código?</p>
+          <div class="on-entry">
+            <input id="room-input" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de sala">
+            <button type="button" id="btn-paste" class="btn-small">PEGAR</button>
+          </div>
+          <button type="submit" class="btn-big">UNIRSE</button>
+        </form>
+      </div>
+    </div>
+    <div class="on-invite on-card">
+      <h3>¡TE HAN RETADO!</h3>
+      <div class="on-code on-code-small"></div>
+      <button id="btn-accept" class="btn-big">UNIRSE</button>
+      <button id="btn-decline" class="btn-small">AHORA NO</button>
+    </div>
+    <div class="on-stage">
+      <h3 class="on-title" role="status"></h3>
+      <div class="on-small"></div>
+      <div class="on-duel">
+        <div class="on-fighter left">
+          <div class="on-art"><canvas class="stand"></canvas><canvas class="reel" width="300" height="300"></canvas><svg class="shadow" viewBox="0 0 100 130" aria-hidden="true"><circle cx="50" cy="42" r="38"/><path d="M30 80h40l10 26-10 4-4-10 4 28H56l-6-18-6 18H30l4-28-4 10-10-4z"/><text x="50" y="58">?</text></svg></div>
+          <span></span>
+        </div>
+        <div class="on-vs" aria-hidden="true">VS</div>
+        <div class="on-fighter right">
+          <div class="on-art"><canvas class="stand"></canvas><canvas class="reel" width="300" height="300"></canvas><svg class="shadow" viewBox="0 0 100 130" aria-hidden="true"><circle cx="50" cy="42" r="38"/><path d="M30 80h40l10 26-10 4-4-10 4 28H56l-6-18-6 18H30l4-28-4 10-10-4z"/><text x="50" y="58">?</text></svg></div>
+          <span></span>
+        </div>
+      </div>
+      <div class="on-wait"><div class="on-time"></div><p>Buscando en todo el mundo…</p></div>
+      <ol class="on-steps"><li>Sala encontrada</li><li>Conectando</li><li>¡Listo!</li></ol>
+      <div class="on-room">
+        <div class="on-code"></div>
+        <div class="on-actions">
+          <button id="btn-share" class="btn-big">ENVIAR CÓDIGO</button>
+          <button id="btn-copy" class="btn-small">COPIAR</button>
+        </div>
+      </div>
+      <button id="btn-retry" class="btn-big">PROBAR OTRO CÓDIGO</button>
+    </div>
+    <p class="on-status" role="status"></p>
+    <div class="on-picker hidden" role="dialog" aria-label="Elige tu luchador">
+      <h3>ELIGE TU LUCHADOR</h3>
+      <div class="on-chosen">
+        <div class="on-podium"><canvas></canvas></div>
+        <span class="on-name"></span>
+        <span class="on-special"></span>
+        <div class="on-powers"></div>
+      </div>
+      <div class="on-grid"></div>
+      <button id="btn-picker-back" class="btn-small btn-back">◀ VOLVER</button>
+      <button id="btn-picked" class="btn-big">¡ELEGIR!</button>
+    </div>
+    <button id="btn-online-back" class="btn-small btn-back">◀ VOLVER</button>
+  </section>
+
+  <!-- Final de partida -->
+  <section id="screen-result" class="screen hidden">
+    <div class="res-top">
+      <div class="res-title"></div>
+      <div class="res-sub"></div>
+      <div class="res-status" role="status"></div>
+      <div class="res-series hidden" aria-label="Marcador de la serie"></div>
+    </div>
+    <!-- Premio del combate (src/ui/rewards.js) -->
+    <!-- dos tarjetas a los lados: el centro queda libre para ver al ganador -->
+    <div class="res-reward hidden">
+      <div class="rw-card rw-left">
+        <div class="rw-coins"><i class="coin"></i><b>+0</b></div>
+        <div class="rw-list"></div>
+      </div>
+      <div class="rw-card rw-right">
+        <div class="rw-streak hidden"></div>
+        <button id="btn-ad-double" class="btn-ad hidden"><span class="ad-play" aria-hidden="true"></span><span>x2 MONEDAS</span><small>VER ANUNCIO</small></button>
+        <button id="btn-ad-streak" class="btn-ad streak hidden"><span class="ad-play" aria-hidden="true"></span><span>SALVAR RACHA</span><small>VER ANUNCIO</small></button>
+      </div>
+    </div>
+    <div class="res-actions">
+      <button id="btn-arc-next" class="btn-big hidden">SIGUIENTE ▶</button>
+      <button id="btn-arc-continue" class="btn-ad hidden"><span class="ad-play" aria-hidden="true"></span><span>SEGUIR</span><small>VER ANUNCIO</small></button>
+      <button id="btn-rematch" class="btn-big">REVANCHA</button>
+      <button id="btn-change" class="btn-small">CAMBIAR LUCHADORES</button>
+      <button id="btn-menu" class="btn-small">MENÚ</button>
+    </div>
+  </section>
+
+  <!-- Ajustes: opciones del dispositivo y acceso al perfil y a la privacidad -->
+  <section id="screen-settings" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-settings-back" class="btn-small btn-back">◀ VOLVER</button>
+      <h2>AJUSTES</h2>
+    </div>
+    <div class="aj-body">
+      <div class="aj-card">
+        <div class="aj-row"><span>SONIDO</span><button id="btn-mute" class="aj-switch" role="switch" aria-label="Sonido"></button></div>
+        <div class="aj-row" id="row-full"><span>PANTALLA COMPLETA</span><button id="btn-full" class="aj-switch" role="switch" aria-label="Pantalla completa"></button></div>
+        <div class="aj-row hidden" id="row-analytics"><span>ANALÍTICA</span><button id="btn-analytics" class="aj-switch" role="switch" aria-label="Analítica"></button></div>
+        <div class="aj-row"><span>IDIOMA</span><div class="diff"><button class="on" aria-pressed="true">ESPAÑOL</button><button disabled>ENGLISH<small>PRONTO</small></button></div></div>
+      </div>
+      <div class="aj-links">
+        <button id="btn-account" class="aj-link hidden"><b>AMIGOS Y LIGA</b><small>Tu código, la liga semanal y la copia del progreso</small></button>
+        <button id="btn-profile" class="aj-link"><b>MI PERFIL</b><small>Tus números y tus luchadores más usados</small></button>
+        <button id="btn-privacy" class="aj-link"><b>PRIVACIDAD</b><small>Qué se guarda y qué se envía</small></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cuenta, amigos y copia del progreso (src/ui/perfil.js) -->
+  <section id="screen-account" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-account-back" class="btn-small btn-back">◀ VOLVER</button>
+      <h2>AMIGOS Y LIGA</h2>
+    </div>
+    <div class="cu-body"></div>
+  </section>
+
+  <!-- Privacidad: si cambia lo que se guarda o se envía, hay que actualizar este texto -->
+  <section id="screen-privacy" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-privacy-back" class="btn-small btn-back">◀ VOLVER</button>
+      <h2>PRIVACIDAD</h2>
+    </div>
+    <div class="pv-body">
+      <h3>EN TU DISPOSITIVO</h3>
+      <p>Tu progreso (monedas, trofeos, luchadores, estadísticas y ajustes) se guarda en este navegador. Si no creas un perfil, no sale de él y se pierde al borrar los datos del navegador.</p>
+      <h3>SI CREAS UN PERFIL</h3>
+      <p>Es opcional (Amigos y liga). Se crea una cuenta en Google (Firebase) y nuestro servidor de Cloudflare guarda un nombre al azar, tu código de amigo, tu lista de amigos, los resultados de tus partidas online, tus trofeos y puntos de liga y una copia de tu progreso. Tus amigos ven tu nombre, tu código, tus trofeos y puntos y vuestro cara a cara, y quien tenga tu código puede añadirte. Al usar el perfil, Firebase y nuestro servidor reciben tu dirección IP y datos técnicos del dispositivo. No te pedimos nombre ni correo; si decides guardar la cuenta con Google o Apple, Firebase recibe tu correo y los datos básicos de esa cuenta, que nuestro servidor no guarda. Puedes borrar tu cuenta y tus datos desde esa misma pantalla.</p>
+      <h3>AL JUGAR ONLINE</h3>
+      <p>El juego se conecta a un servidor de Cloudflare para buscar rival o abrir la sala. El servidor usa tu dirección IP para conectarte y para frenar abusos. La partida va directa entre los dos dispositivos siempre que se puede, así que tu rival podría llegar a ver tu dirección IP.</p>
+      <p>Algunas partidas pueden enfrentarte a rivales controlados por el juego, que también cuentan para los trofeos y la liga.</p>
+      <h3>SERVICIOS DE OTROS</h3>
+      <p>La página se sirve desde GitHub Pages y las tipografías desde Google Fonts. Como cualquier web, reciben tu dirección IP al cargar.</p>
+      <h3>DOCUMENTOS COMPLETOS</h3>
+      <p class="pv-links">
+        <a href="https://aevloop.com/privacy/head-fighter/" target="_blank" rel="noopener">Política de privacidad</a>
+        <a href="https://aevloop.com/terms/head-fighter/" target="_blank" rel="noopener">Términos del servicio</a>
+        <a href="https://aevloop.com/delete-data/head-fighter/" target="_blank" rel="noopener">Eliminar mi cuenta y datos</a>
+        <a href="mailto:aevloop.dev@gmail.com">aevloop.dev@gmail.com</a>
+      </p>
+      <h3>ANUNCIOS Y SEGUIMIENTO</h3>
+      <p id="pv-analytics">Ahora mismo los anuncios son de prueba y no hay herramientas de seguimiento ni de analítica.</p>
+    </div>
+  </section>
+
+  <!-- Estadísticas guardadas en el dispositivo (src/ui/stats.js) -->
+  <section id="screen-stats" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-stats-back" class="btn-small btn-back">◀ VOLVER</button>
+      <h2>TUS NÚMEROS</h2>
+      <div class="st-wallet"></div>
+    </div>
+    <div class="st-body"></div>
+    <p class="st-save" role="status"></p>
+  </section>
+
+  <!-- Mi luchador: editor con la biblioteca de piezas (src/ui/editor.js) -->
+  <section id="screen-editor" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-editor-back" class="btn-small btn-back">◀ VOLVER</button>
+      <h2>MI LUCHADOR</h2>
+      <div class="st-wallet ed-wallet"></div>
+    </div>
+    <div class="ed-body">
+      <div class="ed-side">
+        <canvas width="504" height="576"></canvas>
+        <div class="ed-name"></div>
+        <p class="ed-note"></p>
+        <div class="ed-actions"><button id="btn-ed-buy" class="btn-small hidden">COMPRAR</button><button id="btn-ed-save" class="btn-big">GUARDAR</button></div>
+      </div>
+      <div class="ed-main"><div class="ed-tabs"></div><div class="ed-options"></div></div>
+    </div>
+  </section>
+
+  <!-- Luchadores: colección, maestría y atuendos (src/ui/fighters.js) -->
+  <section id="screen-fighters" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-fighters-back" class="btn-small btn-back">◀ VOLVER</button>
+      <h2>LUCHADORES</h2>
+      <div class="st-wallet fg-wallet"></div>
+    </div>
+    <button id="btn-editor" class="btn-small ed-open">✎ MI LUCHADOR</button>
+    <div class="fg-body">
+      <div class="fg-side"><div class="fg-groups"></div><div class="fg-grid"></div><p class="fg-foot"><span class="fg-count"></span><span class="fg-beta">BETA: todos abiertos para probar.</span></p></div>
+      <div class="fg-detail"></div>
+      <div class="fg-custom"><div class="fg-tabs"></div><div class="fg-list"></div><div class="fg-action"></div></div>
+    </div>
+  </section>
+
+  <!-- Hoy: Locura del día, retos y cofre de remates (src/ui/daily.js) -->
+  <section id="screen-daily" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-daily-back" class="btn-small btn-back">◀ VOLVER</button>
+      <h2>HOY</h2>
+      <div class="dy-reset"></div>
+    </div>
+    <div class="dy-body">
+      <div class="dy-right"><div class="dy-list"></div><div class="dy-prizes"><div class="dy-extra"></div><div class="dy-finisher"></div></div></div>
+      <div class="dy-madness"></div>
+    </div>
+  </section>
+
+  <!-- Trofeos: camino y pase de temporada (src/ui/road.js) -->
+  <section id="screen-road" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-road-back" class="btn-small btn-back">◀ VOLVER</button>
+      <div class="rd-tabs"><button data-act="tab" data-tab="camino">CAMINO</button><button data-act="tab" data-tab="pase">TEMPORADA</button></div>
+      <div class="rd-now"></div>
+    </div>
+    <div class="rd-body"></div>
+    <div class="rd-next"></div>
+  </section>
+
+  <!-- Tienda: ofertas del día (src/ui/shop.js) -->
+  <section id="screen-shop" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-shop-back" class="btn-small btn-back">◀ VOLVER</button>
+      <h2>TIENDA</h2>
+      <div class="st-wallet sh-wallet"></div>
+    </div>
+    <p class="sh-reset"></p>
+    <div class="sh-body"><div class="sh-feat"></div><div class="sh-grid"></div></div>
+  </section>
+
+  <!-- Arcade: escalera de rivales (src/ui/arcadeScreen.js) -->
+  <section id="screen-arcade" class="screen hidden">
+    <div class="st-head">
+      <button id="btn-arcade-back" class="btn-small btn-back">◀ VOLVER</button>
+      <h2 class="ar-title"></h2>
+      <p class="ar-hearts"></p>
+    </div>
+    <div class="ar-ladder"></div>
+    <!-- Cartel del combate: tú · VS · rival -->
+    <div class="ar-versus">
+      <div class="ar-side ar-you">
+        <canvas></canvas>
+        <b class="ar-name"></b>
+      </div>
+      <div class="ar-mid">
+        <b class="ar-vs">VS</b>
+        <p class="ar-reward"></p>
+        <p class="ar-best"></p>
+      </div>
+      <div class="ar-side ar-rival">
+        <canvas></canvas>
+        <b class="ar-name"></b>
+        <small class="ar-info"></small>
+      </div>
+    </div>
+    <!-- Ascensión: vuelta elegida y cuánto se endurece (src/ui/arcadeScreen.js) -->
+    <div class="ar-asc hidden"></div>
+    <button class="ar-change">⇄ CAMBIAR LUCHADOR</button>
+    <!-- Elegir luchador (solo antes del primer combate): ficha a la izquierda y cartas a la derecha -->
+    <div class="ar-chooser hidden">
+      <div class="ar-show">
+        <div class="ar-stage"><canvas></canvas></div>
+        <b class="ar-pname"></b>
+        <small class="ar-ptag"></small>
+        <div class="ar-stats"></div>
+        <p class="ar-psp"></p>
+      </div>
+      <div class="ar-roster">
+        <h3>ELIGE TU LUCHADOR</h3>
+        <div class="ar-grid"></div>
+        <button class="btn-big ar-ok">¡ELEGIR!</button>
+      </div>
+      <button class="btn-small btn-back ar-close">◀ VOLVER</button>
+    </div>
+    <div class="ar-foot">
+      <button id="btn-arcade-reset" class="btn-small hidden">EMPEZAR DE CERO</button>
+      <button id="btn-arcade-fight" class="btn-big">¡A PELEAR!</button>
+    </div>
+  </section>
+
+  <!-- Pausa -->
+  <section id="screen-pause" class="screen hidden">
+    <h2>PAUSA</h2>
+    <button id="btn-resume" class="btn-big">CONTINUAR</button>
+    <button id="btn-quit" class="btn-small">SALIR AL MENÚ</button>
+  </section>
+
+  <div id="rotate"><div class="phone">↻</div><p>Gira el móvil para jugar en horizontal</p></div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

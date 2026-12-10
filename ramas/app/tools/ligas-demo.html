@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Head Fighter · demo de la pantalla de ligas</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    #bar { position: fixed; z-index: 99; right: .5rem; top: .5rem; display: flex; gap: .4rem; font: 14px system-ui, sans-serif; }
+    #bar button { padding: .3rem .6rem; }
+  </style>
+</head>
+<body>
+  <!-- Pantalla LIGAS Y PERFIL con un servidor de mentira: sin conexión, sin cuenta y sin tocar nada real.
+       Abrir con el servidor del juego: http://localhost:5173/tools/ligas-demo.html -->
+  <div id="bar"><button data-s="lista">Mis ligas</button><button data-s="vacia">Sin ligas</button><button data-s="inicio">Sin perfil</button></div>
+  <section id="screen-account" class="screen">
+    <div class="st-head">
+      <button class="btn-small btn-back">◀ VOLVER</button>
+      <h2>LIGAS Y PERFIL</h2>
+    </div>
+    <div class="cu-body"></div>
+  </section>
+  <div id="modal-root"></div>
+  <script type="module">
+    import { ProfileScreen } from '../src/ui/perfil.js';
+
+    const DAY = 86400_000;
+    const fail = (code) => Object.assign(new Error(code), { code });
+    const code8 = () => Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+    const filas = (yoNombre) => [
+      { alias: 1, nombre: yoNombre, trofeos: 120, puntos: 31, semana: 9, yo: true },
+      { alias: 2, nombre: 'Ana', trofeos: 200, puntos: 28, semana: 12, yo: false },
+      { alias: 3, nombre: 'Dani', trofeos: 90, puntos: 11, semana: 0, yo: false },
+      { alias: 4, nombre: 'Carla', trofeos: 10, puntos: 9, semana: 3, yo: false },
+      { alias: 5, nombre: 'Pepe el Rápido', trofeos: 60, puntos: 6, semana: 6, yo: false },
+      { alias: 6, nombre: 'Lucía', trofeos: 30, puntos: 3, semana: 0, yo: false },
+      { alias: 7, nombre: 'Marcos', trofeos: 0, puntos: 0, semana: 0, yo: false },
+    ];
+    let state;
+    const reset = (kind) => {
+      state = {
+        perfil: kind !== 'inicio',
+        ligas: kind === 'lista'
+          ? [{ codigo: 'ABCD2345', nombre: 'Los Cracks', miembros: 4, soyCreador: true, puesto: 1, puntos: 31, lider: 31 }, { codigo: 'WXYZ6789', nombre: 'Clase', miembros: 12, soyCreador: false, puesto: 5, puntos: 14, lider: 40 }]
+          : [],
+      };
+    };
+    // lo que el servidor contestaría; todo en memoria
+    const api = {
+      PROVEEDORES: ['google'],
+      copiaActiva: () => true,
+      proveedor: () => undefined,
+      tienePerfil: () => state.perfil,
+      preparar: async () => {},
+      yo: async () => ({ nombre: 'Botijo Veloz', trofeos: 120, trofeosMax: 150 }),
+      revisarCopia: async () => {},
+      crear: async () => { state.perfil = true; },
+      ligas: async () => ({ ahora: Date.now(), temporada: { n: 12, semana: 1, fin: Date.now() + 19 * DAY }, cupo: { hoy: 4, cupo: 10, puntos: 9 }, ligas: structuredClone(state.ligas) }),
+      crearLiga: async (nombre) => {
+        if (state.ligas.length >= 4) throw fail('maximo');
+        const l = { codigo: code8(), nombre, miembros: 1, soyCreador: true, puesto: 1, puntos: 0, lider: 0 };
+        state.ligas.push(l);
+        return l;
+      },
+      unirseLiga: async (codigo) => {
+        if (codigo !== 'DEMO1234') throw fail('no-existe');
+        const l = { codigo, nombre: 'Liga de prueba', miembros: 7, soyCreador: false, puesto: 3, puntos: 20, lider: 26 };
+        state.ligas.push(l);
+        return l;
+      },
+      verLiga: async (codigo) => {
+        const l = state.ligas.find((x) => x.codigo === codigo);
+        if (!l) throw fail('no-existe');
+        return {
+          codigo, nombre: l.nombre, soyCreador: l.soyCreador, miembros: l.miembros,
+          temporada: { n: 12, semana: 2, fin: Date.now() + 12 * DAY, desde: 0 },
+          filas: filas('Botijo Veloz').slice(0, Math.min(7, l.miembros)),
+          jornadas: [{ semana: 0, alias: [2] }, { semana: 1, alias: [1, 3] }],
+          campeonAnterior: ['Dani'],
+        };
+      },
+      renombrarLiga: async (codigo, nombre) => { state.ligas.find((x) => x.codigo === codigo).nombre = nombre; return { codigo, nombre }; },
+      nuevoCodigoLiga: async (codigo) => { const l = state.ligas.find((x) => x.codigo === codigo); l.codigo = code8(); return { codigo: l.codigo }; },
+      salirLiga: async (codigo) => { state.ligas = state.ligas.filter((x) => x.codigo !== codigo); return { ok: true }; },
+      expulsar: async (codigo) => { state.ligas.find((x) => x.codigo === codigo).miembros--; return { ok: true }; },
+    };
+
+    const screen = new ProfileScreen();
+    screen.api = api;
+    const show = (kind) => { reset(kind); screen.open(); };
+    document.querySelectorAll('#bar button').forEach((b) => b.addEventListener('click', () => show(b.dataset.s)));
+    document.querySelector('.btn-back').addEventListener('click', () => screen.back());
+    show('lista');
+  </script>
+</body>
+</html>

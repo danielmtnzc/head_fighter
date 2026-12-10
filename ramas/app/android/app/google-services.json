@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "349874552115",
+    "project_id": "head-fighter",
+    "storage_bucket": "head-fighter.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:349874552115:android:fbede651dad7f6a6255246",
+        "android_client_info": {
+          "package_name": "com.aevloop.headfighter"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "349874552115-blpv2mi2u3mpn9rggb5mtf3m666p9soa.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aevloop.headfighter",
+            "certificate_hash": "f2a7576c73246ca5a7b9fb11e5231460aa9d10ab"
+          }
+        },
+        {
+          "client_id": "349874552115-f5tbs6fmn913nak52g8g4aemmg002u6n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBT6gxs9oeUdda_6PZLuF2MRPykCNhAhwM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "349874552115-f5tbs6fmn913nak52g8g4aemmg002u6n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

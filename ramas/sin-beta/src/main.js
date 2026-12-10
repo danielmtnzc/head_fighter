@@ -1,0 +1,1090 @@
+// Arranque y flujo de pantallas: título → selección → presentación → combate → resultado.
+import { VIEW_H } from './config.js';
+import { ROSTER } from './characters/roster.js';
+import { PLANTILLA, ponerMio } from './characters/custom.js';
+import { EditorScreen } from './ui/editor.js';
+import { preloadHeads } from './characters/heads.js';
+import { Match } from './engine/match.js';
+import { initAudio, sfx, setMuted, isMuted } from './engine/audio.js';
+import { KeyboardController, MergedController, SCHEMES, clearPressed } from './input/keyboard.js';
+import { TouchControls } from './input/touch.js';
+import { blockZoom } from './input/noZoom.js';
+import { AIController } from './ai/ai.js';
+import { Hud } from './ui/hud.js';
+import { SelectScreen } from './ui/select.js';
+import { Lobby } from './ui/lobby.js';
+import { OnlineGame, ERRORS, rosterHash } from './net/online.js';
+import { findMatch } from './net/matchmaking.js';
+import { BotGame } from './net/bot.js';
+import { parseCode } from './net/signaling.js';
+import { STAGES, randomStage, stageFor } from './stages/index.js';
+import { Intro } from './entrances/intro.js';
+import { preloadEntranceFonts } from './entrances/index.js';
+import * as progreso from './progreso.js';
+import * as analitica from './analitica.js';
+import * as cuenta from './cuenta.js';
+import * as partidas from './partidas.js';
+import { ProfileScreen } from './ui/perfil.js';
+import { StatsScreen, renderWallet } from './ui/stats.js';
+import { RewardPanel } from './ui/rewards.js';
+import * as col from './coleccion.js';
+import * as diario from './diario.js';
+import * as arcade from './arcade.js';
+import { canShowAd, showAd } from './ads.js';
+import { ChestRow, openChest } from './ui/chests.js';
+import { FightersScreen } from './ui/fighters.js';
+import { DailyScreen } from './ui/daily.js';
+import { ArcadeScreen } from './ui/arcadeScreen.js';
+import { ask, toast, adLabel } from './ui/modal.js';
+import * as esc from './escalera.js';
+import { RoadScreen } from './ui/road.js';
+import { ShopScreen } from './ui/shop.js';
+import { renderRoadChip } from './ui/stats.js';
+import { Hero, pickHero } from './ui/hero.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('game');
+const ctx = canvas.getContext('2d');
+const view = { w: 960, h: VIEW_H, scale: 1, groundY: VIEW_H * 0.8 };
+
+const selStatus = document.querySelector('.sel-status');
+const resStatus = document.querySelector('.res-status');
+const hud = new Hud();
+ponerMio(progreso.get().luchador); // antes de que las pantallas lo dibujen
+const select = new SelectScreen(PLANTILLA);
+const touch = new TouchControls($('touch'));
+const lobby = new Lobby({
+  onJoin: (code) => {
+    initAudio();
+    sfx.select();
+    startOnline({ code });
+  },
+  roster: PLANTILLA,
+  myPick: () => myPick(),
+  // el de online es tu luchador de la selección local
+  setPick: (i) => {
+    select.picks[0] = i;
+    select.random[0] = false;
+    select.refresh(0);
+    select.showPick(0);
+  },
+  canPlay: col.canPlay,
+});
+const stats = new StatsScreen(PLANTILLA, {
+  onPlay: () => $('btn-play').click(),
+  onFighter: (i) => {
+    initAudio();
+    sfx.select();
+    if (PLANTILLA[i]?.propio) return openEditor('title');
+    openFighters(i, 'stats');
+  },
+});
+const rewards = new RewardPanel();
+const chestRow = new ChestRow(document.querySelector('.chests'), () => refreshHub(), $('btn-chests'));
+const fightersUI = new FightersScreen(ROSTER, () => refreshHub());
+const daily = new DailyScreen(() => playMadness(), () => refreshHub());
+const arcadeUI = new ArcadeScreen(PLANTILLA);
+const editor = new EditorScreen(() => {
+  hero.look = null; // es el mismo objeto con otro aspecto: hay que rehacerlo
+  select.refresh(0);
+  select.refresh(1);
+  refreshHub();
+});
+const road = new RoadScreen(() => refreshHub(), () => $('btn-play').click());
+const shop = new ShopScreen(() => refreshHub(), {
+  arcade: () => $('btn-arcade').click(),
+  daily: () => $('btn-daily').click(),
+});
+const hero = new Hero($('btn-hero'));
+const screens = ['title', 'select', 'online', 'result', 'pause', 'stats', 'fighters', 'daily', 'arcade', 'road', 'shop', 'settings', 'privacy', 'editor', 'account'];
+// tu luchador en local lleva su atuendo; los bloqueados (sin la beta) se ofrecen a prueba
+select.look = (cfg) => col.withOutfit(cfg);
+select.setLocks({
+  canPlay: col.canPlay,
+  isFree: (id) => !col.isUnlocked(id) && col.rotation().includes(id),
+  onLocked: (i, side) => offerTrial(i, side),
+});
+const params = new URLSearchParams(location.search);
+const debug = params.has('debug');
+// ?fondo=<id>: siempre ese escenario, para probarlo
+const forced = STAGES.find((s) => s.id === params.get('fondo'));
+
+let isTouch = window.matchMedia('(pointer: coarse)').matches;
+let state = 'title'; // title | select | online | vs | fight | result | stats | settings | privacy
+let online = null; // partida online en curso (OnlineGame, o BotGame contra el bot)
+let search = null; // búsqueda de rival en curso
+let outdated = false; // la cola ha rechazado esta versión del juego
+let match = null;
+let paused = false;
+let choice = null;
+let flowToken = 0; // invalida temporizadores de un combate anterior
+let intro = null; // presentación de entrada en curso (entradas de los dos y cara a cara)
+let introKey = ''; // luchadores de la última presentación: en la revancha no se repite
+let series = null; // marcador de la serie de revanchas: { key, yo, rival, empates, rivalName }
+let recorded = null; // último combate guardado en el progreso: { match, outcome, snap, seriesBefore, premio }
+let playKind = 'normal'; // tipo de combate local: normal | locura | arcade
+
+blockZoom();
+preloadHeads(ROSTER);
+
+// ------------------------------------------------------------ pantalla
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  view.scale = canvas.height / VIEW_H;
+  view.w = canvas.width / view.scale;
+  // en táctil el suelo sube un poco para que los controles no tapen a los luchadores
+  view.groundY = VIEW_H * (isTouch ? 0.75 : 0.8);
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', resize);
+resize();
+
+function show(name) {
+  for (const s of screens) $(`screen-${s}`).classList.toggle('hidden', s !== name);
+  $('chest-sheet').classList.add('hidden');
+  if (name === 'title') refreshHub();
+}
+
+/** Ficha, cofres y avisos del inicio. */
+function refreshHub() {
+  renderWallet();
+  chestRow.sig = '';
+  chestRow.update();
+  renderRoadChip();
+  hero.set(pickHero(PLANTILLA, PLANTILLA[select.picks[0]]));
+  $('btn-daily').querySelector('.dot').classList.toggle('hidden', progreso.get().dia.visto && !diario.pendingClaims() && !diario.madnessProgress().listo && progreso.get().cofres.remates < col.REMATES_COFRE);}
+
+function setState(s) {
+  state = s;
+  // un combate nuevo (no una revancha) vuelve a tener presentación
+  if (s === 'title' || s === 'select' || s === 'online') introKey = '';
+  const fighting = s === 'fight';
+  hud.show(fighting);
+  $('touch').classList.toggle('hidden', !(fighting && isTouch));
+  $('hint').classList.add('hidden');
+}
+
+// Si se toca la pantalla en un dispositivo que no se detectó como táctil, activa los controles.
+window.addEventListener('touchstart', () => {
+  if (isTouch) return;
+  isTouch = true;
+  resize();
+  if (state === 'fight') $('touch').classList.remove('hidden');
+}, { passive: true });
+
+// ------------------------------------------------------------ combates
+const randomCfg = () => ROSTER[Math.floor(Math.random() * ROSTER.length)];
+
+/** Combate de demostración (IA contra IA) de fondo en los menús. */
+function startAttract() {
+  const a = randomCfg();
+  let b = randomCfg();
+  if (ROSTER.length > 1) while (b === a) b = randomCfg();
+  const token = flowToken;
+  match = new Match({
+    cfgs: [a, b],
+    controllers: [new AIController(1), new AIController(1)],
+    stage: forced || randomStage(),
+    silent: true,
+    hooks: { onEnd: () => token === flowToken && state !== 'fight' && startAttract() },
+  });
+  match.startCountdown();
+}
+
+/** Avisos del combate hacia la interfaz. */
+function matchHooks({ onGo, onEnd } = {}) {
+  return {
+    onBanner: (text, kind) => {
+      hud.showBanner(text, kind);
+      if (kind === 'go') onGo?.();
+    },
+    onDamage: (side) => hud.damage(side),
+    // durante la escena de un remate no hay marcadores ni controles
+    onCinematic: () => {
+      hud.show(false);
+      hud.clearBanner();
+      $('touch').classList.add('hidden');
+      $('hint').classList.add('hidden');
+    },
+    onEnd,
+  };
+}
+
+/**
+ * Presentación antes del combate (entradas de los dos luchadores y cara a cara); al acabar o
+ * saltarla se llama a `then`. En la revancha, con los mismos luchadores, se va directo.
+ */
+function playIntro(then) {
+  const token = flowToken;
+  const key = match.fighters.map((f) => f.cfg.id).join('|');
+  const done = () => {
+    if (token !== flowToken) return;
+    intro = null;
+    setState('fight');
+    then();
+  };
+  setState('vs');
+  show(null);
+  // ?entrada: se repite siempre, para probarlas
+  if (key === introKey && !params.has('entrada')) return done();
+  introKey = key;
+  intro = new Intro(match, view, done);
+  intro.token = token;
+}
+
+function startMatch() {
+  const token = ++flowToken;
+  paused = false;
+  const { mode, level } = choice;
+  const mods = choice.mods || {};
+  // Luchadores al azar: cada combate (revancha incluida) se sortean los dos
+  if (mods.roulette) choice.cfgs = rouletteCfgs();
+  // tu luchador con su atuendo, accesorio y entrada (solo imagen: misma id y estadísticas)
+  let cfgs = choice.cfgs.map((c, i) => (i === 0 && mode === 'cpu' ? col.withOutfit(c) : c));
+  if (mods.bigHeads) cfgs = cfgs.map((c) => ({ ...c, head: { ...c.head, size: (c.head.size || 1) * mods.bigHeads } }));
+  const p1 = new MergedController(new KeyboardController(SCHEMES.p1), touch);
+  const p2 = mode === '2p' ? new KeyboardController(SCHEMES.p2) : new AIController(level);
+  match = new Match({
+    cfgs,
+    controllers: [p1, p2],
+    stage: forced || esc.arenaStage(),
+    finishers: true,
+    mods: choice.mods || null,
+    hooks: matchHooks({
+      onGo: () => {
+        clearPressed();
+        touch.reset();
+      },
+      onEnd: (result) => token === flowToken && showResult(result),
+    }),
+  });
+  if (params.has('remate')) match.fighters[1].hp = 1; // para probar remates
+  hud.bind(match);
+  hud.clearBanner();
+  playIntro(() => {
+    showHint(mode);
+    match.startCountdown();
+  });
+}
+
+// ------------------------------------------------------------ online
+function openOnline(message = '') {
+  setState('online');
+  show('online');
+  lobby.menu(message || (outdated ? 'Hay una versión nueva del juego: recarga la página' : ''));
+}
+
+function startSearch() {
+  leaveOnline();
+  if (params.has('bot')) return findBot(); // para probarlo sin cola
+  lobby.searching();
+  search = findMatch({
+    roster: rosterHash(),
+    onRival: (room) => startOnline({ room }),
+    onBot: (why) => {
+      outdated ||= why === 'version';
+      findBot();
+    },
+  });
+}
+
+/** «¡Rival encontrado!» un momento, como con una persona, y a jugar contra el bot. */
+function findBot() {
+  lobby.found();
+  lobby.status('Conectando con tu rival…');
+  const timer = setTimeout(() => startBot(), 1000 + Math.random() * 2000);
+  search = { cancel: () => clearTimeout(timer) };
+}
+
+/** @param from lo ya elegido con un rival de la cola que no llegó a pelear */
+function startBot(from) {
+  search = null;
+  const game = new BotGame({ ...gameSetup(), on: gameEvents(() => game), from });
+  game.level = esc.botLevel(); // el bot juega a la altura de tus trofeos
+  online = game;
+  onlineScreen(game, 'select');
+}
+
+/** El luchador marcado en local, si se puede usar (con bloqueo, el primero disponible). */
+function myPick() {
+  const i = select.picks[0];
+  return col.canPlay(PLANTILLA[i].id) ? i : PLANTILLA.findIndex((c) => col.canPlay(c.id));
+}
+
+/** Lo que necesita cualquier partida online para crear sus combates. */
+function gameSetup() {
+  return {
+    controller: new MergedController(new KeyboardController(SCHEMES.p1), touch),
+    // el resultado lo avisa la partida, cuando el rival ya tiene todo lo necesario
+    // con semilla (partida con una persona) los dos dispositivos sortean el mismo escenario
+    // contra el bot, una de tus arenas; con una persona, la que toque a los dos por la semilla
+    matchOpts: (seed) => ({ stage: forced || (seed === undefined ? esc.arenaStage() : stageFor(seed)), finishers: true, hooks: matchHooks() }),
+    pickFor: () => myPick(),
+    ficha: progreso.get().luchador,
+  };
+}
+
+/** Avisos de una partida online hacia las pantallas. */
+function gameEvents(game) {
+  return {
+    status: (text) => lobby.status(text),
+    code: (c) => lobby.room(c),
+    joined: () => lobby.joined(),
+    screen: (phase) => onlineScreen(game(), phase),
+    change: renderOnline,
+    fallback: startBot,
+    end: (error) => {
+      online = null;
+      select.setOnline(null);
+      flowToken++;
+      hud.clearBanner();
+      const message = ERRORS[error] || ERRORS.conexion;
+      // entrando con un código, el motivo se ve en esa misma pantalla
+      if (state === 'online' && lobby.mode === 'join') lobby.failed(message);
+      else openOnline(message);
+      startAttract();
+    },
+  };
+}
+
+/**
+ * @param code sala con código a la que unirse
+ * @param room sala que ha dado la cola; sin ninguna de las dos se crea una con código
+ */
+function startOnline({ code, room } = {}) {
+  leaveOnline();
+  // ?debug=sinp2p: como si no se pudiera conectar con el rival
+  const game = new OnlineGame({ ...gameSetup(), on: gameEvents(() => game), deaf: params.get('debug') === 'sinp2p' });
+  online = game;
+  if (room) {
+    lobby.found();
+    game.joinMatch(room);
+  } else {
+    // si se llega desde el resultado o la selección, la pantalla online tiene que estar a la vista
+    setState('online');
+    show('online');
+    if (code) {
+      lobby.joining(code);
+      game.join(code);
+    } else {
+      lobby.hosting();
+      game.create();
+    }
+  }
+}
+
+function leaveOnline() {
+  search?.cancel();
+  search = null;
+  online?.leave();
+  online = null;
+  select.setOnline(null);
+}
+
+/** La partida online pide cambiar de pantalla. */
+function onlineScreen(game, phase) {
+  // en una sala con código, un momento para ver llegar al otro antes de elegir
+  if (phase === 'select' && state === 'online' && lobby.meeting) {
+    lobby.connected();
+    setTimeout(() => online === game && game.phase === 'select' && onlineScreen(game, 'select'), 900);
+    return;
+  }
+  flowToken++;
+  paused = false;
+  hud.clearBanner();
+  if (phase === 'select') {
+    startAttract();
+    select.setOnline(game.side, game.pick, (i) => game.setPick(i));
+    setState('select');
+    show('select');
+    renderOnline();
+  } else if (phase === 'vs') {
+    match = game.match;
+    hud.bind(match, game.side);
+    touch.reset();
+    playIntro(() => {
+      clearPressed();
+      showHint('cpu');
+      game.ready();
+    });
+  } else showResult(game.verdict);
+}
+
+/** Refresca lo que depende del rival en la pantalla actual. */
+function renderOnline() {
+  if (!online) return;
+  if (state === 'select') select.sync(online.selection);
+  else if (state === 'result') {
+    for (const id of ['btn-rematch', 'btn-change']) $(id).classList.toggle('hidden', online.rivalGone);
+    $('btn-rematch').disabled = online.wantsRematch;
+    $('btn-rematch').textContent = online.wantsRematch ? 'ESPERANDO…' : 'REVANCHA';
+  }
+}
+
+const setText = (el, text) => {
+  if (el.textContent !== text) el.textContent = text;
+};
+
+/** Avisos online, que cambian con el tiempo. */
+function onlineTexts() {
+  const notice = online?.notice ?? '';
+  const fighting = online && state === 'fight';
+  const stalled = fighting && online.stalled;
+  // si el combate está parado, el aviso va grande en el centro; si no, discreto arriba
+  const wait = stalled ? notice : '';
+  if ($('wait').dataset.text !== wait) $('wait').dataset.text = wait;
+  // presentación terminada aquí, pero no en el otro dispositivo: el combate empieza cuando acabe
+  const early = fighting && online.phase === 'vs' && !notice ? 'Esperando a tu rival…' : '';
+  setText($('net'), fighting ? [stalled ? '' : notice || early, debug ? online.debug : ''].filter(Boolean).join('\n') : '');
+  if (online && state === 'select') setText(selStatus, notice || (online.isReady ? 'Esperando a tu rival…' : 'Elige tu luchador'));
+  setText(resStatus, online && state === 'result' ? notice || (online.rivalWantsRematch ? '¡Tu rival quiere la revancha!' : '') : '');
+}
+
+function showHint(mode) {
+  const h = $('hint');
+  const k = (s) => `<b>${s}</b>`;
+  let html = `<div>${mode === '2p' ? 'J1: ' : ''}${k('A')}${k('D')} mover · ${k('W')} salto · ${k('J')} puño · ${k('K')} patada · ${k('L')} especial</div>`;
+  if (mode === '2p') html += `<div>J2: ${k('←')}${k('→')} mover · ${k('↑')} salto · ${k('Num1')} puño · ${k('Num2')} patada · ${k('Num3')} especial <small>(o , . -)</small></div>`;
+  // en el móvil no hay teclas que explicar, solo la defensa y los combos
+  if (isTouch) html = '';
+  html += '<div>Hacia atrás: cubrirte (la patada rompe la guardia) · Puño, puño, patada: combo</div>';
+  h.innerHTML = html;
+  h.classList.remove('hidden');
+  h.style.animation = 'none';
+  void h.offsetWidth;
+  h.style.animation = '';
+}
+
+// ------------------------------------------------------------ progreso
+// Los modos de prueba (?remate, ?entrada) y 2 jugadores en un teclado no cuentan.
+const testing = params.has('remate') || params.has('entrada');
+const counts = () => !testing && (online || choice?.mode === 'cpu');
+
+/** Lado propio en el combate en pantalla. */
+const mySide = () => (online ? online.side : 0);
+
+/** Marcador de la serie: local, mientras sean los mismos luchadores y nivel; online, mientras sea el mismo rival. */
+function seriesKey() {
+  if (online) return online;
+  return `cpu|${choice.level}|${match.fighters.map((f) => f.cfg.id).join('|')}`;
+}
+
+/**
+ * Guarda el combate en el progreso y suma el marcador de la serie. Si el resultado de este mismo
+ * combate cambia después (online, el anfitrión corrige al invitado), se deshace el registro anterior.
+ * @returns el premio, o null si el combate no cuenta
+ */
+function recordResult(result) {
+  if (!counts()) return null;
+  const side = mySide();
+  const outcome = result.winner < 0 ? 'empate' : result.winner === side ? 'victoria' : 'derrota';
+  if (recorded?.match === match) {
+    if (recorded.outcome === outcome) return recorded.premio;
+    progreso.restore(recorded.snap);
+    series = recorded.seriesBefore;
+  }
+  const key = seriesKey();
+  if (series?.key !== key) series = { key, yo: 0, rival: 0, empates: 0, rivalName: online ? 'RIVAL' : 'CPU' };
+  const seriesBefore = { ...series };
+  if (outcome === 'victoria') series.yo++;
+  else if (outcome === 'derrota') series.rival++;
+  else series.empates++;
+  const snap = progreso.snapshot();
+  const me = match.fighters[side];
+  const kind = online ? 'online' : choice.kind || 'normal';
+  const c = {
+    modo: online ? 'online' : 'local',
+    nivel: choice?.level,
+    yo: me.cfg.id,
+    rival: match.fighters[1 - side].cfg.id,
+    resultado: outcome,
+    motivo: result.reason,
+    remate: outcome === 'victoria' && !!result.finisher,
+    // con Muerte súbita se empieza sin la vida entera: «perfecta» es no haber perdido nada
+    perfecta: outcome === 'victoria' && result.reason !== 'abandono' && me.hp >= (match.mods?.hp ? Math.round(me.maxHp * match.mods.hp) : me.maxHp),
+    arcade: kind === 'arcade',
+    jefe: kind === 'arcade' && arcade.isBoss(),
+    vuelta: kind === 'arcade' ? arcade.vuelta() : 0,
+    locura: kind === 'locura',
+  };
+  const premio = progreso.recordMatch(c);
+  if (online) partidas.terminar(match, outcome).then(showTrophies);
+  // si el resultado se corrige, el combate no se cuenta dos veces
+  if (recorded?.match !== match) analitica.evento('combate_fin', { modo: c.modo, tipo: kind, resultado: outcome });
+  col.afterMatch(c, premio);
+  diario.afterMatch(c, premio);
+  col.useTrial(me.cfg.id); // la prueba de un bloqueado vale un combate
+  recorded = { match, outcome, snap, seriesBefore, premio };
+  return premio;
+}
+
+/** Lo que contesta el servidor sobre los trofeos del combate (los suma él, no el móvil). */
+function showTrophies(r) {
+  if (r?.estado === 'hecha') toast(`Trofeos: ${r.trofeos}`);
+  else if (r?.estado === 'pendiente') toast('Trofeos en unos minutos');
+  else if (r?.estado === 'tope') toast('Por ahora no sumas más trofeos');
+}
+
+/** Salir de un combate empezado cuenta como derrota (así no se protege la racha cerrando). */
+function recordQuit() {
+  if (!counts() || !match || match.result || recorded?.match === match) return;
+  const fighting = online ? online.active && online.phase === 'fight' : state === 'fight';
+  if (!fighting || match.phase === 'intro') return;
+  recordResult({ winner: 1 - mySide(), reason: 'abandono' });
+}
+
+function showResult(result) {
+  const premio = recordResult(result);
+  rewards.show(premio, series);
+  if (premio?.subeNivel) toast(`¡NIVEL ${premio.subeNivel}! +${col.PREMIO_NIVEL} monedas`, 'gold');
+  const title = $('screen-result').querySelector('.res-title');
+  const sub = $('screen-result').querySelector('.res-sub');
+  for (const id of ['btn-rematch', 'btn-change']) $(id).classList.remove('hidden');
+  for (const id of ['btn-arc-next', 'btn-arc-continue']) $(id).classList.add('hidden');
+  delete $('btn-arc-next').dataset.vuelta;
+  $('btn-rematch').disabled = false;
+  $('btn-rematch').textContent = 'REVANCHA';
+  if (result.winner < 0) {
+    title.textContent = '¡EMPATE!';
+    title.style.color = '#fff';
+    sub.textContent = 'Se acabó el tiempo y nadie cede';
+  } else {
+    const cfg = match.fighters[result.winner].cfg;
+    const cpuWon = !online && choice.mode === 'cpu' && result.winner === 1;
+    title.textContent = `¡${cfg.name} GANA!`;
+    title.style.color = cfg.color;
+    const how = result.finisher ? 'con remate' : { ko: 'por K.O.', time: 'por tiempo', abandono: 'por abandono' }[result.reason];
+    if (online) sub.textContent = result.winner === online.side ? `¡Victoria ${how}!` : `Derrota ${how}`;
+    else sub.textContent = choice.mode === 'cpu' ? (cpuWon ? `Derrota ${how}… ¡pide la revancha!` : `¡Victoria ${how}!`) : `Jugador ${result.winner + 1} vence ${how}`;
+  }
+  if (!online && choice?.kind === 'arcade' && recorded?.match === match) arcadeStep(result, title, sub);
+  setState('result');
+  show('result');
+  renderOnline();
+}
+
+// ------------------------------------------------------------ arcade, Locura y colección
+/** Botones y textos del resultado en el arcade. */
+function arcadeStep(result, title, sub) {
+  $('btn-rematch').classList.add('hidden');
+  $('btn-change').classList.add('hidden');
+  const next = $('btn-arc-next');
+  const run = arcade.current();
+  if (!run) return;
+  if (result.winner < 0) {
+    arcade.draw();
+    next.textContent = 'REPETIR';
+    next.classList.remove('hidden');
+    return;
+  }
+  const r = arcade.result(result.winner === 0);
+  if (r.siguiente) {
+    sub.textContent = `¡Rival ${run.idx}/${run.ladder.length} superado!`;
+    next.textContent = arcade.isBoss() ? '¡A POR EL JEFE! ▶' : 'SIGUIENTE ▶';
+    next.classList.remove('hidden');
+  } else if (r.campeon) {
+    title.textContent = r.vuelta > 1 ? `¡VUELTA ${r.vuelta} SUPERADA!` : '¡CAMPEÓN!';
+    title.style.color = 'var(--yellow)';
+    sub.textContent = `Has tumbado a El Buitre · +${r.premio.monedas} monedas${r.primera && r.vuelta > 1 ? ' · ¡récord!' : ''}`;
+    const token = flowToken;
+    setTimeout(() => token === flowToken && openChest(col.openPrize(r.premio.cofre), () => renderWallet()), 900);
+    // ascensión: seguir directamente con la vuelta siguiente, con el mismo luchador
+    if (r.otra) {
+      const me = run.me;
+      next.textContent = `VUELTA ${r.otra} ▶`;
+      next.dataset.vuelta = r.otra;
+      next.dataset.me = me.id;
+      next.classList.remove('hidden');
+    }
+    arcade.endRun();
+  } else if (r.perdido) {
+    sub.textContent = `Caíste en el rival ${run.idx + 1}/${run.ladder.length}`;
+    $('btn-arc-continue').classList.toggle('hidden', !(r.puedeSeguir && canShowAd('continuar')));
+  }
+}
+
+function startArcadeMatch() {
+  const run = arcade.current();
+  if (!run) return toTitle();
+  if (!arcade.fight()) return openArcade();
+  playKind = 'arcade';
+  // algunas vueltas de la ascensión llevan una Locura (solo local)
+  choice = { mode: 'cpu', level: arcade.level(), cfgs: [run.me, arcade.rival()], kind: 'arcade', mods: arcade.locura()?.mods || null };
+  startMatch();
+}
+
+function openArcade() {
+  flowToken++;
+  setState('arcade');
+  show('arcade');
+  arcadeUI.render();
+  startAttract();
+}
+
+/** Selección local para jugar la Locura del día. */
+function playMadness() {
+  playKind = 'locura';
+  const l = diario.todayMadness();
+  const rib = document.querySelector('.sel-locura');
+  rib.innerHTML = `<b>LOCURA DEL DÍA: ${l.nombre}</b> ${l.texto}`;
+  rib.style.setProperty('--lc', l.color);
+  rib.classList.remove('hidden');
+  select.resetRandom();
+  setState('select');
+  show('select');
+}
+
+/** Luchadores al azar: tú, uno de los que puedes usar; el rival, cualquier otro. */
+function rouletteCfgs() {
+  const mine = ROSTER.filter((c) => col.canPlay(c.id));
+  const me = mine[Math.floor(Math.random() * mine.length)];
+  const others = ROSTER.filter((c) => c !== me);
+  return [me, others[Math.floor(Math.random() * others.length)]];
+}
+
+function normalPlay() {
+  playKind = 'normal';
+  document.querySelector('.sel-locura').classList.add('hidden');
+}
+
+/** Un bloqueado en tu lado de la selección: probarlo con un anuncio o ir a la colección. */
+function offerTrial(i, side) {
+  const cfg = ROSTER[i];
+  const free = col.rotation().map((id) => ROSTER.find((c) => c.id === id)?.name).filter(Boolean);
+  const buttons = [];
+  if (canShowAd('probar')) {
+    buttons.push({
+      label: adLabel('PROBAR 1 COMBATE'),
+      cls: 'btn-ad',
+      fn: async () => {
+        if (!(await showAd('probar'))) return;
+        col.grantTrial(cfg.id);
+        select.sides[side].buttons[i].click();
+        toast(`¡${cfg.name} listo para un combate!`);
+      },
+    });
+  }
+  if (!online) buttons.push({ label: 'VER EN LUCHADORES', fn: () => openFighters(i) });
+  ask({
+    title: `${cfg.name} ESTÁ BLOQUEADO`,
+    html: `<p>Consíguelo con ${col.FICHAS_PERSONAJE} fichas de cofre o ${col.PRECIO_PERSONAJE.toLocaleString('es-ES')} monedas.</p><p>Gratis hoy: <b>${free.join(', ')}</b>.</p>`,
+    buttons,
+  });
+}
+
+let fightersFrom = 'title'; // VOLVER de Luchadores: al inicio o a Tus números
+function openFighters(i = select.picks[0], from = 'title') {
+  if (i >= ROSTER.length) i = 0; // tu luchador no está en la colección: tiene su editor
+  fightersFrom = from;
+  setState('fighters');
+  show('fighters');
+  fightersUI.open(i);
+}
+
+function toTitle() {
+  recordQuit();
+  series = null;
+  leaveOnline();
+  flowToken++;
+  paused = false;
+  hud.clearBanner();
+  setState('title');
+  show('title');
+  startAttract();
+}
+
+/** En local pausa el combate; online (donde no hay pausa) pregunta si se quiere salir. */
+function togglePause(force) {
+  if (state !== 'fight') return;
+  const open = force ?? $('screen-pause').classList.contains('hidden');
+  paused = open && !online;
+  $('screen-pause').querySelector('h2').textContent = online ? '¿SALIR?' : 'PAUSA';
+  $('btn-resume').textContent = online ? 'SEGUIR' : 'CONTINUAR';
+  $('btn-quit').textContent = online ? 'SALIR (PIERDES)' : 'SALIR AL MENÚ';
+  show(open ? 'pause' : null);
+}
+
+// ------------------------------------------------------------ botones
+const click = (id, fn) =>
+  $(id).addEventListener('click', () => {
+    initAudio();
+    sfx.select();
+    fn();
+  });
+
+click('btn-play', () => {
+  normalPlay();
+  select.resetRandom();
+  setState('select');
+  show('select');
+});
+click('btn-back', () => {
+  if (online) {
+    leaveOnline();
+    openOnline();
+    startAttract();
+    return;
+  }
+  setState('title');
+  show('title');
+});
+click('btn-fight', () => {
+  if (online) return online.toggleReady();
+  choice = { ...select.choice, kind: playKind };
+  // marcado un bloqueado cuya prueba ya se gastó
+  if (!col.canPlay(choice.cfgs[0].id)) return offerTrial(ROSTER.indexOf(choice.cfgs[0]), 0);
+  if (playKind === 'locura') {
+    const { mods } = diario.todayMadness();
+    choice.mods = mods;
+    if (mods.mirror) choice.cfgs[1] = choice.cfgs[0];
+  }
+  startMatch();
+});
+click('btn-rematch', () => {
+  if (online) return online.rematch();
+  if (!choice) return;
+  // la prueba de un bloqueado ya se ha gastado: a elegir otra vez
+  if (!col.canPlay(choice.cfgs[0].id)) {
+    flowToken++;
+    setState('select');
+    show('select');
+    startAttract();
+    return toast(`La prueba de ${choice.cfgs[0].name} ha terminado`);
+  }
+  startMatch();
+});
+click('btn-arc-next', () => {
+  const b = $('btn-arc-next');
+  if (b.dataset.vuelta) {
+    // vuelta siguiente de la ascensión, con el mismo luchador
+    arcade.startRun(PLANTILLA.find((c) => c.id === b.dataset.me) || PLANTILLA[select.picks[0]], Number(b.dataset.vuelta));
+    playKind = 'arcade';
+    return openArcade();
+  }
+  if (arcade.current() && b.textContent === 'REPETIR') startArcadeMatch();
+  else openArcade();
+});
+click('btn-arc-continue', async () => {
+  if (!(await showAd('continuar')) || !arcade.useContinue()) return;
+  startArcadeMatch();
+});
+click('btn-arcade', () => {
+  if (arcade.resume()) arcadeUI.render();
+  else arcadeUI.openNew(PLANTILLA[select.picks[0]]);
+  playKind = 'arcade';
+  setState('arcade');
+  show('arcade');
+});
+click('btn-arcade-fight', async () => {
+  // tras una derrota (o salir a medias) solo se sigue con una continuación
+  if (arcade.current()?.caido && (!(await showAd('continuar')) || !arcade.useContinue())) return;
+  startArcadeMatch();
+});
+click('btn-arcade-reset', () => {
+  ask({
+    title: '¿EMPEZAR DE CERO?',
+    html: '<p>Perderás la escalera que tienes a medias.</p>',
+    buttons: [
+      {
+        label: 'EMPEZAR DE CERO',
+        fn: () => {
+          const { me } = arcade.current();
+          arcade.endRun();
+          arcadeUI.openNew(me);
+        },
+      },
+    ],
+  });
+});
+click('btn-arcade-back', toTitle);
+click('btn-fighters', () => openFighters());
+// el editor se abre desde Luchadores o tocando tu luchador en el inicio
+let editorFrom = 'title';
+function openEditor(from) {
+  editorFrom = from;
+  editor.open();
+  openScreen('editor');
+}
+click('btn-editor', () => openEditor('fighters'));
+click('btn-editor-back', () => {
+  if (editorFrom === 'fighters') return openFighters();
+  openScreen('title');
+});
+// tu luchador del inicio: celebra y abre su ficha en Luchadores
+click('btn-hero', () => {
+  hero.celebrate();
+  const i = ROSTER.indexOf(hero.cfg);
+  setTimeout(() => state === 'title' && (hero.cfg.propio ? openEditor('title') : openFighters(i >= 0 ? i : undefined)), 350);
+});
+click('btn-fighters-back', () => {
+  if (fightersFrom === 'stats') return openStats(statsFrom);
+  setState('title');
+  show('title');
+});
+click('btn-daily', () => {
+  progreso.mutate((d) => (d.dia.visto = true));
+  daily.render();
+  setState('daily');
+  show('daily');
+});
+click('btn-road', () => {
+  road.tab = esc.pendingRoad() || !esc.pendingPass() ? 'camino' : 'pase';
+  setState('road');
+  show('road');
+  road.render(); // ya visible: el camino mide dónde cae cada tramo
+});
+const openShop = () => {
+  shop.render();
+  setState('shop');
+  show('shop');
+};
+click('btn-shop', openShop);
+click('btn-coins', openShop);
+// hoja de cofres del inicio
+const chestSheet = $('chest-sheet');
+click('btn-chests', () => {
+  chestRow.reset();
+  chestSheet.classList.remove('hidden');
+});
+for (const b of chestSheet.querySelectorAll('.sheet-bg, .sheet-x')) b.addEventListener('click', () => chestSheet.classList.add('hidden'));
+for (const id of ['btn-road-back', 'btn-shop-back']) {
+  click(id, () => {
+    setState('title');
+    show('title');
+  });
+}
+click('btn-daily-back', () => {
+  setState('title');
+  show('title');
+});
+click('btn-change', () => {
+  if (online) return online.change();
+  flowToken++;
+  setState('select');
+  show('select');
+  startAttract();
+});
+click('btn-menu', toTitle);
+// las estadísticas se abren desde el inicio o desde Ajustes (MI PERFIL): VOLVER regresa al origen
+let statsFrom = 'title';
+function openScreen(name) {
+  setState(name);
+  show(name);
+}
+function openStats(from) {
+  statsFrom = from;
+  stats.render();
+  openScreen('stats');
+}
+click('btn-stats', () => openStats('title'));
+click('btn-stats-back', () => openScreen(statsFrom));
+click('btn-settings', () => openScreen('settings'));
+click('btn-settings-back', () => openScreen('title'));
+click('btn-profile', () => openStats('settings'));
+// cuenta y amigos: solo con proyecto de Firebase configurado
+const profile = new ProfileScreen();
+let accountFrom = 'settings';
+for (const [id, from] of [['btn-account', 'settings'], ['btn-league', 'title']]) {
+  $(id).classList.toggle('hidden', !cuenta.disponible);
+  click(id, () => {
+    accountFrom = from;
+    openScreen('account');
+    profile.open();
+  });
+}
+click('btn-account-back', () => openScreen(accountFrom));
+document.addEventListener('visibilitychange', () => (document.hidden ? cuenta.copiarAlSalir() : cuenta.calentar()));
+cuenta.calentar();
+click('btn-privacy', () => openScreen('privacy'));
+click('btn-privacy-back', () => openScreen('settings'));
+click('btn-online', () => openOnline());
+click('btn-search', startSearch);
+click('btn-create', () => startOnline());
+click('btn-online-back', () => {
+  // desde una sala o una búsqueda se vuelve al menú online; desde el menú, al título
+  if (online || search) {
+    leaveOnline();
+    openOnline();
+  } else {
+    setState('title');
+    show('title');
+  }
+});
+click('btn-pause', () => togglePause());
+click('btn-resume', () => togglePause(false));
+click('btn-quit', toTitle);
+/** Interruptor de Ajustes: encendido o apagado. */
+function setSwitch(id, on) {
+  $(id).setAttribute('aria-checked', String(on));
+}
+setMuted(progreso.get().ajustes.silencio);
+setSwitch('btn-mute', !isMuted());
+click('btn-mute', () => {
+  setMuted(!isMuted());
+  progreso.mutate((d) => (d.ajustes.silencio = isMuted()));
+  setSwitch('btn-mute', !isMuted());
+});
+// analítica: solo aparece cuando hay proyecto de Firebase configurado
+function setAnalytics(on) {
+  analitica.aceptar(on);
+  setSwitch('btn-analytics', on);
+}
+if (analitica.disponible) {
+  $('row-analytics').classList.remove('hidden');
+  $('pv-analytics').textContent = 'Ahora mismo los anuncios son de prueba. Si lo aceptas, Google Analytics (Firebase) recibe cuándo juegas, el resultado de los combates y datos técnicos del dispositivo. Puedes cambiarlo en Ajustes.';
+  setSwitch('btn-analytics', analitica.consentimiento() === 'si');
+  click('btn-analytics', () => setAnalytics(analitica.consentimiento() !== 'si'));
+  if (!analitica.consentimiento()) {
+    analitica.aceptar(false); // cerrar el aviso sin elegir equivale a no aceptar
+    ask({
+      title: '¿NOS AYUDAS A MEJORAR?',
+      html: '<p>Con tu permiso, Google Analytics nos dice cuánto se juega y a qué. Puedes cambiarlo en Ajustes.</p>',
+      buttons: [{ label: 'ACEPTAR', cls: 'btn-big', fn: () => setAnalytics(true) }],
+      close: 'NO, GRACIAS',
+    });
+  } else analitica.iniciar();
+}
+// iPhone no permite pantalla completa en páginas web: se oculta la fila
+$('row-full').classList.toggle('hidden', !document.documentElement.requestFullscreen);
+setSwitch('btn-full', false);
+document.addEventListener('fullscreenchange', () => setSwitch('btn-full', !!document.fullscreenElement));
+click('btn-full', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else {
+      await document.documentElement.requestFullscreen();
+      await screen.orientation?.lock?.('landscape');
+    }
+  } catch {
+    /* no disponible en este navegador */
+  }
+});
+
+// al cerrar o salir de la página se abandona la partida; si el navegador la recupera, se avisa
+let leftByPagehide = false;
+window.addEventListener('pagehide', () => {
+  recordQuit();
+  leftByPagehide = !!(online || search);
+  leaveOnline();
+});
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted || !leftByPagehide) return;
+  flowToken++;
+  hud.clearBanner();
+  openOnline(ERRORS.perdida);
+  startAttract();
+});
+window.addEventListener('keydown', (e) => {
+  // cualquier tecla salta la presentación (lo pulsado se olvida antes de pelear)
+  if (intro) {
+    if (!e.repeat) intro.skip();
+    return;
+  }
+  if (e.code === 'Escape') togglePause();
+  if (e.code === 'Enter' && state === 'title') $('btn-play').click();
+});
+// un toque salta la presentación (Pointer Events: noZoom.js cancela los touchstart, no estos)
+window.addEventListener('pointerdown', (e) => {
+  if (intro && !e.target.closest?.('button')) intro.skip();
+});
+document.addEventListener('visibilitychange', () => {
+  // online, con la app oculta no se dibuja: la presentación acaba ya para no hacer esperar al rival
+  if (document.hidden && intro && online) intro.finish();
+  if (!online) {
+    if (document.hidden) togglePause(true);
+    return;
+  }
+  if (!document.hidden) {
+    clearPressed();
+    touch.reset();
+  }
+  online.setHidden(document.hidden);
+});
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// ------------------------------------------------------------ bucle principal
+let last = performance.now();
+function frame(now) {
+  const elapsed = (now - last) / 1000;
+  const dt = Math.min(0.1, elapsed);
+  last = now;
+
+  // el combate online avanza al ritmo de los mandos de los dos, dentro de update()
+  online?.update(elapsed);
+  if (intro && intro.token !== flowToken) intro = null; // el combate ya no es este
+  // durante la presentación el combate espera, igual en local que online
+  if (!intro && !(online && match === online.match) && !paused) match.advance(dt);
+  ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
+  intro?.update(elapsed);
+  if (intro) intro.draw(ctx, view);
+  else match.draw(ctx, view);
+
+  if (state === 'fight') {
+    if (!paused) hud.update(match, dt);
+    if (isTouch) touch.setCharge(match.fighters[online?.side ?? 0].energy / 100);
+  } else if (state === 'select') {
+    select.tick(dt);
+  } else if (state === 'title') {
+    chestRow.update(); // temporizadores de los cofres (solo repinta si cambia algo)
+    hero.tick(dt);
+  } else if (state === 'arcade') {
+    arcadeUI.tick(dt);
+  } else if (state === 'editor') {
+    editor.tick(dt);
+  } else if (state === 'fighters') {
+    fightersUI.tick(dt);
+  } else if (state === 'shop') {
+    shop.tick(dt);
+  } else if (state === 'road') {
+    road.tick(dt);
+  } else if (state === 'online') {
+    lobby.tick(dt);
+  }
+  if (online?.phase === 'fight' && online.match === match && !testing) partidas.empezar(match, online);
+  setText($('btn-pause'), online ? '✕' : 'II');
+  onlineTexts();
+  requestAnimationFrame(frame);
+}
+
+show('title');
+setState('title');
+startAttract();
+requestAnimationFrame(frame);
+// ?remate=<id>: directo a un combate con ese personaje (Ñañi si no se dice) y el rival a un
+// golpe, para probar su remate
+if (params.has('remate')) {
+  const me = ROSTER.find((c) => c.id === params.get('remate')) || ROSTER.find((c) => c.id === 'nani');
+  const rivals = ROSTER.filter((c) => c !== me);
+  flowToken++;
+  choice = { mode: 'cpu', level: 0, cfgs: [me, rivals[Math.floor(Math.random() * rivals.length)]] };
+  startMatch();
+}
+// ?entrada=<id> o ?entrada=<id>,<id>: directo a un combate para ver esas entradas (al azar las que
+// falten); la revancha las repite
+if (params.has('entrada') && !params.has('remate')) {
+  const ids = (params.get('entrada') || '').split(',');
+  const a = ROSTER.find((c) => c.id === ids[0]) || randomCfg();
+  let b = ROSTER.find((c) => c.id === ids[1]);
+  while (!b || (b === a && !ids[1])) b = randomCfg();
+  flowToken++;
+  choice = { mode: 'cpu', level: 1, cfgs: [a, b] };
+  startMatch();
+}
+// enlace a una sala: …/?sala=ABCD
+const invited = parseCode(params.get('sala') || '');
+if (invited) {
+  openOnline();
+  lobby.invite(invited);
+  // para que al recargar no vuelva a una sala vieja
+  params.delete('sala');
+  history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
+}
+
+// Acceso para depuración desde la consola
+window.HF = { get match() { return match; }, get online() { return online; }, get intro() { return intro; }, ROSTER, progreso };
+// tipografías de los rótulos de entrada, en segundo plano
+setTimeout(preloadEntranceFonts, 1500);

@@ -1,0 +1,20 @@
+// Botones y palabras genéricas que usan varias pantallas.
+export default {
+  'comun.volver': '◀ VOLVER',
+  'comun.aceptar': 'ACEPTAR',
+  'comun.cancelar': 'CANCELAR',
+  'comun.cerrar': 'CERRAR',
+  'comun.si': 'SÍ',
+  'comun.no': 'NO',
+  'comun.salir': 'SALIR',
+  'comun.continuar': 'CONTINUAR',
+  'comun.reintentar': 'REINTENTAR',
+  'comun.cargando': 'Cargando…',
+  'comun.monedas': { one: '{n} moneda', other: '{n} monedas' },
+  'comun.fichas': { one: '{n} ficha', other: '{n} fichas' },
+  'comun.gratis': 'GRATIS',
+  'comun.verAnuncio': 'VER ANUNCIO',
+  'comun.css.listo': ' · ¡LISTO!',
+  'comun.css.invitado': 'INVITADO',
+  'comun.cerrarAria': "Cerrar",
+};

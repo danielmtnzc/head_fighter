@@ -1,0 +1,33 @@
+// Pantalla de Ajustes (#screen-settings) y pantalla de Privacidad (#screen-privacy).
+export default {
+  'ajustes.idioma': 'IDIOMA',
+  'ajustes.titulo': 'AJUSTES',
+  'ajustes.sonido': 'SONIDO',
+  'ajustes.analitica': 'ANALÍTICA',
+  'ajustes.anuncios': 'ANUNCIOS<small>Consentimiento</small>',
+  'ajustes.revisar': 'REVISAR',
+  'ajustes.cuenta': 'LIGAS Y PERFIL',
+  'ajustes.cuentaSub': 'Ligas y trofeos',
+  'ajustes.privacidad': 'PRIVACIDAD',
+  'ajustes.privacidadSub': 'Qué se guarda',
+  'ajustes.borrar': 'BORRAR MI CUENTA',
+  'ajustes.borrarSub': 'Y tus datos',
+
+  // Privacidad (#screen-privacy): si cambia lo que se guarda o se envía, actualizar estos textos
+  'ajustes.pv.titulo': 'PRIVACIDAD',
+  'ajustes.pv.h1': 'EN TU DISPOSITIVO',
+  'ajustes.pv.p1': 'Tu progreso (monedas, trofeos, luchadores, estadísticas y ajustes) se guarda en este navegador. Si no creas un perfil, no sale de él y se pierde al borrar los datos del navegador.',
+  'ajustes.pv.h2': 'SI CREAS UN PERFIL',
+  'ajustes.pv.p2': 'Es opcional (ligas privadas). Se crea una cuenta en Google (Firebase) y nuestro servidor de Cloudflare guarda tu nombre de usuario (al azar hasta que elijas otro), los resultados de tus partidas online, tus trofeos, tus puntos de liga de las últimas semanas, las ligas a las que perteneces y una copia de tu progreso. Tus rivales online ven tu nombre. Los miembros de tus ligas ven tu nombre, tus trofeos y tus puntos, no tu identificador, y quien tenga el código de una liga puede entrar en ella (quien la creó puede cambiarlo y expulsar). Al usar el perfil, Firebase y nuestro servidor reciben tu dirección IP y datos técnicos del dispositivo. No te pedimos nombre real ni correo; si decides guardar la cuenta con Google o Apple, Firebase recibe tu correo y los datos básicos de esa cuenta, que nuestro servidor no guarda. Si denuncias el nombre de un rival, se guarda quién lo denunció, a quién y qué nombre era, para revisarlo y retirar los ofensivos. Puedes borrar tu cuenta y tus datos desde Ajustes.',
+  'ajustes.pv.h3': 'AL JUGAR ONLINE',
+  'ajustes.pv.p3': 'El juego se conecta a un servidor de Cloudflare para buscar rival o abrir la sala. El servidor usa tu dirección IP para conectarte y para frenar abusos. La partida va directa entre los dos dispositivos siempre que se puede, así que tu rival podría llegar a ver tu dirección IP.',
+  'ajustes.pv.p4': 'Algunas partidas pueden enfrentarte a rivales controlados por el juego, que también cuentan para los trofeos y la liga.',
+  'ajustes.pv.h4': 'SERVICIOS DE OTROS',
+  'ajustes.pv.p5': 'La página se sirve desde GitHub Pages y las tipografías desde Google Fonts. Como cualquier web, reciben tu dirección IP al cargar.',
+  'ajustes.pv.h5': 'DOCUMENTOS COMPLETOS',
+  'ajustes.pv.politica': 'Política de privacidad',
+  'ajustes.pv.terminos': 'Términos del servicio',
+  'ajustes.pv.borrar': 'Eliminar mi cuenta y datos',
+  'ajustes.pv.h6': 'ANUNCIOS Y SEGUIMIENTO',
+  'ajustes.pv.analitica': 'Ahora mismo los anuncios son de prueba y no hay herramientas de seguimiento ni de analítica.',
+};
